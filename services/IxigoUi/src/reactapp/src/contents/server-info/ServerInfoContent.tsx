@@ -24,7 +24,7 @@ const ServerInfoContent = () => {
         url = "steam://connect/ixigo.selfip.net";
         break;
       case "discord-logo":
-        url = "https://discord.gg/8Rxu2xRxc";
+        url = "https://discord.gg/hDwjnYMjCH";
         break;
       case "telegram-logo":
         url = "https://t.me/+pCBbGwP78UkwZDI0";

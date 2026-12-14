@@ -16,4 +16,9 @@ public class ErrorCodes {
 	public static String ERROR_MUST_BE_AN_INTEGER = "DEM0006";
 	public static String ERROR_MUST_NOT_BE_NEGATIVE = "DEM0007";
 	public static String ERROR_UNKOWN_DEM_FORMAT = "DEM0008";
+	public static String ERROR_DEM_FILE_NOT_FOUND = "DEM0009";
+	public static String ERROR_INVALID_DEM_FILE_NAME = "DEM0010";
+	public static String ERROR_REPLAY_NOT_CS2 = "DEM0011";
+	public static String ERROR_REPLAY_BUILD_FAILED = "DEM0012";
+	public static String ERROR_REPLAY_BUSY = "DEM0013";
 }

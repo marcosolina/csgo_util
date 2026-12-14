@@ -1,0 +1,82 @@
+import { Alert, AppBar, Box, Button, CircularProgress, Stack, Toolbar, Typography } from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { useTranslation } from "react-i18next";
+import { useNavigate, useParams } from "react-router-dom";
+import { UI_CONTEXT_PATH } from "../../lib/constants/paths";
+import { MAIN_TABS } from "../../lib/constants/parameters";
+import { LANG_BASE_PATH } from "./constants";
+import ReplayViewer from "./ReplayViewer";
+import { useReplayContent } from "./useReplayContent";
+
+/** The replay page, /replay/<DEM file name>: preparing, the viewer, or why there is no replay */
+const ReplayContent = () => {
+  const { t, ready } = useTranslation();
+  const navigate = useNavigate();
+  const { fileName } = useParams();
+  const { state, replay, radar, radarImage, retry } = useReplayContent(fileName);
+
+  if (!ready) {
+    // The texts are still on their way: a spinner, rather than their keys for a moment
+    return (
+      <Stack data-testid="replay-texts-loading" alignItems="center" sx={{ pt: 16 }}>
+        <CircularProgress />
+      </Stack>
+    );
+  }
+
+  return (
+    // The page is exactly the window's height: the map takes what the header and the controls leave
+    // (dvh on phones, whose browser bars are inside 100vh), and it never scrolls sideways
+    <Box sx={{ height: "100vh", "@supports (height: 100dvh)": { height: "100dvh" }, display: "flex", flexDirection: "column", overflowX: "hidden" }}>
+      <AppBar position="static" color="default">
+        <Toolbar variant="dense">
+          <Button
+            startIcon={<ArrowBackIcon />}
+            aria-label={t(`${LANG_BASE_PATH}.back`) as string}
+            onClick={() => navigate(`${UI_CONTEXT_PATH}/${MAIN_TABS.DEMFILES}`)}
+            sx={{ minWidth: 0, flexShrink: 0 }}
+          >
+            {/* On a phone the arrow alone, so the title keeps the line */}
+            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+              {t(`${LANG_BASE_PATH}.back`)}
+            </Box>
+          </Button>
+          <Typography data-testid="replay-title" sx={{ ml: { xs: 0, sm: 2 } }} noWrap>
+            {replay ? `${replay.demo.map} · ${fileName}` : fileName}
+          </Typography>
+        </Toolbar>
+      </AppBar>
+      <Box sx={{ p: { xs: 1, sm: 2 }, flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        {(state === "loading" || state === "building") && (
+          <Stack data-testid={`replay-${state}`} alignItems="center" spacing={2} sx={{ mt: 8 }}>
+            <CircularProgress />
+            <Typography>{t(`${LANG_BASE_PATH}.${state === "building" ? "preparing" : "loading"}`)}</Typography>
+          </Stack>
+        )}
+        {state === "ready" && replay && <ReplayViewer replay={replay} radar={radar} radarImage={radarImage} />}
+        {(state === "notFound" || state === "notCs2" || state === "buildFailed" || state === "failed" || state === "outdated") && (
+          <Alert
+            data-testid={`replay-error-${state}`}
+            severity={state === "notCs2" || state === "outdated" ? "info" : "error"}
+            sx={{ mt: 4, maxWidth: 700, mx: "auto" }}
+            action={
+              state === "failed" || state === "buildFailed" ? (
+                <Button color="inherit" size="small" onClick={retry}>
+                  {t(`${LANG_BASE_PATH}.retry`)}
+                </Button>
+              ) : state === "outdated" ? (
+                <Button color="inherit" size="small" onClick={() => window.location.reload()}>
+                  {t(`${LANG_BASE_PATH}.reload`)}
+                </Button>
+              ) : undefined
+            }
+          >
+            {t(`${LANG_BASE_PATH}.errors.${state}`)}
+          </Alert>
+        )}
+      </Box>
+    </Box>
+  );
+};
+
+export default ReplayContent;

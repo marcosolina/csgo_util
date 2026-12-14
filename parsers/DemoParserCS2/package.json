@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "check-replays": "ts-node --transpile-only checkReplays.ts"
+  },
   "dependencies": {
     "@laihoe/demoparser2": "^0.42.3"
   },

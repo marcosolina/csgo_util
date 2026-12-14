@@ -47,7 +47,8 @@ const PlayersContent = () => {
                 <ListItemIcon>
                   <AccountCircleIcon />
                 </ListItemIcon>
-                <ListItemText primary={user.user_name} />
+                {/* One line: a name without a break point would widen the page on a phone */}
+                <ListItemText primary={user.user_name} primaryTypographyProps={{ noWrap: true }} />
               </ListItemButton>
             </ListItem>
           ))}

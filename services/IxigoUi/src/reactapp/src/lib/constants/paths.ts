@@ -1,5 +1,10 @@
+// Served by the UI's Spring host, srvContextPath is set; with "npm start" it is not, and
+// REACT_APP_PROXY_BASE_PATH (for example /ixigoui/services, with src/setupProxy.js pointing at the
+// local stack) or else the production gateway is used.
 export const PROXY_BASE_PATH =
-  (window as { [key: string]: any })["srvContextPath"] || "https://marco.selfip.net/ixigoproxy"; //"http://localhost:8763/ixigoproxy";
+  (window as { [key: string]: any })["srvContextPath"] ||
+  process.env.REACT_APP_PROXY_BASE_PATH ||
+  "https://marco.selfip.net/ixigoproxy";
 export const UI_CONTEXT_PATH = (window as { [key: string]: any })["uiContextPath"] || "";
 
 export const SERVICES_URLS = {
@@ -15,6 +20,7 @@ export const SERVICES_URLS = {
     "get-dem-data-users": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/demdata/users",
     "get-dem-data-users-scores": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/demdata/usersscores",
     "get-stats": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/charts/view",
+    "get-replay": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/replays", // Append the DEM file name as path param
   },
   "event-dispatcher": {
     "gateway-path": "ixigo-event-dispatcher",

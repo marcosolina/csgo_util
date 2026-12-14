@@ -1,6 +1,6 @@
 import { Grid, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_SPACING } from "../../lib/constants";
+import { RESPONSIVE_SPACING } from "../../lib/constants";
 import { IRconCmdsGroup, RCON_BOTS } from "./commands";
 import { RCON_GAME } from "./commands/game";
 import RconCommand from "./RconCommand";
@@ -19,7 +19,7 @@ const DefaultCommands: React.FC<IDefaultCommandsProps> = (props) => {
   return (
     <>
       {cmdGroups.map((group, i) => (
-        <Grid key={i} container spacing={DEFAULT_SPACING} padding={DEFAULT_SPACING}>
+        <Grid key={i} container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING}>
           <Grid item xs={12} textAlign={"center"}>
             <Typography variant="h3">{t(`${group.languagePrefix}.title`)}</Typography>
           </Grid>

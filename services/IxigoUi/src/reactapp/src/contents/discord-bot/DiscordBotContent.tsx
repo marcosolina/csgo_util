@@ -10,7 +10,7 @@ import {
 } from "../../common";
 import IxigoText from "../../common/input/IxigoText";
 import IxigoSwitch from "../../common/switch/IxigoSwitch";
-import { DEFAULT_SPACING } from "../../lib/constants";
+import { RESPONSIVE_SPACING } from "../../lib/constants";
 import {
   BotConfigValueType,
   IBotMappedPlayer,
@@ -119,14 +119,14 @@ const DiscordBotContent = () => {
         <Loading />
       </Case>
       <Case case={QueryStatus.success}>
-        <Grid container spacing={DEFAULT_SPACING} padding={DEFAULT_SPACING}>
+        <Grid container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING}>
           <Grid item xs={XS}>
             <Card>
-              <CardContent>
+              <CardContent sx={{ px: { xs: 1, sm: 2 } }}>
                 <Typography color="text.secondary" align="center">
                   {t(`${TRANSLATIONS_BASE_PATH}.actions.title`)}
                 </Typography>
-                <Grid container spacing={DEFAULT_SPACING}>
+                <Grid container spacing={RESPONSIVE_SPACING}>
                   <Grid item xs={XS} sm={SM} md={MD} lg={LG} xl={XL}>
                     <Card variant="outlined">
                       <CardContent>
@@ -173,7 +173,7 @@ const DiscordBotContent = () => {
           </Grid>
           <Grid item xs={XS} sm={SM} md={MD} lg={LG} xl={XL}>
             <Card>
-              <CardContent>
+              <CardContent sx={{ px: { xs: 1, sm: 2 } }}>
                 <List
                   sx={{ width: "100%", bgcolor: "background.paper" }}
                   subheader={<ListSubheader>{t(`${TRANSLATIONS_BASE_PATH}.config.main`)}</ListSubheader>}

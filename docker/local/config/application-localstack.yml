@@ -1,0 +1,9 @@
+# Profile "localstack" of the local stack (docker/local): served only by the local Config Server.
+# Every service runs in a container and reaches Postgres and the gateway through the ports published
+# on the development PC.
+ixigo:
+  postgres:
+    host: host.docker.internal
+  end-points:
+    gateway:
+      domain: "host.docker.internal"

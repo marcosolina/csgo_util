@@ -1,0 +1,21 @@
+# Decisions
+
+Architecture decision records (ADRs): one file per significant technical choice, named `ADR-NNN-short-title.md`. An ADR is never rewritten after it is accepted; if the decision changes, a new ADR supersedes it. A later detail that leaves the decision as it is goes in a dated addendum at the end.
+
+## Index
+
+| ADR | Title | Status |
+|---|---|---|
+| [ADR-001](ADR-001-replay-data.md) | Replay data: built on demand from the demo, kept only in a small temporary cache | Accepted (2026-12-13) |
+| [ADR-002](ADR-002-map-pictures.md) | Map pictures: radars from the game files, the walked area when there is none | Accepted (2026-12-13) |
+| [ADR-003](ADR-003-drawing.md) | Drawing the replay: our own code on an HTML canvas, 3D later in its own epic | Accepted (2026-12-13) |
+| [ADR-004](ADR-004-replay-format-2.md) | Replay format version 2: the new layers in version 1's shape, built in two reads | Accepted (2026-12-14) |
+
+## Format of an ADR
+
+1. **Status:** Proposed, Accepted (with date) or Superseded by ADR-NNN.
+2. **Context:** the problem and the constraints, explained for someone new to the topic.
+3. **Options:** each option considered, with pros and cons.
+4. **Decision:** what was chosen.
+5. **Consequences:** what becomes easier, what becomes harder, what is now ruled out.
+6. **References:** related research files and work items.

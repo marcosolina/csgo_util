@@ -3,6 +3,8 @@ package com.ixigo.ui.handlers;
 import java.io.Serializable;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -12,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
@@ -46,6 +49,7 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 
 	private final static WebClient.Builder builderForFileDownload = WebClient.builder().clientConnector(new ReactorClientHttpConnector(HttpClient.create().followRedirect(true)));
 	private static final Set<String> HOP_BY_HOP_HEADERS = Set.of("connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "content-length");
+	private static final String REPLAYS_PATH = "/demmanager/replays/";
 	private final int size = 100 * 1024 * 1024; // 100MB
 	private final ExchangeStrategies strategies = ExchangeStrategies.builder().codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(size)).build();
 
@@ -76,7 +80,12 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 			 * Dem files requires more http cache, hence I'll use a custom strategy to allow
 			 * the request to manage multiple Megabytes of data
 			 */
-			if (stringUri.endsWith(".dem")) {
+			if (isReplay(url)) {
+				// Replays are read only: another method must not reach the .dem download branch below, which
+				// sends a GET whatever the method
+				resp = cmd.getHttpMethod() == HttpMethod.GET ? forwardReplay(url) : Mono.just(methodNotAllowed());
+			} else if (stringUri.endsWith(".dem") && cmd.getHttpMethod() == HttpMethod.GET) {
+				// A download: GET only, so that no other method is ever sent on as a GET
 				// @formatter:off
 				resp = builderForFileDownload
 						.exchangeStrategies(strategies)
@@ -110,6 +119,43 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 			_LOGGER.error(ex.getMessage());
 			throw new IxigoException(HttpStatus.BAD_REQUEST, msgSource.getMessage(ErrorCodes.MALFORMAT_URI), ErrorCodes.MALFORMAT_URI);
 		}
+	}
+
+	/**
+	 * Whether dem-manager will route the path to its replays: it decodes the path and ignores ;parameters
+	 * and repeated slashes, so /demmanager//replays/ and /demmanager;a=b/replays/ are replays too.
+	 */
+	private static boolean isReplay(URL url) {
+		String path = URLDecoder.decode(url.getPath().replace("+", "%2B"), StandardCharsets.UTF_8);
+		return path.replaceAll(";[^/]*", "").replaceAll("/{2,}", "/").contains(REPLAYS_PATH);
+	}
+
+	private static ResponseEntity<Object> methodNotAllowed() {
+		HttpHeaders headers = new HttpHeaders();
+		headers.setAllow(Set.of(HttpMethod.GET));
+		return new ResponseEntity<Object>(headers, HttpStatus.METHOD_NOT_ALLOWED);
+	}
+
+	/**
+	 * The replays of the 2D viewer pass through as bytes, with their status (202 while dem-manager builds
+	 * one, 4xx when it refuses) and their headers (application/gzip): nothing on the way parses them, the
+	 * browser decompresses them.
+	 */
+	private Mono<ResponseEntity<Object>> forwardReplay(URL url) {
+		// @formatter:off
+		return builderForFileDownload
+				.exchangeStrategies(strategies)
+				.build()
+				.get()
+				.uri(uriBuilder -> uriBuilder
+						.scheme(url.getProtocol())
+						.host(url.getHost())
+						.port(url.getPort())
+						.path(url.getPath())
+						.build())
+				.exchangeToMono(response -> response.toEntity(byte[].class))
+				.map(r -> new ResponseEntity<Object>(r.getBody(), r.getHeaders(), r.getStatusCode()));
+		// @formatter:on
 	}
 
 	/**

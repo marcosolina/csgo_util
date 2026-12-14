@@ -1,9 +1,10 @@
-import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { Box, IconButton, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { IxigoTableProps } from ".";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import MaterialReactTable from "material-react-table";
 import { QueryStatus } from "../../lib/http-requests";
 import { useTranslation } from "react-i18next";
+import { phonePinnedColumns } from "./phonePinning";
 
 const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
   const { t } = useTranslation();
@@ -40,6 +41,11 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
     expanded,
   } = props;
 
+  const theme = useTheme();
+  const phone = useMediaQuery(theme.breakpoints.down("sm"), { noSsr: true });
+  const pinning = columnPinning || { left: [], right: [] };
+  const initialPinning = phone ? { left: phonePinnedColumns(pinning.left), right: [] } : pinning;
+
   let bodyProps;
   if (muiTableBodyRowProps) {
     bodyProps = { hover: false };
@@ -72,7 +78,7 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
           expanded: expanded || {},
           pagination: pagination || { pageIndex: 0, pageSize: 10 },
           sorting: sorting,
-          columnPinning: columnPinning || { left: [], right: [] },
+          columnPinning: initialPinning,
           grouping: grouping || [],
         }}
         enableGrouping={enableGrouping}

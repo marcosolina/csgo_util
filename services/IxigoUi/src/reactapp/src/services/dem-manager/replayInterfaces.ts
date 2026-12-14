@@ -1,10 +1,10 @@
 /**
- * The replay of a CS2 demo, as dem-manager builds it (format version 1).
+ * The replay of a CS2 demo, as dem-manager builds it (format version 2).
  * Mirrors parsers/DemoParserCS2/replay/format.ts and FORMAT.md: change them together.
  */
 
 /** The format this page draws; a replay of another format is refused (the page is older than the server) */
-export const REPLAY_FORMAT_VERSION = 1;
+export const REPLAY_FORMAT_VERSION = 2;
 /** team_num in the tracks, as in the demo */
 export const TEAM_T = 2;
 export const TEAM_CT = 3;
@@ -19,7 +19,12 @@ export interface IReplay {
   firstTick: number;
   frameCount: number;
   rounds: IReplayRound[];
+  /** Events refer to a player by its index in this list */
   players: IReplayPlayer[];
+  /** Sorted by tick, from firstTick to the last frame. A layer the server does not send yet is empty here */
+  shots: IReplayShot[];
+  hits: IReplayHit[];
+  kills: IReplayKill[];
 }
 
 export interface IReplayDemo {
@@ -61,6 +66,55 @@ export interface IReplayPlayer {
   alive: ReplayTrack;
   /** 2 T, 3 CT */
   team: ReplayTrack;
+  /** The weapon in hand, as the game's item definition index (public/weapons/weapons.json names it); null while dead */
+  weapon: ReplayTrack;
+}
+
+/** One bullet of a firearm: knife swings and grenade throws are not shots */
+export interface IReplayShot {
+  tick: number;
+  /** Index into players */
+  player: number;
+  item: number | null;
+  /** The bullet's direction, recoil included, in the players' yaw and pitch convention */
+  yaw: number;
+  pitch: number;
+}
+
+/** Damage to a player; a bullet's hit falls on the same tick as one of the attacker's shots */
+export interface IReplayHit {
+  tick: number;
+  /** Index into players; null for the world */
+  attacker: number | null;
+  victim: number;
+  damage: number;
+  health: number;
+  /** generic (grenades, fire, falls), head, neck, chest, stomach, left_arm, right_arm, left_leg, right_leg */
+  hitgroup: string;
+  /** As the event names it: hkp2000, knife, hegrenade, inferno, world, ... */
+  weapon: string;
+  /** For a bullet, the attacker's item definition index */
+  item: number | null;
+}
+
+/** A death */
+export interface IReplayKill {
+  tick: number;
+  /** Index into players; null for the world; the victim for a suicide */
+  attacker: number | null;
+  victim: number;
+  assister: number | null;
+  /** The kill feed's name: ak47, usp_silencer, hegrenade, inferno, planted_c4, world, ... */
+  weapon: string;
+  headshot: boolean;
+  wallbang: boolean;
+  noscope: boolean;
+  throughSmoke: boolean;
+  inAir: boolean | null;
+  /** Where the victim died */
+  x: number | null;
+  y: number | null;
+  z: number | null;
 }
 
 export type ReplayResult = { status: "building" } | { status: "ready"; replay: IReplay };

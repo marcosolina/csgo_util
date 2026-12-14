@@ -1,4 +1,5 @@
-import { ReplayRound } from "./format";
+import { ReplayRound, TEAM_CT, TEAM_T } from "./format";
+import { FrameColumns } from "./players";
 
 /** The fields of a game event this module reads (demoparser2 returns plain objects). */
 export interface RoundEvent {
@@ -54,6 +55,30 @@ export function buildRounds(events: RoundEvent[], firstTick: number): ReplayRoun
       scoreT: null,
     };
   });
+}
+
+/**
+ * The score of each side right after each round: team_rounds_total of the first player of that side at
+ * the round_end tick, where the score has already moved and the sides have not swapped yet (measured on
+ * patch 14201; a demo can stop a tick after round_end, so no later tick is safe). The columns must hold
+ * the round_end ticks.
+ */
+export function addScores(rounds: ReplayRound[], columns: FrameColumns): void {
+  const endTicks = new Set(rounds.map((round) => round.endTick));
+  const scores = new Map<number, { ct: number | null; t: number | null }>();
+  for (let i = 0; i < columns.tick.length; i++) {
+    const tick = columns.tick[i];
+    if (!endTicks.has(tick)) continue;
+    const score = scores.get(tick) ?? { ct: null, t: null };
+    const team = columns.team_num[i];
+    if (team === TEAM_CT && score.ct === null) score.ct = columns.team_rounds_total[i];
+    if (team === TEAM_T && score.t === null) score.t = columns.team_rounds_total[i];
+    scores.set(tick, score);
+  }
+  for (const round of rounds) {
+    round.scoreCT = scores.get(round.endTick)?.ct ?? null;
+    round.scoreT = scores.get(round.endTick)?.t ?? null;
+  }
 }
 
 /** demoparser2 gives the winner as "CT"/"T" in recent versions and as a team number in older ones. */

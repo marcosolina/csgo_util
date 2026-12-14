@@ -33,3 +33,7 @@ A and B together. The viewer looks up the demo's map name, read from the demo's 
 ## Addendum 2026-12-13
 
 Task 02 measured the alignment ([IX-004](../research/IX-004-map-pictures.md), addendum): de_inferno's radar fits the demos exactly, and every Workshop map on this PC has a radar (the first scan missed the split packages). The decision stands; iteration 5 becomes mostly running `tools/radars/extract-radars.js` for the maps we play, choosing the right Workshop item where two share a name, and the two-floor maps.
+
+## Addendum 2026-12-14: weapon icons
+
+The replay viewer's weapon above each player's name (IX-033) uses the game's own HUD icons, taken the same way as the radars ([IX-035](../research/IX-035-weapon-icons.md)): `tools/weapons/extract-weapons.js` extracts `panorama/images/icons/equipment/` and `scripts/items/items_game.txt` from the CS2 install with Source 2 Viewer's command-line tool, and its output, `public/weapons/weapons.json` (the 66 weapons' icons as path data, plus the table from item definition index to icon), is committed beside `public/radars/`. They are Valve's artwork from the game's own files, as the radars are, so the decision and its reasoning hold; icons from community sites would bring back option C's licensing question for no gain. A game update that adds a weapon or redraws an icon means running the script again.

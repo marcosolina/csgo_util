@@ -31,11 +31,7 @@ export const fetchReplay = async (fileName: string): Promise<ReplayResult> => {
   }
   if (resp.ok && resp.body) {
     const text = await new Response(resp.body.pipeThrough(new DecompressionStream("gzip"))).text();
-    const replay = JSON.parse(text) as IReplay;
-    if (replay.format !== REPLAY_FORMAT_VERSION) {
-      throw new ReplayError(resp.status, REPLAY_FORMAT_UNKNOWN);
-    }
-    return { status: "ready", replay };
+    return { status: "ready", replay: readReplay(text, resp.status) };
   }
   let errorCode: string | undefined;
   try {
@@ -44,6 +40,24 @@ export const fetchReplay = async (fileName: string): Promise<ReplayResult> => {
     errorCode = undefined;
   }
   throw new ReplayError(resp.status, errorCode);
+};
+
+/**
+ * The replay in a decompressed answer. A format this page does not know is refused (the page is older or
+ * newer than the server: a reload fixes it); a layer the server does not send yet is empty.
+ */
+export const readReplay = (text: string, httpStatus: number): IReplay => {
+  const replay = JSON.parse(text) as IReplay;
+  if (replay.format !== REPLAY_FORMAT_VERSION) {
+    throw new ReplayError(httpStatus, REPLAY_FORMAT_UNKNOWN);
+  }
+  replay.shots = replay.shots ?? [];
+  replay.hits = replay.hits ?? [];
+  replay.kills = replay.kills ?? [];
+  for (const player of replay.players) {
+    player.weapon = player.weapon ?? new Array(replay.frameCount).fill(null);
+  }
+  return replay;
 };
 
 /**

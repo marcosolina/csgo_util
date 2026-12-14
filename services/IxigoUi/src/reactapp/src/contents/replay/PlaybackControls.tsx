@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { CT_COLOR, LANG_BASE_PATH, SPEEDS, T_COLOR } from "./constants";
 import { PlaybackClock } from "./playback/PlaybackClock";
 import { ReplayIndex } from "./playback/replayIndex";
+import { clockLabelAt } from "./playback/clockLabel";
 import { usePlaybackState } from "./playback/usePlaybackState";
 
 interface IPlaybackControlsProps {
@@ -30,19 +31,12 @@ const XS_HALF = 6;
 const SM_FIT = "auto";
 const SM_GROW = true;
 
-/** m:ss of a number of seconds (always positive) */
-export const formatSeconds = (seconds: number): string => {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-};
-
 const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
   index,
   clock,
 }) => {
   const { t } = useTranslation();
   const { tick, playing, speed } = usePlaybackState(clock);
-  const tickRate = index.replay.demo.tickRate;
   const roundIndex = index.roundIndexAt(tick);
   const round = roundIndex >= 0 ? index.rounds[roundIndex] : null;
   const span =
@@ -50,12 +44,10 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
       ? index.roundSpan(roundIndex)
       : { start: index.firstTick, end: index.lastTick };
 
-  // Before freeze end the buy time counts up; after it, the time played in the round
-  const freezeEnd = round?.freezeEndTick ?? span.start;
-  const inFreezeTime = round !== null && tick < freezeEnd;
-  const clockLabel = inFreezeTime
-    ? `${t(`${LANG_BASE_PATH}.controls.freezeTime`)} ${formatSeconds((tick - span.start) / tickRate)}`
-    : formatSeconds((tick - freezeEnd) / tickRate);
+  const label = clockLabelAt(index, tick);
+  const clockLabel = label.freezeTime
+    ? `${t(`${LANG_BASE_PATH}.controls.freezeTime`)} ${label.time}`
+    : label.time;
 
   return (
     <Grid

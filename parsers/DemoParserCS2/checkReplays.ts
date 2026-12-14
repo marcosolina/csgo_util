@@ -1,5 +1,5 @@
 // Builds the replay of every .dem file under a folder and prints, for each, the time it took, the
-// compressed size, the map, rounds, players and frames. A quick check after changing the replay
+// compressed size, the map, rounds, players, and the shots, hits and kills. A quick check after changing the replay
 // builder or upgrading demoparser2:
 //
 //   npm run check-replays -- <folder>
@@ -29,7 +29,8 @@ function check(path: string): string {
     const minutes = ((replay.frameCount * replay.sampleEvery) / replay.demo.tickRate / 60).toFixed(1);
     const last = replay.rounds[replay.rounds.length - 1];
     const score = last ? `CT ${last.scoreCT} : T ${last.scoreT}` : "no rounds";
-    return `${name}: ${seconds} s, ${kb} KB, ${replay.demo.map}, ${minutes} min, ${replay.rounds.length} rounds (${score}), ${replay.players.length} players`;
+    const events = `${replay.shots.length} shots, ${replay.hits.length} hits, ${replay.kills.length} kills`;
+    return `${name}: ${seconds} s, ${kb} KB, ${replay.demo.map}, ${minutes} min, ${replay.rounds.length} rounds (${score}), ${replay.players.length} players, ${events}`;
   } catch (error) {
     return `${name}: FAILED ${error instanceof Error ? error.message : String(error)}`;
   }

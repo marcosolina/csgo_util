@@ -4,21 +4,17 @@ Last updated: 2026-12-14
 
 ## Current iteration
 
-**Iteration 3: milestone 2, the weapon in hand, the shots, the hits and the kills. Phase: Code.** [Iteration file](iterations/iteration-03-map-events.md). Plan approved by Marco on 2026-12-14: his wish (IX-033, the weapon in hand above the name and the moment of each shot), the shots, hits and kills (IX-010), and three tasks from the code review of iteration 2 (IX-025 replay format version 2 built with two reads, IX-026 tests, IX-027 a restart within a match). The grenades and the bomb (IX-011, IX-012) are iteration 4. [ADR-004](decisions/ADR-004-replay-format-2.md): format version 2 keeps version 1's shape (space is not a problem).
-
-Iteration 2 (players moving on the map) is closed: Marco accepted it on 2026-12-14 ([iteration file](iterations/iteration-02-walking-skeleton.md)). Its work is on the branch `marco/2d-replay-viewer`, not committed yet; the branch took the latest `main` on 2026-12-14 (a fast-forward to 047ea76d).
+**Iteration 3: milestone 2, the weapon in hand, the shots, the hits and the kills. Phase: Test.** [Iteration file](iterations/iteration-03-map-events.md). Tasks 01 to 08 done: format version 2 built in two reads (task 02 passed its evaluation), the weapon icons, the weapon above each name, the flash and the yellow icon of a shot, the bullets' lines, the hit and headshot rings, the kill lines, the code review's fixes. The end-to-end evaluation of tasks 04 to 06 ran three rounds: the last failed on one row only (a malformed opacity in a hand-edited icons file), fixed afterwards and checked by Claude, as written in the iteration file. On 2026-12-14, at Marco's request, everything was merged into `main` ahead of the plan's iteration 7, so the viewer goes live with iterations 1 to 3.
 
 ## Waiting on Marco
 
-- Whether to commit iteration 2's work on the branch now (a local commit, nothing pushed).
+- His checklist of iteration 3, on the live site (iteration file), including four judgement calls: a hit's line to the victim's centre, pistol taps that blink at 0.5x and 1x, icons on the palest walked-area trails, players over the headshot ring.
+- The size of the weapon icons (one number) and of the rings, after seeing them.
+- How later iterations go live, now that the viewer is on `main` (each iteration merged when accepted, as this one was, or otherwise).
 
 ## In progress
 
-| ID | What | Who |
-|---|---|---|
-| IX-027 | Task 01: a restart in the middle of a match (measurement) | Claude |
-| IX-033 | Task 03: weapon icons, the script and `weapons.json` | Agent |
-| IX-025 | Task 02: replay builder, format 2 | Claude, after task 01 |
+Nothing.
 
 ## Iterations
 
@@ -26,9 +22,9 @@ Iteration 2 (players moving on the map) is closed: Marco accepted it on 2026-12-
 |---|---|---|
 | 1 | Research and plan: what exists, what the parser gives, map pictures, where the viewer plugs in, the wish list | Closed |
 | 2 | Milestone 1: players moving on the map (walking skeleton) | Closed |
-| 3 | Milestone 2: the weapon in hand, shots, hits, kills; replay format version 2 | Code |
+| 3 | Milestone 2: the weapon in hand, shots, hits, kills; replay format version 2 | Test (merged into `main` early, 2026-12-14) |
 | 4 | Milestone 2, second half: grenades, smokes, fires, flashes, the bomb | |
 | 5 | Milestone 3: player and team panels, round clock, score, kill feed, timeline markers | |
 | 6 | Milestone 4: every map's radar, two-floor maps | |
-| 7 | Milestone 5: merge and deploy | |
+| 7 | Milestone 5: merge and deploy (done early with iteration 3; what is left: the first view measured on the mini PC, IX-016, and the tasks IX-029, IX-030) | |
 | Later | 3D viewer (IX-017), CSGO demos (IX-019) | |

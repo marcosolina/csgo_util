@@ -23,6 +23,7 @@ const player = (values: Partial<IReplayPlayer>): IReplayPlayer => ({
   health: [],
   alive: [],
   team: [],
+  weapon: [],
   ...values,
 });
 

@@ -1,35 +1,51 @@
 import { parseEvents, parseHeader, parseTicks } from "@laihoe/demoparser2";
 import { basename } from "path";
-import { Replay, REPLAY_FORMAT_VERSION, ReplayRound, TEAM_CT, TEAM_T } from "./format";
-import { buildPlayers, FRAME_PROPS, FrameRow } from "./players";
-import { buildRounds, findMatchStartTick, ROUND_EVENT_NAMES, RoundEvent } from "./rounds";
+import { Replay, REPLAY_FORMAT_VERSION } from "./format";
+import { buildPlayers, concatColumns, FRAME_PROPS, FrameColumns, missingFrameTicks, playerIndex, toColumns } from "./players";
+import { addScores, buildRounds, ROUND_EVENT_NAMES, RoundEvent } from "./rounds";
+import { eventsInReplay, fillTicks, frameTicks, needsFillRead, replayTimeline, Timeline } from "./timeline";
+import { buildHits, buildKills, buildShots, EVENT_PLAYER_PROPS, LAYER_EVENT_NAMES, LayerEvent } from "./events";
 import { patchNumber } from "./demoFile";
 
 /** CS2 demos run at 64 ticks a second; 8 ticks between frames gives 8 frames a second. */
 const TICK_RATE = 64;
 const SAMPLE_EVERY = 8;
 
-/** Events that happen all through a game, read only to find where the demo's play ends. */
+/** Events that happen all through a game, read to find where the demo's play ends. */
 const ACTIVITY_EVENT_NAMES = ["player_footstep", "weapon_fire", "player_death", "cs_win_panel_match"];
 
-/** Reads a CS2 demo and returns its replay. Throws when demoparser2 cannot read the demo. */
+type GameEvent = RoundEvent & LayerEvent;
+
+/**
+ * Reads a CS2 demo and returns its replay, in two passes over the file: every event with the players'
+ * properties at each, then the players at the frame ticks as columns (plus a third read on demos that
+ * lack many ticks). Throws when demoparser2 cannot read the demo.
+ */
 export function buildReplay(demoPath: string): Replay {
   const header = parseHeader(demoPath);
 
-  const events: RoundEvent[] = parseEvents(demoPath, [...ROUND_EVENT_NAMES, ...ACTIVITY_EVENT_NAMES], [], ["is_match_started"]);
+  const events: GameEvent[] = parseEvents(
+    demoPath,
+    unique([...ROUND_EVENT_NAMES, ...ACTIVITY_EVENT_NAMES, ...LAYER_EVENT_NAMES]),
+    EVENT_PLAYER_PROPS,
+    ["is_match_started"]
+  );
   events.sort((a, b) => a.tick - b.tick);
-  if (events.length === 0) throw new Error("the demo has no game events");
+  // The match start, the end and the rounds come from the same events as in format version 1
+  const timelineNames = new Set([...ROUND_EVENT_NAMES, ...ACTIVITY_EVENT_NAMES]);
+  const timelineEvents = events.filter((e) => timelineNames.has(e.event_name));
+  const timeline = replayTimeline(timelineEvents, SAMPLE_EVERY);
 
-  const matchStartTick = findMatchStartTick(events);
-  const firstTick = matchStartTick > 0 ? matchStartTick : events[0].tick;
-  const lastTick = events[events.length - 1].tick;
-  // The last frame reaches the last event, so the final deaths are in it
-  const frameCount = Math.ceil((lastTick - firstTick) / SAMPLE_EVERY) + 1;
+  const rounds = buildRounds(timelineEvents, timeline.firstTick);
+  const columns = readFrames(demoPath, timeline, [timeline.lastTick, ...rounds.map((round) => round.endTick)]);
+  addScores(rounds, columns);
+  const deaths = events
+    .filter((e) => e.event_name === "player_death" && e.user_user_id !== null && e.user_user_id !== undefined)
+    .map((e) => ({ userId: e.user_user_id as number, tick: e.tick }));
+  const players = buildPlayers(columns, timeline.firstTick, SAMPLE_EVERY, timeline.frameCount, deaths);
 
-  const rows = readFrames(demoPath, firstTick, frameCount, lastTick);
-
-  const rounds = buildRounds(events, firstTick);
-  addScores(demoPath, rounds);
+  const index = playerIndex(players);
+  const inReplay = eventsInReplay(events, timeline);
 
   return {
     format: REPLAY_FORMAT_VERSION,
@@ -40,48 +56,29 @@ export function buildReplay(demoPath: string): Replay {
       tickRate: TICK_RATE,
     },
     sampleEvery: SAMPLE_EVERY,
-    firstTick,
-    frameCount,
+    firstTick: timeline.firstTick,
+    frameCount: timeline.frameCount,
     rounds,
-    players: buildPlayers(rows, firstTick, SAMPLE_EVERY, frameCount),
+    players,
+    shots: buildShots(inReplay, index),
+    hits: buildHits(inReplay, index),
+    kills: buildKills(inReplay, index),
   };
 }
 
 /**
- * The rows of every frame's tick. A demo does not hold every tick (one in five is missing in October
- * 2023 demos, often every 8th tick for a while), and a missing tick has no row for anyone: for those
- * frames a second read takes the ticks just before, and buildPlayers keeps the newest. The last frame's
- * tick can lie past the demo's end, so the last tick is read too.
+ * The players at every frame's tick, plus the extra ticks (the last one, which the last frame can lie
+ * past, and the round_end ticks for the scores), as columns. When the demo lacks more than 1% of the
+ * frame ticks, a second read takes the ticks just before each missing one and buildPlayers keeps the
+ * newest; otherwise buildPlayers holds the previous frame for them.
  */
-function readFrames(demoPath: string, firstTick: number, frameCount: number, lastTick: number): FrameRow[] {
-  const frameTicks: number[] = [];
-  for (let i = 0; i < frameCount; i++) frameTicks.push(firstTick + i * SAMPLE_EVERY);
-  const rows: FrameRow[] = parseTicks(demoPath, FRAME_PROPS, [...frameTicks, lastTick]);
-
-  const present = new Set(rows.map((row) => row.tick));
-  const fillTicks: number[] = [];
-  for (const tick of frameTicks) {
-    if (present.has(tick)) continue;
-    for (let back = 1; back < SAMPLE_EVERY; back++) fillTicks.push(tick - back);
-  }
-  return fillTicks.length === 0 ? rows : rows.concat(parseTicks(demoPath, FRAME_PROPS, fillTicks));
+function readFrames(demoPath: string, timeline: Timeline, extraTicks: number[]): FrameColumns {
+  const columns = toColumns(parseTicks(demoPath, FRAME_PROPS, unique([...frameTicks(timeline, SAMPLE_EVERY), ...extraTicks]), null, true));
+  const missing = missingFrameTicks(columns, timeline.firstTick, SAMPLE_EVERY, timeline.frameCount);
+  if (!needsFillRead(missing.length, timeline.frameCount)) return columns;
+  return concatColumns(columns, toColumns(parseTicks(demoPath, FRAME_PROPS, fillTicks(missing, SAMPLE_EVERY), null, true)));
 }
 
-/**
- * The score of each side right after each round: team_rounds_total of a player on that side at the
- * round_end tick, where the score has already moved and the sides have not swapped yet (measured on
- * patch 14201; a demo can stop a tick after round_end, so no later tick is safe).
- */
-function addScores(demoPath: string, rounds: ReplayRound[]): void {
-  if (rounds.length === 0) return;
-  const rows: Array<{ tick: number; team_num: number | null; team_rounds_total: number | null }> = parseTicks(
-    demoPath,
-    ["team_num", "team_rounds_total"],
-    rounds.map((round) => round.endTick)
-  );
-  for (const round of rounds) {
-    const atTick = rows.filter((r) => r.tick === round.endTick);
-    round.scoreCT = atTick.find((r) => r.team_num === TEAM_CT)?.team_rounds_total ?? null;
-    round.scoreT = atTick.find((r) => r.team_num === TEAM_T)?.team_rounds_total ?? null;
-  }
+function unique<T>(values: T[]): T[] {
+  return [...new Set(values)];
 }

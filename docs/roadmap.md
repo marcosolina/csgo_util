@@ -17,7 +17,7 @@ Today server-helper is a jar built with Maven on every new Azure VM (`ixi_go/Scr
 
 ## 2D replay viewer
 
-In progress on the branch `marco/2d-replay-viewer`: watch a CS2 demo in the browser, the players moving on the map round by round, then shots, grenades, the bomb, player panels, every map's radar, and later a 3D view. Planned and tracked in `tracking/` (start from `tracking/board.md`); the backlog there also holds the ideas for later (a player's field of view, a picture in picture of what a player sees, CSGO demos).
+In progress, on `main` since 2026-12-14: watch a CS2 demo in the browser, the players moving on the map round by round with the weapon in hand, the shots, hits and kills; next the grenades and the bomb, player panels, every map's radar, and later a 3D view. Planned and tracked in `tracking/` (start from `tracking/board.md`); the backlog there also holds the ideas for later (a player's field of view, a picture in picture of what a player sees, CSGO demos).
 
 ## Known issues
 

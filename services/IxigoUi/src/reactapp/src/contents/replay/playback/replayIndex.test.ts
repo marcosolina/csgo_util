@@ -1,6 +1,6 @@
-import { IReplay, IReplayPlayer } from "../../../services/dem-manager";
+import { IReplay, IReplayKill, IReplayPlayer, IReplayShot } from "../../../services/dem-manager";
 import { TEAM_CT, TEAM_T } from "../../../services/dem-manager/replayInterfaces";
-import { lerpAngle, ReplayIndex } from "./replayIndex";
+import { between, lerpAngle, ReplayIndex } from "./replayIndex";
 
 const player = (id: number, values: Partial<IReplayPlayer>): IReplayPlayer => ({
   id,
@@ -15,12 +15,13 @@ const player = (id: number, values: Partial<IReplayPlayer>): IReplayPlayer => ({
   health: [],
   alive: [],
   team: [],
+  weapon: [],
   ...values,
 });
 
 // 6 frames, 8 ticks apart, from tick 1000; two rounds
-const replay = (players: IReplayPlayer[]): IReplay => ({
-  format: 1,
+const replay = (players: IReplayPlayer[], events: Partial<Pick<IReplay, "shots" | "hits" | "kills">> = {}): IReplay => ({
+  format: 2,
   demo: { file: "auto-test.dem", map: "de_test", patch: 1, tickRate: 64 },
   sampleEvery: 8,
   firstTick: 1000,
@@ -30,6 +31,10 @@ const replay = (players: IReplayPlayer[]): IReplay => ({
     { number: 2, startTick: 1024, freezeEndTick: 1032, endTick: 1040, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1 },
   ],
   players,
+  shots: [],
+  hits: [],
+  kills: [],
+  ...events,
 });
 
 const walker = player(1, {
@@ -79,7 +84,7 @@ describe("ReplayIndex", () => {
     expect(index.roundSpan(1)).toEqual({ start: 1024, end: 1040 });
   });
 
-  it("marks a death where the player was last alive, until the round ends", () => {
+  it("without kills in the replay, marks a death where the player was last alive, until the round ends", () => {
     const victim = player(5, {
       x: [10, 20, 30, 40, 50, 60],
       y: [0, 0, 0, 0, 0, 0],
@@ -91,6 +96,81 @@ describe("ReplayIndex", () => {
     expect(index.deathsAt(1016)).toEqual([{ playerId: 5, name: "p5", team: TEAM_T, tick: 1016, x: 20, y: 0 }]);
     // The next round starts at 1024: the mark goes
     expect(index.deathsAt(1030)).toEqual([]);
+  });
+});
+
+describe("ReplayIndex with the events of format 2", () => {
+  const kill = (values: Partial<IReplayKill>): IReplayKill => ({
+    tick: 1012,
+    attacker: 0,
+    victim: 1,
+    assister: null,
+    weapon: "ak47",
+    headshot: false,
+    wallbang: false,
+    noscope: false,
+    throughSmoke: false,
+    inAir: false,
+    x: 33,
+    y: 4,
+    z: 0,
+    ...values,
+  });
+  const shooter = player(1, { ...walker, weapon: [7, 7, 61, 61, 61, 61] });
+  const victim = player(2, {
+    x: [10, 20, 30, 40, 50, 60],
+    y: [0, 0, 0, 0, 0, 0],
+    alive: [1, 1, 0, 0, 1, 1],
+    team: [TEAM_T, TEAM_T, TEAM_T, TEAM_T, TEAM_T, TEAM_T],
+    weapon: [4, 4, null, null, 4, 4],
+  });
+
+  it("gives each sample its index and the weapon in hand of the frame at or before the moment", () => {
+    const index = new ReplayIndex(replay([shooter, victim]));
+    const samples = index.samplesAt(1012);
+    expect(samples.map((s) => [s.id, s.index, s.weapon])).toEqual([
+      [1, 0, 7],
+      [2, 1, 4],
+    ]);
+    expect(index.samplesAt(1016)[0].weapon).toBe(61);
+  });
+
+  it("marks a death at the kill's tick and where the demo says the victim died", () => {
+    const index = new ReplayIndex(replay([shooter, victim], { kills: [kill({})] }));
+    expect(index.deathsAt(1011)).toEqual([]);
+    expect(index.deathsAt(1012)).toEqual([{ playerId: 2, name: "p2", team: TEAM_T, tick: 1012, x: 33, y: 4 }]);
+  });
+
+  it("removes the victim's dot from the kill's tick, not from the next frame", () => {
+    const index = new ReplayIndex(replay([shooter, victim], { kills: [kill({})] }));
+    expect(index.samplesAt(1011).map((s) => s.id)).toEqual([1, 2]);
+    expect(index.samplesAt(1012).map((s) => s.id)).toEqual([1]);
+  });
+
+  it("places any player, dead or alive, between two frames", () => {
+    const index = new ReplayIndex(replay([shooter, victim]));
+    expect(index.positionAt(1, 1020)).toEqual({ x: 35, y: 0 });
+    expect(index.positionAt(0, 1036)).toEqual({ x: 2050, y: 0 });
+    // A teleport between two frames: no gliding
+    expect(index.positionAt(0, 1028)).toEqual({ x: 300, y: 0 });
+    expect(index.positionAt(7, 1000)).toBeNull();
+  });
+
+  it("finds the events in a span of ticks", () => {
+    const shot = (tick: number): IReplayShot => ({ tick, player: 0, item: 7, yaw: 0, pitch: 0 });
+    const shots = [shot(1001), shot(1005), shot(1005), shot(1009), shot(1030)];
+    expect(between(shots, 1005, 1009).map((s) => s.tick)).toEqual([1005, 1005, 1009]);
+    expect(between(shots, 1010, 1029)).toEqual([]);
+    expect(between(shots, 1031, 1040)).toEqual([]);
+    expect(between(shots, 9, 1)).toEqual([]);
+    const index = new ReplayIndex(replay([shooter], { shots }));
+    expect(index.shotsBetween(0, 1001).map((s) => s.tick)).toEqual([1001]);
+  });
+
+  it("gives the start of the round at a tick, or the replay's start before the first round", () => {
+    const index = new ReplayIndex({ ...replay([shooter]), firstTick: 990 });
+    expect(index.roundStartAt(995)).toBe(990);
+    expect(index.roundStartAt(1030)).toBe(1024);
   });
 });
 

@@ -17,6 +17,10 @@ const index = new ReplayIndex({
   shots: [],
   hits: [],
   kills: [],
+  grenades: [],
+  blinds: [],
+  bombCarrier: [],
+  bombEvents: [],
 } as IReplay);
 
 describe("formatSeconds", () => {

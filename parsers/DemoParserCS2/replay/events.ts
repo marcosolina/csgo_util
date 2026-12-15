@@ -1,13 +1,13 @@
-import { ReplayHit, ReplayKill, ReplayShot } from "./format";
+import { ReplayBlind, ReplayHit, ReplayKill, ReplayShot } from "./format";
 
-/** The events of the shots, hits and kills layers. */
-export const LAYER_EVENT_NAMES = ["fire_bullets", "player_hurt", "player_death"];
+/** The events of the shots, hits, kills and blinds layers. */
+export const LAYER_EVENT_NAMES = ["fire_bullets", "player_hurt", "player_death", "player_blind"];
 
 /**
  * Player properties requested with every event: demoparser2 adds them per player the event names,
  * prefixed (user_X, attacker_item_def_idx, assister_user_id, ...), at the event's own tick.
  */
-export const EVENT_PLAYER_PROPS = ["user_id", "X", "Y", "Z", "item_def_idx"];
+export const EVENT_PLAYER_PROPS = ["user_id", "X", "Y", "Z", "item_def_idx", "last_place_name"];
 
 /** The fields of a layer event this module reads (demoparser2 returns plain objects). */
 export interface LayerEvent {
@@ -34,6 +34,8 @@ export interface LayerEvent {
   noscope?: boolean | null;
   thrusmoke?: boolean | null;
   attackerinair?: boolean | null;
+  // player_blind
+  blind_duration?: number | null;
 }
 
 /**
@@ -112,6 +114,19 @@ export function buildKills(events: LayerEvent[], index: Map<number, number>): Re
     });
   }
   return kills;
+}
+
+/** Every player in the replay blinded by a flash (player_blind), with how long, to a hundredth of a second. */
+export function buildBlinds(events: LayerEvent[], index: Map<number, number>): ReplayBlind[] {
+  const blinds: ReplayBlind[] = [];
+  for (const e of events) {
+    if (e.event_name !== "player_blind") continue;
+    const player = lookUp(index, e.user_user_id);
+    const duration = e.blind_duration;
+    if (player === null || duration === null || duration === undefined || !Number.isFinite(duration) || duration <= 0) continue;
+    blinds.push({ tick: e.tick, player, thrower: lookUp(index, e.attacker_user_id), duration: Math.round(duration * 100) / 100 });
+  }
+  return blinds;
 }
 
 function lookUp(index: Map<number, number>, userId: number | null | undefined): number | null {

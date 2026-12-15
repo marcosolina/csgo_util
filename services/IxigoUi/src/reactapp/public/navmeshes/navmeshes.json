@@ -1,0 +1,338 @@
+{
+  "ar_baggage": {
+    "file": "ar_baggage.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1960
+  },
+  "ar_dizzy": {
+    "file": "ar_dizzy.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070553020",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 452
+  },
+  "ar_pool_day": {
+    "file": "ar_pool_day.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 4087
+  },
+  "ar_shoots": {
+    "file": "ar_shoots.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2693
+  },
+  "ar_shoots_night": {
+    "file": "ar_shoots_night.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2714
+  },
+  "cs2_whiterun": {
+    "file": "cs2_whiterun.json.gz",
+    "source": "workshop",
+    "workshop_id": "3114023815",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 17631
+  },
+  "cs_italy": {
+    "file": "cs_italy.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1767
+  },
+  "cs_militia": {
+    "file": "cs_militia.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070593234",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 1681
+  },
+  "cs_minecraft_landscape": {
+    "file": "cs_minecraft_landscape.json.gz",
+    "source": "workshop",
+    "workshop_id": "3095875614",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 2882
+  },
+  "cs_museum_d": {
+    "file": "cs_museum_d.json.gz",
+    "source": "workshop",
+    "workshop_id": "3276538015",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 8395
+  },
+  "cs_office": {
+    "file": "cs_office.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3680
+  },
+  "cs_rush_d": {
+    "file": "cs_rush_d.json.gz",
+    "source": "workshop",
+    "workshop_id": "3077752384",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 4973
+  },
+  "de_ancient": {
+    "file": "de_ancient.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1969
+  },
+  "de_ancient_night": {
+    "file": "de_ancient_night.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1983
+  },
+  "de_anubis": {
+    "file": "de_anubis.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2633
+  },
+  "de_assembly": {
+    "file": "de_assembly.json.gz",
+    "source": "workshop",
+    "workshop_id": "3071005299",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1144
+  },
+  "de_bank": {
+    "file": "de_bank.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070581293",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 1375
+  },
+  "de_brewery": {
+    "file": "de_brewery.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070290240",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1811
+  },
+  "de_cache": {
+    "file": "de_cache.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2209
+  },
+  "de_cbble": {
+    "file": "de_cbble.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2896
+  },
+  "de_debris": {
+    "file": "de_debris.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2589
+  },
+  "de_dust2": {
+    "file": "de_dust2.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2242
+  },
+  "de_eldorado": {
+    "file": "de_eldorado.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1348
+  },
+  "de_foroglio": {
+    "file": "de_foroglio.json.gz",
+    "source": "workshop",
+    "workshop_id": "3132854332",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1231
+  },
+  "de_inferno": {
+    "file": "de_inferno.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2739
+  },
+  "de_lake": {
+    "file": "de_lake.json.gz",
+    "source": "workshop",
+    "workshop_id": "3219506727",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 5688
+  },
+  "de_memento": {
+    "file": "de_memento.json.gz",
+    "source": "workshop",
+    "workshop_id": "3165559377",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1529
+  },
+  "de_mirage": {
+    "file": "de_mirage.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2544
+  },
+  "de_mutiny": {
+    "file": "de_mutiny.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070766070",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 3884
+  },
+  "de_nuke": {
+    "file": "de_nuke.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3040
+  },
+  "de_overpass": {
+    "file": "de_overpass.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3938
+  },
+  "de_poseidon": {
+    "file": "de_poseidon.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1264
+  },
+  "de_ravine": {
+    "file": "de_ravine.json.gz",
+    "source": "workshop",
+    "workshop_id": "3121051997",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 852
+  },
+  "de_safehouse": {
+    "file": "de_safehouse.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070550406",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 1307
+  },
+  "de_shortdust": {
+    "file": "de_shortdust.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070612859",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 598
+  },
+  "de_stmarc": {
+    "file": "de_stmarc.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070562370",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1889
+  },
+  "de_train": {
+    "file": "de_train.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2154
+  },
+  "de_vandal": {
+    "file": "de_vandal.json.gz",
+    "source": "workshop",
+    "workshop_id": "3071899764",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1436
+  },
+  "de_vertigo": {
+    "file": "de_vertigo.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2105
+  },
+  "de_westwood": {
+    "file": "de_westwood.json.gz",
+    "source": "workshop",
+    "workshop_id": "3108198185",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 2318
+  },
+  "gd_rialto": {
+    "file": "gd_rialto.json.gz",
+    "source": "workshop",
+    "workshop_id": "3085490518",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 379
+  },
+  "rush_001": {
+    "file": "rush_001.json.gz",
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 15641
+  }
+}

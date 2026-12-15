@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { REPLAY_FORMAT_UNKNOWN, ReplayError, useGetReplay } from "../../services/dem-manager";
 import { RADARS_BASE_PATH, useGetRadars } from "../../services/radars";
+import { useGetNavMesh, useGetNavMeshIndex } from "./floor/useNavMesh";
 import { IUseReplayContentResult, ReplayPageState } from "./interfaces";
 
 /** dem-manager stops a build after 2 minutes: past this, waiting longer will not help */
@@ -15,7 +16,8 @@ const BUILD_FAILED = "DEM0012";
 
 /**
  * Everything the replay page needs: the replay (asking again while dem-manager builds it), the map's
- * radar when the UI has one, and its picture loaded.
+ * radar when the UI has one, and its picture loaded, and the map's navigation mesh when the UI has one
+ * (without it, or with a broken file, smokes and fires are drawn as discs).
  */
 export const useReplayContent = (fileName: string | undefined): IUseReplayContentResult => {
   const [gaveUp, setGaveUp] = useState(false);
@@ -23,6 +25,10 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
   const radarsQuery = useGetRadars();
   const replay = replayQuery.data?.status === "ready" ? replayQuery.data.replay : null;
   const radar = useMemo(() => (replay && radarsQuery.data ? radarsQuery.data[replay.demo.map] ?? null : null), [replay, radarsQuery.data]);
+  const navMeshIndex = useGetNavMeshIndex();
+  const navMeshEntry = replay && navMeshIndex.data ? navMeshIndex.data[replay.demo.map] : undefined;
+  const navMeshQuery = useGetNavMesh(navMeshEntry);
+  const navMeshLoading = navMeshIndex.isLoading || (navMeshEntry !== undefined && navMeshQuery.isLoading);
   const [radarImage, setRadarImage] = useState<HTMLImageElement | null>(null);
   const [radarImageDone, setRadarImageDone] = useState(false);
   // After Try again the error stays on the query until an answer comes: show the spinner meanwhile
@@ -62,15 +68,16 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
     if (showError) return errorState(replayQuery.error);
     if (building && gaveUp) return "failed";
     if (building) return "building";
-    if (!replay || radarsQuery.isLoading || !radarImageDone) return "loading";
+    if (!replay || radarsQuery.isLoading || !radarImageDone || navMeshLoading) return "loading";
     return "ready";
-  }, [showError, replayQuery.error, building, gaveUp, replay, radarsQuery.isLoading, radarImageDone]);
+  }, [showError, replayQuery.error, building, gaveUp, replay, radarsQuery.isLoading, radarImageDone, navMeshLoading]);
 
   return {
     state,
     replay,
     radar: radar && radarImage ? radar : null,
     radarImage,
+    navMesh: navMeshQuery.data ?? null,
     retry: () => {
       setGaveUp(false);
       replayQuery.refetch();

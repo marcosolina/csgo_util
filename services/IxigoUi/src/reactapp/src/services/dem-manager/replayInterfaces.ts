@@ -25,6 +25,12 @@ export interface IReplay {
   shots: IReplayShot[];
   hits: IReplayHit[];
   kills: IReplayKill[];
+  /** Sorted by throw tick */
+  grenades: IReplayGrenade[];
+  blinds: IReplayBlind[];
+  /** One entry per frame: the index into players of the living player carrying the bomb, or null */
+  bombCarrier: ReplayTrack;
+  bombEvents: IReplayBombEvent[];
 }
 
 export interface IReplayDemo {
@@ -95,6 +101,59 @@ export interface IReplayHit {
   weapon: string;
   /** For a bullet, the attacker's item definition index */
   item: number | null;
+}
+
+export type GrenadeType = "he" | "flash" | "smoke" | "molotov" | "incendiary" | "decoy";
+
+/** Ticks between two points of a grenade's path */
+export const GRENADE_PATH_EVERY = 4;
+
+/** A grenade from its throw to the end of its effect (FORMAT.md, Grenades) */
+export interface IReplayGrenade {
+  type: GrenadeType;
+  thrower: number | null;
+  throwTick: number;
+  /** The tick of the path's last point: the burst, or the end of a flight that never burst */
+  landTick: number;
+  detonateTick: number | null;
+  /** The end of its effect; null: the round's end */
+  endTick: number | null;
+  /** Where it burst (a fire: where it started burning) */
+  x: number | null;
+  y: number | null;
+  z: number | null;
+  /** x, y, z, ...: a point every GRENADE_PATH_EVERY ticks from throwTick, the last at landTick */
+  path: number[];
+}
+
+/** A player blinded by a flash */
+export interface IReplayBlind {
+  tick: number;
+  player: number;
+  thrower: number | null;
+  /** Seconds */
+  duration: number;
+}
+
+export type BombEventKind = "pickup" | "drop" | "plant_start" | "plant" | "defuse_start" | "defuse" | "explode";
+
+/** One of the bomb's events; a start without its end is an abort (the game records none) */
+export interface IReplayBombEvent {
+  kind: BombEventKind;
+  tick: number;
+  player: number | null;
+  /** The player's position; a drop: where the bomb landed; an explosion: where it was planted */
+  x: number | null;
+  y: number | null;
+  z: number | null;
+  /** A drop: where the dropper stood */
+  fromX?: number | null;
+  fromY?: number | null;
+  fromZ?: number | null;
+  site?: string | null;
+  kit?: boolean | null;
+  /** plant_start and defuse_start that stopped short: the frame tick where it stopped (absent on older replays) */
+  stopTick?: number;
 }
 
 /** A death */

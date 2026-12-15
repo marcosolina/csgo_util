@@ -10,6 +10,7 @@ Architecture decision records (ADRs): one file per significant technical choice,
 | [ADR-002](ADR-002-map-pictures.md) | Map pictures: radars from the game files, the walked area when there is none | Accepted (2026-12-13) |
 | [ADR-003](ADR-003-drawing.md) | Drawing the replay: our own code on an HTML canvas, 3D later in its own epic | Accepted (2026-12-13) |
 | [ADR-004](ADR-004-replay-format-2.md) | Replay format version 2: the new layers in version 1's shape, built in two reads | Accepted (2026-12-14) |
+| [ADR-005](ADR-005-smokes-fires-on-nav-mesh.md) | Smokes and fires drawn over each map's navigation mesh, in the browser | Accepted (2026-12-15) |
 
 ## Format of an ADR
 

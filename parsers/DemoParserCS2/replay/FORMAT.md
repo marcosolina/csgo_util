@@ -16,8 +16,12 @@ What `cs2ReplayBuilder.ts` writes for one CS2 demo and the 2D viewer of the IxiG
 | `shots` | Every bullet fired, see below |
 | `hits` | Every damage a player took, see below |
 | `kills` | Every death, see below |
+| `grenades` | Every grenade thrown, see below |
+| `blinds` | Every player blinded by a flash, see below |
+| `bombCarrier` | One entry per frame: the index into `players` of the living player carrying the bomb, or null (dropped, planted, no bomb). A frame the demo lacks keeps the frame before |
+| `bombEvents` | The bomb's events, see below |
 
-Ticks are the server's own count: they do not start at zero. The events (`shots`, `hits`, `kills`) are those from `firstTick` to the last frame's tick, sorted by tick; nothing of the warmup is in them.
+Ticks are the server's own count: they do not start at zero. The events (`shots`, `hits`, `kills`, `blinds`, `bombEvents`) are those from `firstTick` to the last frame's tick, sorted by tick, and `grenades` those thrown in that span, sorted by throw; nothing of the warmup is in them. These last four fields came after the first release of version 2: a viewer treats a missing one as empty.
 
 ## Rounds
 
@@ -93,6 +97,47 @@ One entry per death (`player_death`).
 
 The game's `attackerblind` and `assistedflash` flags are left out: they were never set in our demos, not even when a blinded player killed.
 
+## Grenades
+
+One entry per grenade thrown (read with `parseGrenades`, projectiles only, matched to their burst and end events by entity id; an end event more than 25 s after a smoke's burst, 10 s after a fire's or 20 s after a decoy's belongs to a later grenade that reused the id). One exception: on demos of the October 2023 patch an HE and a flash share one projectile class, and only their burst tells them apart, so one that never went off is left out.
+
+| Field | Meaning |
+|---|---|
+| `type` | `he`, `flash`, `smoke`, `molotov`, `incendiary` (a molotov and an incendiary share one projectile class; `m_bIsIncGrenade` tells them apart), `decoy` |
+| `thrower` | Index into `players`, or null |
+| `throwTick` | The first tick of its flight |
+| `landTick` | The tick of the path's last point: the burst (a flash: its last position, one tick before it goes off; a molotov: the bottle breaking, one tick before its fire starts), or the end of the flight when it never burst. An HE's burst can lie up to about 25 units from that point (the game places the explosion off the projectile) |
+| `detonateTick` | When it burst: an HE or flash going off, a smoke starting, a fire starting to burn (`inferno_startburn`), a decoy starting; null if it never did (the round ended first) |
+| `endTick` | When its effect ended: a smoke expiring (22.1 s), a fire going out (7 s for a molotov, 5.5 s for an incendiary, sooner when a smoke puts it out), a decoy ending; equal to `detonateTick` for an HE or flash; null when the round ended first (end it at the round's end) |
+| `x`, `y`, `z` | Where it burst (a fire: where it started burning, on the ground under the broken bottle), whole units; null if it never burst |
+| `path` | The flight as `x, y, z, x, y, z, ...`, whole units: the point at `throwTick + 4 * i` for each `i` while that tick is before `landTick`, then the last point at `landTick` (the newest position at or before each tick, so a demo lacking ticks still gives regular steps) |
+
+A smoke's or a fire's shape is not in the replay: the viewer spreads it over the map's navigation mesh from the burst point (ADR-005).
+
+## Blinds
+
+| Field | Meaning |
+|---|---|
+| `tick` | When the flash went off |
+| `player` | Index into `players`: who was blinded |
+| `thrower` | Index into `players`, or null; throwers often blind themselves |
+| `duration` | How long, in seconds, to a hundredth |
+
+## Bomb events
+
+| Field | Meaning |
+|---|---|
+| `kind` | `pickup`, `drop`, `plant_start`, `plant`, `defuse_start`, `defuse`, `explode`. The game records no abort: a `plant_start` or `defuse_start` without its `plant` or `defuse` before the next start or the round's end is one, and `stopTick` says when it stopped |
+| `tick` | |
+| `player` | Index into `players`, or null when the game names nobody (some drops and pickups at a round's start) |
+| `x`, `y`, `z` | Where the player stood; for a `drop`, where the bomb landed (read with `parseWeapons` every 16 ticks from 16 to 192 ticks after the drop but before the next pickup, the latest read that finds the bomb; the dropper's position when none does); for an `explode`, where the bomb was planted. Whole units |
+| `fromX`, `fromY`, `fromZ` | `drop` only: where the dropper stood (null when the game names no dropper) |
+| `site` | `plant_start` and `plant` only: `"A"` or `"B"` from the planter's place name, or null |
+| `kit` | `defuse_start` only: true when the defuser has a kit (5 s instead of 10 s) |
+| `stopTick` | `plant_start` and `defuse_start` that stopped short only: the first frame tick where the defuser is no longer defusing (`is_defusing`), the planter no longer holds the C4 or has moved more than 16 units, or either died. Absent when the plant or defuse ended, or when the demo does not show the stop (then it stopped at the latest when its time ran out) |
+
+A plant takes 3.125 s after its `plant_start`; the bomb explodes 41 s after the `plant` unless defused (every explosion of our demos came 41.000 s after its `bomb_planted`: the game's 40 s timer starts a second after that event).
+
 ## Not in version 2 yet
 
-Grenades, smokes, fires, flashes and the bomb come as new fields in iteration 4 of the viewer; money and equipment for the panels later.
+Money and equipment for the panels (iteration 5).

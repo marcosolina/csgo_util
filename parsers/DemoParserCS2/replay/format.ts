@@ -22,6 +22,14 @@ export interface Replay {
   hits: ReplayHit[];
   /** Every death after the match start, by tick. */
   kills: ReplayKill[];
+  /** Every grenade thrown after the match start, by throw tick. */
+  grenades: ReplayGrenade[];
+  /** Every player blinded by a flash, by tick. */
+  blinds: ReplayBlind[];
+  /** Who carries the bomb on each frame: an index into players, or null (dropped, planted, or no bomb). */
+  bombCarrier: Track;
+  /** The bomb's events, by tick. */
+  bombEvents: ReplayBombEvent[];
 }
 
 export interface ReplayDemo {
@@ -104,6 +112,74 @@ export interface ReplayHit {
   weapon: string;
   /** For a bullet, the attacker's item definition index at that tick (the event names only the base weapon); null for grenades, fire, the bomb, the world and knives, which `weapon` names. */
   item: number | null;
+}
+
+export type GrenadeType = "he" | "flash" | "smoke" | "molotov" | "incendiary" | "decoy";
+
+/** Ticks between two points of a grenade's path. */
+export const GRENADE_PATH_EVERY = 4;
+
+/** A grenade, from the throw to the end of its effect. */
+export interface ReplayGrenade {
+  type: GrenadeType;
+  /** Index into players; null if the thrower is not in the replay. */
+  thrower: number | null;
+  /** The first tick of its flight. */
+  throwTick: number;
+  /** The tick of the last point of the path: the burst, or the flight's end when it never burst. */
+  landTick: number;
+  /** When it burst (an HE or flash going off, a smoke starting, a fire starting to burn, a decoy starting); null if it never did. */
+  detonateTick: number | null;
+  /** When its effect ended: a smoke expiring, a fire going out, a decoy ending; the burst for an HE or flash; null for the round's end. */
+  endTick: number | null;
+  /** Where it burst (a fire: where the fire started, on the ground), whole units; null if it never did. */
+  x: number | null;
+  y: number | null;
+  z: number | null;
+  /** The flight: x, y, z, x, y, z, ... whole units, one point every GRENADE_PATH_EVERY ticks from throwTick, the last at landTick. */
+  path: number[];
+}
+
+/** A player blinded by a flash (player_blind). */
+export interface ReplayBlind {
+  tick: number;
+  /** Index into players. */
+  player: number;
+  /** Index into players; null if not in the replay. */
+  thrower: number | null;
+  /** Seconds, two decimals. */
+  duration: number;
+}
+
+export type BombEventKind = "pickup" | "drop" | "plant_start" | "plant" | "defuse_start" | "defuse" | "explode";
+
+/**
+ * One of the bomb's events. The game records no abort: a plant_start or defuse_start without its plant or
+ * defuse before the next start or the round's end is one.
+ */
+export interface ReplayBombEvent {
+  kind: BombEventKind;
+  tick: number;
+  /** Index into players; null when the game names nobody (some drops and pickups at a round's start). */
+  player: number | null;
+  /** The player's position; for a drop, where the bomb landed (fromX, fromY, fromZ: the dropper). Whole units. */
+  x: number | null;
+  y: number | null;
+  z: number | null;
+  /** A drop only: where the dropper stood. */
+  fromX?: number | null;
+  fromY?: number | null;
+  fromZ?: number | null;
+  /** Plant and plant_start: "A", "B", or null when the planter's place names neither. */
+  site?: string | null;
+  /** defuse_start: whether the defuser has a kit (5 s instead of 10 s). */
+  kit?: boolean | null;
+  /**
+   * plant_start and defuse_start that stopped short: the first frame tick where the defuser is no longer
+   * defusing, the planter no longer holds the C4 or has moved, or either is dead. Absent when the plant or
+   * defuse ended, or when the demo does not show the stop.
+   */
+  stopTick?: number;
 }
 
 /** A death (player_death). */

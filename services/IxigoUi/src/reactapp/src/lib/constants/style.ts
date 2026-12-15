@@ -1,6 +1,8 @@
 import { IColor } from "./interfaces";
 
 export const DEFAULT_SPACING = 2;
+/** Page padding and grid spacing: tighter on phones, DEFAULT_SPACING from sm up */
+export const RESPONSIVE_SPACING = { xs: 1, sm: DEFAULT_SPACING };
 
 export enum NotistackVariant {
   default = "default",

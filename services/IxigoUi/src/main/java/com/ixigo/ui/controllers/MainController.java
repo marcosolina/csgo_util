@@ -39,6 +39,8 @@ public class MainController {
 		"/joinus/**",
 		"/cs2server",
 		"/cs2server/**",
+		"/replay",
+		"/replay/**",
 	})
 	public String ui(HttpServletRequest request, Model model) {
 		model.addAttribute("js", getJsName());

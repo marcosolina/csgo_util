@@ -2,7 +2,7 @@ import { Grid, Skeleton, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import Case from "../../common/switch-case/Case";
 import Switch from "../../common/switch-case/Switch";
-import { DEFAULT_SPACING } from "../../lib/constants";
+import { RESPONSIVE_SPACING } from "../../lib/constants";
 import { QueryStatus } from "../../lib/http-requests";
 import { useGetServerMaps } from "../../services/rcon";
 import RconCommand from "./RconCommand";
@@ -23,7 +23,7 @@ const RconMaps = () => {
   const { status, data } = useGetServerMaps();
 
   return (
-    <Grid container spacing={DEFAULT_SPACING} padding={DEFAULT_SPACING}>
+    <Grid container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING}>
       <Grid item xs={12} textAlign={"center"}>
         <Typography variant="h3">{t(`${LNG_PREFIX}.title`)}</Typography>
       </Grid>

@@ -1,7 +1,7 @@
 import Grid from "@mui/material/Grid";
 import { IxigoTextState, IxigoTextType } from "../../common/input";
 import IxigoText from "../../common/input/IxigoText";
-import { DEFAULT_SPACING, NotistackVariant } from "../../lib/constants";
+import { RESPONSIVE_SPACING, NotistackVariant } from "../../lib/constants";
 import SendIcon from "@mui/icons-material/Send";
 import { useCallback, useEffect, useState } from "react";
 import { IRconRequest } from "../../services";
@@ -57,7 +57,7 @@ const RconContent = () => {
 
   return (
     <>
-      <Grid container spacing={DEFAULT_SPACING} padding={DEFAULT_SPACING}>
+      <Grid container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING}>
         <Grid item xs={XS} sm={SM} md={MD} lg={LG} xl={XL}>
           <IxigoText
             label={t(`${BASE_LANGUAGE_PATH}.labels.serverAddr`) as string}

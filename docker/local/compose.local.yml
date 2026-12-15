@@ -1,0 +1,31 @@
+# Local stack on the development PC: the services the 2D replay viewer needs, built from the working
+# tree and run next to nothing in production. Used by local-stack.ps1 on top of docker/compose.yml:
+#
+#   docker compose -p ixigo-local --env-file local/.env -f compose.yml -f local/compose.local.yml up -d
+#
+# Relative paths below resolve against docker/ (the folder of the first Compose file).
+#
+# Every service registers host.docker.internal in the local Eureka and reaches the others through the
+# ports published on this PC. The Config Server reads csgo_props from a local clone (native backend,
+# uncommitted files included) plus local/config, whose "localstack" profile points Postgres and the
+# gateway at this PC: a remote property wins over an environment variable, so a profile is the only
+# way to change them.
+
+services:
+  config-server:
+    environment:
+      SPRING_PROFILES_ACTIVE: native
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/props/,file:/props/{application}/,file:/local-props/
+    volumes:
+      - ${CSGO_PROPS_FOLDER}:/props:ro
+      - ./local/config:/local-props:ro
+
+  dem-manager:
+    volumes:
+      - ${LOCAL_DEM_FOLDER}:/var/www/html/cstrike/demfiles
+
+  # Starts dem-manager after the NAS comes up on the mini PC; nothing to wait for here. Profiles add up
+  # across Compose files, so it cannot be left out by profile: no replica instead.
+  nas-gate:
+    deploy:
+      replicas: 0

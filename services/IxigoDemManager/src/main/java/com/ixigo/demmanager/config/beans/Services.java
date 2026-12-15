@@ -10,6 +10,7 @@ import com.ixigo.demmanager.services.implementations.ChartsDataImp;
 import com.ixigo.demmanager.services.implementations.DemFileFormatCheckerImp;
 import com.ixigo.demmanager.services.implementations.DemFileManagerImp;
 import com.ixigo.demmanager.services.implementations.DemFileParserImp;
+import com.ixigo.demmanager.services.implementations.ReplayBuilderImp;
 import com.ixigo.demmanager.services.implementations.TelegramNotificationService;
 import com.ixigo.demmanager.services.implementations.demprocessor.CmdExecuterImpl;
 import com.ixigo.demmanager.services.implementations.demprocessor.nodejs.DemProcessorNodeJsLinux;
@@ -21,6 +22,7 @@ import com.ixigo.demmanager.services.interfaces.DemFileManager;
 import com.ixigo.demmanager.services.interfaces.DemFileParser;
 import com.ixigo.demmanager.services.interfaces.DemProcessor;
 import com.ixigo.demmanager.services.interfaces.NotificationService;
+import com.ixigo.demmanager.services.interfaces.ReplayBuilder;
 
 /**
  * Configuration of the beans used for the service layer
@@ -67,5 +69,10 @@ public class Services {
 	@Bean
 	public DemFileFormatChecker getDemFileFormatChecker() {
 		return new DemFileFormatCheckerImp();
+	}
+
+	@Bean
+	public ReplayBuilder getReplayBuilder() {
+		return new ReplayBuilderImp();
 	}
 }

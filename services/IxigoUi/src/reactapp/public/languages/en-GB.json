@@ -6,6 +6,32 @@
     }
   },
   "page": {
+    "replay": {
+      "watch": "Watch the replay",
+      "back": "Dem files",
+      "loading": "Loading the replay",
+      "preparing": "Preparing the replay: the first time a game is opened this takes a few seconds",
+      "walkedArea": "No radar for {{map}} yet: the map is drawn from where the players walked",
+      "retry": "Try again",
+      "reload": "Reload the page",
+      "errors": {
+        "notFound": "This demo does not exist.",
+        "notCs2": "This is a CSGO demo: the replay viewer plays CS2 demos only.",
+        "buildFailed": "The replay of this demo could not be built.",
+        "failed": "The replay could not be loaded. Is the server reachable?",
+        "outdated": "The server has a newer version of the replay viewer than this page: reload the page."
+      },
+      "controls": {
+        "play": "Play (space bar)",
+        "pause": "Pause (space bar)",
+        "speed": "Speed",
+        "timeline": "Timeline of the round",
+        "round": "Round {{number}}",
+        "roundWon": "Round {{number}}, won by {{winner}}",
+        "warmup": "Warmup",
+        "freezeTime": "Freeze time"
+      }
+    },
     "home": {
       "title": "IXI-GO: Monday Nights",
       "tabs": {

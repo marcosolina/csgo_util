@@ -5,7 +5,9 @@ import {
   List,
   ListItem,
   ListItemButton,
+  listItemButtonClasses,
   ListItemText,
+  Stack,
   Typography,
 } from "@mui/material";
 import Case from "../../common/switch-case/Case";
@@ -21,6 +23,8 @@ import { useSnackbar } from "notistack";
 import { INotificationType } from "../../lib/constants";
 import { useTranslation } from "react-i18next";
 import Error from "./Error";
+import { WatchReplayButton } from "../replay";
+import { isCs2DemFileName } from "../replay/WatchReplayButton";
 
 const DemFilesContent = () => {
   const { t } = useTranslation();
@@ -66,9 +70,20 @@ const DemFilesContent = () => {
             <AccordionDetails>
               <List>
                 {n.mapsPlayed.map((m, index) => (
-                  <ListItem disablePadding key={index} secondaryAction={<DownloadDemFileButton fileName={m.name} />}>
+                  <ListItem
+                    disablePadding
+                    key={index}
+                    // Room for the icons (MUI keeps 48 px), so a long name does not run under them
+                    sx={{ [`& > .${listItemButtonClasses.root}`]: { pr: isCs2DemFileName(m.name) ? 16 : 10 } }}
+                    secondaryAction={
+                      <Stack direction="row" alignItems="center">
+                        {isCs2DemFileName(m.name) && <WatchReplayButton fileName={m.name} />}
+                        <DownloadDemFileButton fileName={m.name} />
+                      </Stack>
+                    }
+                  >
                     <ListItemButton>
-                      <ListItemText primary={m.map_name} secondary={m.size} />
+                      <ListItemText primary={m.map_name} secondary={m.size} primaryTypographyProps={{ sx: { overflowWrap: "anywhere" } }} secondaryTypographyProps={{ sx: { overflowWrap: "anywhere" } }} />
                     </ListItemButton>
                   </ListItem>
                 ))}

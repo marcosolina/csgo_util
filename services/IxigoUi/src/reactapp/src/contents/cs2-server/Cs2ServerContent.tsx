@@ -1,7 +1,7 @@
 import { Grid, Typography } from "@mui/material";
 import RconCommand from "../rcon/RconCommand";
 import { useCs2ServerContent } from "./useCs2ServerContent";
-import { DEFAULT_SPACING } from "../../lib/constants";
+import { RESPONSIVE_SPACING } from "../../lib/constants";
 import DefaultCommands from "../rcon/DefaultCommands";
 import { useTranslation } from "react-i18next";
 
@@ -21,7 +21,7 @@ const Cs2ServerContent = () => {
   return (
     <>
       <DefaultCommands isCs2={true} />
-      <Grid container spacing={DEFAULT_SPACING} padding={DEFAULT_SPACING}>
+      <Grid container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING}>
         <Grid item xs={12} textAlign={"center"}>
           <Typography variant="h3">{t(`${LNG_PREFIX}.title`)}</Typography>
         </Grid>

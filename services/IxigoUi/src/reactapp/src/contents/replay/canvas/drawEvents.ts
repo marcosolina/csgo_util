@@ -1,0 +1,80 @@
+import { teamColor } from "../constants";
+import { IMoment } from "../playback/moment";
+import { dotRadius } from "./drawPlayers";
+import { ICanvasSize, IProjection } from "./projection";
+
+/** A bullet's line: a paler yellow than the flash at the gun, so the line does not hide the map */
+const TRACER_COLOR = "255, 236, 150";
+const HIT_COLOR = "244, 67, 54";
+/** Ring radii, in dot radii: the headshot's ring goes round the hit's, so both show at the kill */
+export const HIT_RING = 1.6;
+export const HEADSHOT_RING = 2.3;
+
+/**
+ * Under the players: each bullet's line from the shooter along the bullet's direction (to the player
+ * it hit, or a fixed length), each kill's line from the killer to where the victim died, and a white
+ * ring around the X of a headshot. They fade out over the time they last.
+ */
+export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment, projection: IProjection, canvas: ICanvasSize) => {
+  const r = dotRadius(canvas);
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const tracer of moment.tracers) {
+    const [x0, y0] = projection.toCanvas(tracer.from.x, tracer.from.y);
+    const [x1, y1] = projection.toCanvas(tracer.to.x, tracer.to.y);
+    const alpha = 0.25 + 0.75 * tracer.fade;
+    ctx.strokeStyle = `rgba(${TRACER_COLOR}, ${alpha})`;
+    ctx.lineWidth = tracer.hit ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+
+  for (const kill of moment.kills) {
+    const [x1, y1] = projection.toCanvas(kill.to.x, kill.to.y);
+    ctx.globalAlpha = 0.3 + 0.7 * kill.fade;
+    if (kill.from) {
+      const [x0, y0] = projection.toCanvas(kill.from.x, kill.from.y);
+      const line = () => {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      };
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 4;
+      line();
+      ctx.strokeStyle = kill.team !== null ? teamColor(kill.team) : "#fff";
+      ctx.lineWidth = 2;
+      line();
+    }
+    if (kill.headshot) {
+      // Wider than the red ring of the killing hit, drawn at the same place at the same moment
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(x1, y1, r * HEADSHOT_RING, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+};
+
+/** Over the players: a red ring on each player just hit */
+export const drawHits = (ctx: CanvasRenderingContext2D, moment: IMoment, projection: IProjection, canvas: ICanvasSize) => {
+  const r = dotRadius(canvas);
+  ctx.save();
+  for (const hit of moment.hits) {
+    const [x, y] = projection.toCanvas(hit.at.x, hit.at.y);
+    ctx.strokeStyle = `rgba(${HIT_COLOR}, ${0.3 + 0.7 * hit.fade})`;
+    ctx.lineWidth = Math.max(2, r / 2.5);
+    ctx.beginPath();
+    ctx.arc(x, y, r * HIT_RING, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+};

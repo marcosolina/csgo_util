@@ -15,12 +15,17 @@ Keep the Config Server: it centralizes the profiles and holds the encrypted valu
 
 Today server-helper is a jar built with Maven on every new Azure VM (`ixi_go/Scripts/jenkins/cs2.tokenised.sh`). The `server-helper` image already exists: the VM could `docker run` it instead, with no JDK, Maven or git build on the VM (faster provisioning). It needs Docker on the VM, mounts for the CS2 folder and `/run/screen/S-<user>`, the CS2 user's uid so `screen -S cs2 -X stuff` works, and `EUREKA_INSTANCE_IP_ADDRESS` set to the VM's public IP. The screen socket from inside the container is the part to test first.
 
+## 2D replay viewer
+
+In progress, on `main` since 2026-12-14: watch a CS2 demo in the browser, the players moving on the map round by round with the weapon in hand, the shots, hits and kills; next the grenades and the bomb, player panels, every map's radar, and later a 3D view. Planned and tracked in `tracking/` (start from `tracking/board.md`); the backlog there also holds the ideas for later (a player's field of view, a picture in picture of what a player sees, CSGO demos).
+
 ## Known issues
 
 - [ ] `tools/IxigoIntegrationTests` has not compiled since September 2023: its step classes import DemManager contract classes that were removed or moved (for example `rest.demdata.RestMapStats` and `rest.charts.RestMapsPlayed`).
 - [ ] Two CS2 demos from 2026-05-04 (`de_cache` and `de_safehouse`) are real matches, but the parser finds their rounds and no players, so they have no player stats.
+- [ ] 21 demos are `PROCESS_FAILED` on the live site (11 CSGO, 10 CS2 from 2024 to 2026): to find out why, and whether they failed before the parser upgrade of 2026-12-13 too (IX-024 in `tracking/backlog.md`).
 - [ ] Remove `ixigoservices.lan` from Pi-hole if it was added by hand (the VM is deleted).
 
 ## Not planned
 
-Spring Boot 3 / Java 17+ (springfox and `javax` to `jakarta`), schema migrations, unit tests.
+Spring Boot 3 / Java 17+ (springfox and `javax` to `jakarta`), schema migrations, unit tests for the Java services.

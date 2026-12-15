@@ -365,3 +365,5 @@ docker/.env
 .vscode/
 *.code-workspace
 nbproject/
+# Environment of the local stack (docker/local/env.example is the committed template)
+docker/local/.env

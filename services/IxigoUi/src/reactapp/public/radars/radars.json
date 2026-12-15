@@ -1,0 +1,12 @@
+{
+  "de_inferno": {
+    "image": "de_inferno.png",
+    "pos_x": -2087,
+    "pos_y": 3870,
+    "scale": 4.9,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  }
+}

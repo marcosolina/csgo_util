@@ -13,6 +13,7 @@ import { PlayersContentProvider } from "./contents/players/indext";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { UI_CONTEXT_PATH } from "./lib/constants";
+import { ReplayContent } from "./contents/replay";
 
 const darkTheme = createTheme({
   palette: {
@@ -53,6 +54,7 @@ const App = () => {
                 <RconContentProvider>
                   <PlayersContentProvider>
                     <Routes>
+                      <Route path={`${UI_CONTEXT_PATH}/replay/:fileName`} element={<ReplayContent />} />
                       <Route path={`${UI_CONTEXT_PATH}/*`} element={<BaseLayout />} />
                       <Route path={`${UI_CONTEXT_PATH}/:tabid/*`} element={<BaseLayout />} />
                     </Routes>

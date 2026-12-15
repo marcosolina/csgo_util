@@ -1,4 +1,4 @@
-import { AppBar, Container, Tab, Tabs, Typography } from "@mui/material";
+import { AppBar, Container, Tab, Tabs, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { Box } from "@mui/system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,9 @@ const BaseLayout = () => {
   const { tabid } = useParams();
   const [selectedTab, setSelectedTab] = useState(tabid || MAIN_TABS.DEMFILES);
   const history = useNavigate();
+  // Below md the seven tabs do not fit on one line: one row to swipe instead of three rows of tabs
+  const theme = useTheme();
+  const narrow = useMediaQuery(theme.breakpoints.down("md"), { noSsr: true });
 
   const handleChange = (event: React.SyntheticEvent, newValue: string) => {
     const newPath = `${UI_CONTEXT_PATH}/${newValue}`;
@@ -40,12 +43,10 @@ const BaseLayout = () => {
           value={selectedTab}
           onChange={handleChange}
           aria-label="basic tabs example"
-          centered
-          sx={{
-            "& .MuiTabs-flexContainer": {
-              flexWrap: "wrap",
-            },
-          }}
+          centered={!narrow}
+          variant={narrow ? "scrollable" : "standard"}
+          scrollButtons={narrow ? "auto" : false}
+          allowScrollButtonsMobile
         >
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.DEMFILES}`)} value={MAIN_TABS.DEMFILES} />
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.TEAMS}`)} value={MAIN_TABS.TEAMS} />

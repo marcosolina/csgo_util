@@ -1,4 +1,4 @@
-import { CircularProgress, Fab, Tooltip } from "@mui/material";
+import { Box, CircularProgress, Fab, Tooltip } from "@mui/material";
 import React from "react";
 import { IxigoFloatingButtonColor, IxigoFloatingButtonFixedPosition, IxigoFloatingButtonProps } from ".";
 import SaveIcon from "@mui/icons-material/Save";
@@ -47,8 +47,13 @@ const IxigoFloatingButton: React.FC<IxigoFloatingButtonProps> = (props) => {
       break;
   }
 
+  const atBottom = props.fixedPosition !== IxigoFloatingButtonFixedPosition.topLeft && props.fixedPosition !== IxigoFloatingButtonFixedPosition.topRight;
+
   return (
     <>
+      {/* The button floats over the page: this empty space, at the end of the page's content, lets the
+          last items scroll above it instead of staying under it */}
+      {atBottom && <Box aria-hidden sx={{ height: 96 }} />}
       {props.loading ? (
         <CircularProgress color={color} sx={{ ...fixedPosition }} />
       ) : (

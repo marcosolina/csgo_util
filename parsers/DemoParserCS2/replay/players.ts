@@ -2,7 +2,8 @@ import { ReplayPlayer, TEAM_CT, TEAM_T, Track } from "./format";
 
 /**
  * The player properties read at the frame ticks, as demoparser2 names them. team_rounds_total is read
- * for the scores (at the round_end ticks), item_def_idx is the weapon in hand.
+ * for the scores (at the round_end ticks), item_def_idx is the weapon in hand, inventory_as_ids finds
+ * the bomb's carrier, is_defusing a defuse that stops short.
  */
 export const FRAME_PROPS = [
   "user_id",
@@ -16,6 +17,8 @@ export const FRAME_PROPS = [
   "team_num",
   "item_def_idx",
   "team_rounds_total",
+  "inventory_as_ids",
+  "is_defusing",
 ];
 
 type Column<T> = Array<T | null>;
@@ -39,6 +42,8 @@ export interface FrameColumns {
   team_num: Column<number>;
   item_def_idx: Column<number>;
   team_rounds_total: Column<number>;
+  inventory_as_ids: Column<number[]>;
+  is_defusing: Column<boolean>;
 }
 
 /** One row of the columns, the shape tests write by hand. Missing properties count as null. */

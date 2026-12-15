@@ -34,6 +34,10 @@ const replay = (players: IReplayPlayer[], events: Partial<Pick<IReplay, "shots" 
   shots: [],
   hits: [],
   kills: [],
+  grenades: [],
+  blinds: [],
+  bombCarrier: [],
+  bombEvents: [],
   ...events,
 });
 

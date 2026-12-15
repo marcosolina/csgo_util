@@ -54,6 +54,10 @@ export const readReplay = (text: string, httpStatus: number): IReplay => {
   replay.shots = replay.shots ?? [];
   replay.hits = replay.hits ?? [];
   replay.kills = replay.kills ?? [];
+  replay.grenades = replay.grenades ?? [];
+  replay.blinds = replay.blinds ?? [];
+  replay.bombEvents = replay.bombEvents ?? [];
+  replay.bombCarrier = replay.bombCarrier ?? new Array(replay.frameCount).fill(null);
   for (const player of replay.players) {
     player.weapon = player.weapon ?? new Array(replay.frameCount).fill(null);
   }

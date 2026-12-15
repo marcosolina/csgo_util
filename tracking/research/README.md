@@ -12,6 +12,8 @@ One file per research topic, named after the spike that produced it: `IX-NNN-sho
 | IX-007 | Where the viewer plugs into the code: forwarder, timeouts, running Node, cache, React app | [IX-007-code-integration.md](IX-007-code-integration.md) | Done |
 | IX-034 | What the parser gives for map events: weapon in hand, shots, hits, kills, grenades, bomb; size and build time | [IX-034-map-events.md](IX-034-map-events.md) | Done |
 | IX-035 | Weapon icons: from the game files, name mapping, drawing on the canvas | [IX-035-weapon-icons.md](IX-035-weapon-icons.md) | Done |
+| IX-036 | The fires' burning cells through the Go parser demoinfocs-golang: exact up to November 2025, unreadable since the December 2026 patch | [IX-036-fire-cells.md](IX-036-fire-cells.md) | Done |
+| IX-037 | The maps' navigation meshes as the walkable floor, and smokes and fires that spread over it | [IX-037-nav-mesh-smokes.md](IX-037-nav-mesh-smokes.md) | Done |
 
 ## Format of a research file
 

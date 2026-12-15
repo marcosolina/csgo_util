@@ -4,3 +4,5 @@ import "./rounds.test";
 import "./players.test";
 import "./events.test";
 import "./timeline.test";
+import "./grenades.test";
+import "./bomb.test";

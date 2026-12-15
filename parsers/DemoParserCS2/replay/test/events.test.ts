@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildHits, buildKills, buildShots, LayerEvent } from "../events";
+import { buildBlinds, buildHits, buildKills, buildShots, LayerEvent } from "../events";
 
 // User ids 11, 12, 13 are players 0, 1, 2 of the replay; 99 is not in it (a spectator)
 const index = new Map([
@@ -69,5 +69,21 @@ test("kills: attacker, assister, kill feed weapon, flags and where the victim di
   assert.deepEqual(kills, [
     { tick: 10, attacker: 0, victim: 2, assister: 1, weapon: "usp_silencer", headshot: true, wallbang: true, noscope: false, throughSmoke: true, inAir: false, x: 11, y: -20, z: 3 },
     { tick: 20, attacker: 1, victim: 1, assister: null, weapon: "world", headshot: false, wallbang: false, noscope: false, throughSmoke: false, inAir: null, x: null, y: null, z: null },
+  ]);
+});
+
+test("blinds: each player in the replay blinded by a flash, with the thrower and the duration to a hundredth", () => {
+  const blinds = buildBlinds(
+    [
+      { event_name: "player_blind", tick: 50, user_user_id: 12, attacker_user_id: 11, blind_duration: 2.71828 },
+      { event_name: "player_blind", tick: 51, user_user_id: 99, attacker_user_id: 11, blind_duration: 3 },
+      { event_name: "player_blind", tick: 52, user_user_id: 13, attacker_user_id: 99, blind_duration: 0 },
+      { event_name: "player_blind", tick: 53, user_user_id: 13, attacker_user_id: 13, blind_duration: 1.5 },
+    ],
+    index
+  );
+  assert.deepEqual(blinds, [
+    { tick: 50, player: 1, thrower: 0, duration: 2.72 },
+    { tick: 53, player: 2, thrower: 2, duration: 1.5 },
   ]);
 });

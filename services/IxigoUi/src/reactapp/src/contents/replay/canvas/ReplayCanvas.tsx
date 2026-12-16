@@ -13,9 +13,9 @@ import { drawEffects, EffectLayers } from "./drawEffects";
 import { drawHits, drawShotsAndKills } from "./drawEvents";
 import { drawBurstsAndBlinded, drawGrenadeFlights } from "./drawGrenades";
 import { drawRadar, drawWalkedArea } from "./drawMap";
-import { drawDeaths, drawPlayers } from "./drawPlayers";
+import { drawDeaths, drawPlayers, labelInsets } from "./drawPlayers";
 import { FloorShapes } from "./floorShapes";
-import { boundsProjection, ICanvasSize, IProjection, radarProjection, worldBounds } from "./projection";
+import { boundsProjection, floorBounds, ICanvasSize, IProjection, radarProjection, radarView, worldBounds } from "./projection";
 import { WeaponIcons } from "./weaponIcons";
 
 /** The smokes' and fires' shapes are worked out in slices of this many milliseconds, this far apart */
@@ -36,8 +36,9 @@ interface IReplayCanvasProps {
  * Two stacked canvases filling the space the page leaves them: the map, drawn again only when the size
  * or the radar changes, and the players with their shots, hits and kills, drawn again on the animation
  * frames where the clock's time, play state or speed has changed (nothing while paused). The map is
- * fitted inside, as large as the space allows. The weapon icons come when their file has loaded; until
- * then, or without it, the players are drawn without them.
+ * fitted inside, as large as the space allows: the area of play, not the radar's whole picture (IX-054).
+ * The weapon icons come when their file has loaded; until then, or without it, the players are drawn
+ * without them.
  */
 const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radarImage, navMesh }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -87,19 +88,24 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
   }, []);
 
   const bounds = useMemo(() => worldBounds(index.replay.players), [index]);
+  const floor = useMemo(() => (navMesh ? floorBounds(navMesh.areas) : null), [navMesh]);
+  // A radar is fitted to the map's floor and the area of play, not to its whole picture (IX-054)
+  const view = useMemo(() => (radar ? radarView(radar, bounds, index.replay.grenades, floor) : null), [radar, bounds, index, floor]);
+  // Room for the names and icons of the players near the edges
+  const insets = useMemo(() => labelInsets(canvas), [canvas]);
 
   const projection: IProjection | null = useMemo(() => {
     if (canvas.width === 0 || canvas.height === 0) return null;
-    if (radar && radarImage) return radarProjection(radar, canvas);
-    return bounds ? boundsProjection(bounds, canvas) : null;
-  }, [canvas, radar, radarImage, bounds]);
+    if (radar && radarImage) return radarProjection(radar, canvas, view, insets, bounds);
+    return bounds ? boundsProjection(bounds, canvas, undefined, insets) : null;
+  }, [canvas, radar, radarImage, bounds, view, insets]);
 
   useEffect(() => {
     const ctx = prepare(mapRef.current, canvas);
     if (!ctx || !projection) return;
-    if (radar && radarImage) drawRadar(ctx, radarImage, radar, canvas);
+    if (radar && radarImage) drawRadar(ctx, radarImage, radar, canvas, view, insets, bounds);
     else drawWalkedArea(ctx, index.replay, projection, canvas);
-  }, [canvas, projection, radar, radarImage, index, ratio]);
+  }, [canvas, projection, radar, radarImage, index, ratio, view, insets, bounds]);
 
   useEffect(() => {
     const ctx = prepare(playersRef.current, canvas);

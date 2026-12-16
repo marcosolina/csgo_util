@@ -12,6 +12,7 @@ Architecture decision records (ADRs): one file per significant technical choice,
 | [ADR-004](ADR-004-replay-format-2.md) | Replay format version 2: the new layers in version 1's shape, built in two reads | Accepted (2026-12-14) |
 | [ADR-005](ADR-005-smokes-fires-on-nav-mesh.md) | Smokes and fires drawn over each map's navigation mesh, in the browser | Accepted (2026-12-15) |
 | [ADR-006](ADR-006-radars-by-workshop-item.md) | Radars and meshes picked by the demo's Workshop item when two items share a map name | Accepted (2026-12-16) |
+| [ADR-007](ADR-007-map-picker-list.md) | The CS2 server page's map list as a data file written by a tool | Accepted (2026-12-16) |
 
 ## Format of an ADR
 

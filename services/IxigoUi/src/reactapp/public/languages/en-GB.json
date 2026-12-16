@@ -162,7 +162,9 @@
             }
           },
           "maps": {
-            "title": "Maps"
+            "title": "Maps",
+            "loading": "Loading the maps",
+            "error": "The list of maps could not be loaded. Reload the page to try again."
           },
           "game": {
             "title": "Game",

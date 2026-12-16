@@ -118,9 +118,9 @@ export const ALIASES: ReadonlyArray<{ alias: string; map: string; workshopId: st
 
 /**
  * Radar numbers measured on our games, for an item whose overview file has them wrong. Applied only to that
- * map of that item.
+ * map of that item; without workshopId, to the official map's own radar.
  */
-export const RADAR_FIXES: ReadonlyArray<{ map: string; workshopId: string; pos_x: number; pos_y: number; scale: number; reason: string }> = [
+export const RADAR_FIXES: ReadonlyArray<{ map: string; workshopId?: string; pos_x: number; pos_y: number; scale: number; reason: string }> = [
   {
     map: "de_chalice",
     workshopId: "3070852091",

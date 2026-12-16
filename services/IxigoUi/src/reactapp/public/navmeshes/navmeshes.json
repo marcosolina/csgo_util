@@ -184,6 +184,14 @@
     "nav_version": 16,
     "areas": 1375
   },
+  "de_basalt": {
+    "file": "de_basalt.json.gz",
+    "source": "workshop",
+    "workshop_id": "3329258290",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 2870
+  },
   "de_biome": {
     "file": "de_biome.json.gz",
     "source": "workshop",
@@ -191,6 +199,14 @@
     "nav_format": "cs2",
     "nav_version": 35,
     "areas": 1953
+  },
+  "de_boulder": {
+    "file": "de_boulder.json.gz",
+    "source": "workshop",
+    "workshop_id": "3663186989",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3691
   },
   "de_brewery": {
     "file": "de_brewery.json.gz",
@@ -207,6 +223,14 @@
     "nav_format": "cs2",
     "nav_version": 36,
     "areas": 2209
+  },
+  "de_canals": {
+    "file": "de_canals.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070598534",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 1005
   },
   "de_cbble": {
     "file": "de_cbble.json.gz",

@@ -1,12 +1,12 @@
-import { Grid, Typography } from "@mui/material";
+import { Alert, Box, CircularProgress, Grid, Typography } from "@mui/material";
 import RconCommand from "../rcon/RconCommand";
 import { useCs2ServerContent } from "./useCs2ServerContent";
 import { RESPONSIVE_SPACING } from "../../lib/constants";
 import DefaultCommands from "../rcon/DefaultCommands";
 import { useTranslation } from "react-i18next";
+import { mapCommand, mapPicture } from "./cs2Maps";
 
 const LNG_PREFIX = "page.rcon.commands.groups.maps";
-const IMG_MAP_PREFIX = `/maps/cs2`;
 
 const XS = 12;
 const SM = 6;
@@ -16,7 +16,7 @@ const XL = 3;
 
 const Cs2ServerContent = () => {
   const { t } = useTranslation();
-  const { maps } = useCs2ServerContent();
+  const { maps, isLoading, isError } = useCs2ServerContent();
 
   return (
     <>
@@ -25,18 +25,21 @@ const Cs2ServerContent = () => {
         <Grid item xs={12} textAlign={"center"}>
           <Typography variant="h3">{t(`${LNG_PREFIX}.title`)}</Typography>
         </Grid>
-        {maps.map((map, j) => (
-          <Grid key={j} item xs={XS} sm={SM} md={MD} lg={LG} xl={XL}>
-            <RconCommand
-              isCs2={map.isCs2Map}
-              cmd={map.is_workshop_map ? `host_workshop_map ${map.workshop_id}` : `map ${map.map_name}`}
-              image={
-                map.is_workshop_map
-                  ? `${IMG_MAP_PREFIX}/${map.workshop_id}.jpeg`
-                  : `${IMG_MAP_PREFIX}/${map.map_name}.jpeg`
-              }
-              label={map.map_name}
-            />
+        {isLoading && (
+          <Grid item xs={12}>
+            <Box display="flex" justifyContent="center" p={4}>
+              <CircularProgress aria-label={t(`${LNG_PREFIX}.loading`) as string} />
+            </Box>
+          </Grid>
+        )}
+        {isError && (
+          <Grid item xs={12}>
+            <Alert severity="error">{t(`${LNG_PREFIX}.error`)}</Alert>
+          </Grid>
+        )}
+        {maps.map((map) => (
+          <Grid key={map.workshop_id ?? map.map} item xs={XS} sm={SM} md={MD} lg={LG} xl={XL}>
+            <RconCommand isCs2={true} cmd={mapCommand(map)} image={mapPicture(map)} label={map.name} />
           </Grid>
         ))}
       </Grid>

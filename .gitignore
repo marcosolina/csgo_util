@@ -370,3 +370,6 @@ docker/local/.env
 
 # Source 2 Viewer (the replay tools in tools/) writes its crash log into its current folder
 exceptions.txt
+
+# A Claude Code session's own settings; the skills in .claude/skills are shared
+.claude/settings.local.json

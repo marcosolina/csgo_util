@@ -274,6 +274,16 @@
     "source": "workshop",
     "workshop_id": "3070581293"
   },
+  "de_basalt": {
+    "image": "de_basalt.png",
+    "pos_x": -2345.6,
+    "pos_y": 2391.8,
+    "scale": 4.37,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3329258290"
+  },
   "de_biome": {
     "image": "de_biome.png",
     "pos_x": -2129,
@@ -283,6 +293,30 @@
     "height": 1024,
     "source": "workshop",
     "workshop_id": "3075706807"
+  },
+  "de_boulder": {
+    "image": "de_boulder.png",
+    "pos_x": -3273.4917,
+    "pos_y": 2930.2207,
+    "scale": 2.8491137,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3663186989",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_boulder.png",
+        "altitude_min": 62.757324,
+        "altitude_max": 16384
+      },
+      {
+        "name": "higher1",
+        "image": "de_boulder_higher1.png",
+        "altitude_min": -16384,
+        "altitude_max": 62.757324
+      }
+    ]
   },
   "de_brewery": {
     "image": "de_brewery.png",
@@ -311,6 +345,16 @@
     "height": 1024,
     "source": "official",
     "game_version": "1.42.0.1"
+  },
+  "de_canals": {
+    "image": "de_canals.png",
+    "pos_x": -2496,
+    "pos_y": 1792,
+    "scale": 4,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070598534"
   },
   "de_cbble": {
     "image": "de_cbble.png",

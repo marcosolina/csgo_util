@@ -1,5 +1,7 @@
-import { IMapResponse } from "../../services/rcon/interfaces";
+import { ICs2Map } from "../../services/cs2-maps";
 
 export interface IUseCs2ServerContentResult {
-  maps: IMapResponse[];
+  maps: ICs2Map[];
+  isLoading: boolean;
+  isError: boolean;
 }

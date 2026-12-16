@@ -17,7 +17,7 @@ node tools/navmesh/extract-navmesh.ts \
   de_inferno de_nuke 3219506727
 ```
 
-Each argument is an official map name or a Workshop id. With no argument it extracts every map with a mesh: every `maps/*.vpk` of the install and every Workshop item with a `.vpk` (CS:GO-era items without one are skipped). On the development PC that is 69 meshes (22 official, 47 Workshop) in about 60 seconds, 3.8 MB in all: from 8 KB (gd_rialto) and about 45 KB for the usual maps (de_inferno 47 KB, de_lake 100 KB) to 310 KB (cs2_whiterun). `--out <folder>` writes somewhere else, `--workshop <folder>` overrides the Workshop folder, which is otherwise found next to the CS2 install. A map that fails is reported and skipped, the others are still written, and the exit code is 1. The same game files always give the same files, byte for byte.
+Each argument is an official map name or a Workshop id. With no argument it extracts every map with a mesh: every `maps/*.vpk` of the install and every Workshop item with a `.vpk` (CS:GO-era items without one are skipped). On the development PC that is 72 meshes (22 official, 50 Workshop) in about 60 seconds, 4.1 MB in all: from 8 KB (gd_rialto) and about 45 KB for the usual maps (de_inferno 47 KB, de_lake 100 KB) to 310 KB (cs2_whiterun). `--out <folder>` writes somewhere else, `--workshop <folder>` overrides the Workshop folder, which is otherwise found next to the CS2 install. A map that fails is reported and skipped, the others are still written, and the exit code is 1. The same game files always give the same files, byte for byte.
 
 Where each mesh comes from:
 

@@ -1,0 +1,403 @@
+{
+  "maps": [
+    {
+      "name": "Agency",
+      "map": "cs_agency",
+      "workshop_id": "3070584943",
+      "picture": "3070584943.jpeg"
+    },
+    {
+      "name": "Alpine",
+      "map": "cs_alpine",
+      "workshop_id": "3221491619",
+      "picture": "3221491619.jpeg"
+    },
+    {
+      "name": "Ancient",
+      "map": "de_ancient",
+      "picture": "de_ancient.jpeg"
+    },
+    {
+      "name": "Ancient (night)",
+      "map": "de_ancient_night",
+      "picture": "de_ancient_night.jpeg"
+    },
+    {
+      "name": "Anubis",
+      "map": "de_anubis",
+      "picture": "de_anubis.jpeg"
+    },
+    {
+      "name": "Assault",
+      "map": "cs_assault",
+      "workshop_id": "3070594412",
+      "picture": "3070594412.jpeg"
+    },
+    {
+      "name": "Assembly",
+      "map": "de_assembly",
+      "workshop_id": "3071005299",
+      "picture": "3071005299.jpeg"
+    },
+    {
+      "name": "Baggage",
+      "map": "ar_baggage",
+      "picture": "ar_baggage.jpeg"
+    },
+    {
+      "name": "Bank",
+      "map": "de_bank",
+      "workshop_id": "3070581293",
+      "picture": "3070581293.jpeg"
+    },
+    {
+      "name": "Basalt",
+      "map": "de_basalt",
+      "workshop_id": "3329258290",
+      "picture": "3329258290.jpeg"
+    },
+    {
+      "name": "Biome",
+      "map": "de_biome",
+      "workshop_id": "3075706807",
+      "picture": "3075706807.jpeg"
+    },
+    {
+      "name": "Boulder",
+      "map": "de_boulder",
+      "workshop_id": "3663186989",
+      "picture": "3663186989.jpeg"
+    },
+    {
+      "name": "Brewery",
+      "map": "de_brewery",
+      "workshop_id": "3070290240",
+      "picture": "3070290240.jpeg"
+    },
+    {
+      "name": "Bunker",
+      "map": "bunker",
+      "workshop_id": "3085200029",
+      "picture": "3085200029.jpeg"
+    },
+    {
+      "name": "Cache",
+      "map": "de_cache",
+      "picture": "de_cache.jpeg"
+    },
+    {
+      "name": "Canals",
+      "map": "de_canals",
+      "workshop_id": "3070598534",
+      "picture": "3070598534.jpeg"
+    },
+    {
+      "name": "Chalice",
+      "map": "de_chalice",
+      "workshop_id": "3070852091",
+      "picture": "3070852091.jpeg"
+    },
+    {
+      "name": "Cobblestone",
+      "map": "de_cbble",
+      "picture": "de_cbble.jpeg"
+    },
+    {
+      "name": "Cobblestone (CS:GO)",
+      "map": "de_cbble_csgo",
+      "workshop_id": "3070293560",
+      "picture": "3070293560.jpeg"
+    },
+    {
+      "name": "Codewise",
+      "map": "de_codewise_cs2",
+      "workshop_id": "3100864853",
+      "picture": "3100864853.jpeg"
+    },
+    {
+      "name": "Debris",
+      "map": "de_debris",
+      "picture": "de_debris.jpeg"
+    },
+    {
+      "name": "Dizzy",
+      "map": "ar_dizzy",
+      "workshop_id": "3070553020",
+      "picture": "3070553020.jpeg"
+    },
+    {
+      "name": "Dogtown",
+      "map": "de_dogtown",
+      "workshop_id": "3414036782",
+      "picture": "3414036782.jpeg"
+    },
+    {
+      "name": "Dust",
+      "map": "de_dust_hr",
+      "workshop_id": "3127729110",
+      "picture": "3127729110.jpeg"
+    },
+    {
+      "name": "Dust II",
+      "map": "de_dust2",
+      "picture": "de_dust2.jpeg"
+    },
+    {
+      "name": "Edin",
+      "map": "de_edin",
+      "workshop_id": "3328169568",
+      "picture": "3328169568.jpeg"
+    },
+    {
+      "name": "El Dorado",
+      "map": "de_eldorado",
+      "picture": "de_eldorado.jpeg"
+    },
+    {
+      "name": "Fachwerk",
+      "map": "de_fachwerk",
+      "workshop_id": "3442040035",
+      "picture": "3442040035.jpeg"
+    },
+    {
+      "name": "Foroglio",
+      "map": "de_foroglio",
+      "workshop_id": "3132854332",
+      "picture": "3132854332.jpeg"
+    },
+    {
+      "name": "Golden",
+      "map": "de_golden",
+      "workshop_id": "3286163323",
+      "picture": "3286163323.jpeg"
+    },
+    {
+      "name": "Highland",
+      "map": "de_highland",
+      "workshop_id": "3150246494",
+      "picture": "3150246494.jpeg"
+    },
+    {
+      "name": "Inferno",
+      "map": "de_inferno",
+      "picture": "de_inferno.jpeg"
+    },
+    {
+      "name": "Italy",
+      "map": "cs_italy",
+      "picture": "cs_italy.jpeg"
+    },
+    {
+      "name": "Jura",
+      "map": "de_jura",
+      "workshop_id": "3261289969",
+      "picture": "3261289969.jpeg"
+    },
+    {
+      "name": "Lake",
+      "map": "de_lake",
+      "workshop_id": "3219506727",
+      "picture": "3219506727.jpeg"
+    },
+    {
+      "name": "Lost Coast",
+      "map": "pertormancer_test_coastline",
+      "workshop_id": "3181655247",
+      "picture": "3181655247.jpeg"
+    },
+    {
+      "name": "Maginot",
+      "map": "de_maginot",
+      "workshop_id": "3195399109",
+      "picture": "3195399109.jpeg"
+    },
+    {
+      "name": "Memento",
+      "map": "de_memento",
+      "workshop_id": "3165559377",
+      "picture": "3165559377.jpeg"
+    },
+    {
+      "name": "Militia",
+      "map": "cs_militia",
+      "workshop_id": "3070593234",
+      "picture": "3070593234.jpeg"
+    },
+    {
+      "name": "Mills",
+      "map": "de_mills",
+      "workshop_id": "3152430710",
+      "picture": "3152430710.jpeg"
+    },
+    {
+      "name": "Minecraft",
+      "map": "cs_minecraft_landscape",
+      "workshop_id": "3095875614",
+      "picture": "3095875614.jpeg"
+    },
+    {
+      "name": "Mirage",
+      "map": "de_mirage",
+      "picture": "de_mirage.jpeg"
+    },
+    {
+      "name": "Mission",
+      "map": "de_mission",
+      "workshop_id": "3084661017",
+      "picture": "3084661017.jpeg"
+    },
+    {
+      "name": "Museum",
+      "map": "cs_museum_d",
+      "workshop_id": "3276538015",
+      "picture": "3276538015.jpeg"
+    },
+    {
+      "name": "Mutiny",
+      "map": "de_mutiny",
+      "workshop_id": "3070766070",
+      "picture": "3070766070.jpeg"
+    },
+    {
+      "name": "Nuke",
+      "map": "de_nuke",
+      "picture": "de_nuke.jpeg"
+    },
+    {
+      "name": "Office",
+      "map": "cs_office",
+      "picture": "cs_office.jpeg"
+    },
+    {
+      "name": "Overpass",
+      "map": "de_overpass",
+      "picture": "de_overpass.jpeg"
+    },
+    {
+      "name": "Palacio",
+      "map": "de_palacio",
+      "workshop_id": "3249860053",
+      "picture": "3249860053.jpeg"
+    },
+    {
+      "name": "Palais",
+      "map": "de_palais",
+      "workshop_id": "3257582863",
+      "picture": "3257582863.jpeg"
+    },
+    {
+      "name": "Pool Day",
+      "map": "ar_pool_day",
+      "picture": "ar_pool_day.jpeg"
+    },
+    {
+      "name": "Poseidon",
+      "map": "de_poseidon",
+      "picture": "de_poseidon.jpeg"
+    },
+    {
+      "name": "Ravine",
+      "map": "de_ravine",
+      "workshop_id": "3121051997",
+      "picture": "3121051997.jpeg"
+    },
+    {
+      "name": "Rialto",
+      "map": "gd_rialto",
+      "workshop_id": "3085490518",
+      "picture": "3085490518.jpeg"
+    },
+    {
+      "name": "Rooftop",
+      "map": "de_rooftop",
+      "workshop_id": "3536622725",
+      "picture": "3536622725.jpeg"
+    },
+    {
+      "name": "Rush",
+      "map": "cs_rush_d_prefab",
+      "workshop_id": "3077752384",
+      "picture": "3077752384.jpeg"
+    },
+    {
+      "name": "Safehouse",
+      "map": "de_safehouse",
+      "workshop_id": "3070550406",
+      "picture": "3070550406.jpeg"
+    },
+    {
+      "name": "Sevirno",
+      "map": "de_sevirno_prefab",
+      "workshop_id": "3157804628",
+      "picture": "3157804628.jpeg"
+    },
+    {
+      "name": "Shelter",
+      "map": "cs_shelter",
+      "workshop_id": "3737179295",
+      "picture": "3737179295.jpeg"
+    },
+    {
+      "name": "Shoots (Day)",
+      "map": "ar_shoots",
+      "picture": "ar_shoots.jpeg"
+    },
+    {
+      "name": "Shoots (Night)",
+      "map": "ar_shoots_night",
+      "picture": "ar_shoots_night.jpeg"
+    },
+    {
+      "name": "Short Dust",
+      "map": "de_shortdust",
+      "workshop_id": "3070612859",
+      "picture": "3070612859.jpeg"
+    },
+    {
+      "name": "St. Marc",
+      "map": "de_stmarc",
+      "workshop_id": "3070562370",
+      "picture": "3070562370.jpeg"
+    },
+    {
+      "name": "Thera",
+      "map": "de_thera",
+      "workshop_id": "3121217565",
+      "picture": "3121217565.jpeg"
+    },
+    {
+      "name": "Train",
+      "map": "de_train",
+      "picture": "de_train.jpeg"
+    },
+    {
+      "name": "Vandal",
+      "map": "de_vandal",
+      "workshop_id": "3071899764",
+      "picture": "3071899764.jpeg"
+    },
+    {
+      "name": "Vertigo",
+      "map": "de_vertigo",
+      "picture": "de_vertigo.jpeg"
+    },
+    {
+      "name": "Westwood",
+      "map": "de_westwood",
+      "workshop_id": "3108198185",
+      "picture": "3108198185.jpeg"
+    },
+    {
+      "name": "Whistle",
+      "map": "de_whistle",
+      "workshop_id": "3308613773",
+      "picture": "3308613773.jpeg"
+    },
+    {
+      "name": "Whiterun",
+      "map": "cs2_whiterun",
+      "workshop_id": "3114023815",
+      "picture": "3114023815.jpeg"
+    }
+  ]
+}

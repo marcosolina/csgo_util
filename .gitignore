@@ -373,3 +373,8 @@ exceptions.txt
 
 # A Claude Code session's own settings; the skills in .claude/skills are shared
 .claude/settings.local.json
+
+# Playwright suite (tools/automated-tests): run output and reports
+test-results/
+playwright-report/
+blob-report/

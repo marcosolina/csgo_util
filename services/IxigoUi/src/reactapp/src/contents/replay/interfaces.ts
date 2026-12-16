@@ -10,6 +10,8 @@ export interface IUseReplayContentResult {
   replay: IReplay | null;
   /** The map's radar, only when its picture loaded; null means the walked area */
   radar: IRadar | null;
+  /** The radar's key in radars.json (`<map>` or `<map>@<item>`), null with the walked area */
+  radarKey: string | null;
   radarImage: HTMLImageElement | null;
   /** The UI has a radar for the map, but the players' positions fall outside it: the walked area is drawn instead */
   radarMismatch: boolean;

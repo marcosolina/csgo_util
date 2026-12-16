@@ -21,7 +21,7 @@ The work moves in iterations, each with one clear goal that Marco can see workin
 | 3. Code | Implement one task at a time, with automated tests where the code allows. | Code and tests on the branch. | Builds pass, tests pass. |
 | 4. Evaluate | For each task the plan gave one, a fresh evaluator agent checks the `Done when` list on the running system; Claude fixes what it finds, at most three rounds. | Reports in [evaluations/](evaluations/), verdicts in the iteration file. | Every evaluated task passes, or its open failure is shown to Marco first. |
 | 5. Test | Marco checks in the browser what only a person can judge, following the checklist in the iteration file. | Results in the iteration file, bugs in the backlog. | **Marco accepts the stories.** |
-| 6. Release | Commit, pull request and merge into `main` with Marco's go-ahead; Jenkins deploys; a check on the live site. | Merged pull request, deployed images. | The feature works on the live site. |
+| 6. Release | The automated suite (`tools/automated-tests`) passes on the local stack; commit, pull request and merge into `main` with Marco's go-ahead; Jenkins deploys; a check on the live site. | A passing suite run, merged pull request, deployed images. | The feature works on the live site. |
 | 7. Review | A code structure review with a fresh eye and a short retrospective. | Findings in the iteration file, refactoring tasks in the backlog. | Goal of the next iteration agreed. |
 
 Rules: iterations are sized by goal, small enough to finish in a few sessions. The first coding iteration is a **walking skeleton**: the thinnest viewer that goes through the whole chain (demo, parser, dem-manager, UI) and proves the riskiest parts before features are added. If something cannot be finished, it goes back to the backlog instead of stretching the iteration.
@@ -70,7 +70,7 @@ An agent checking what it has just built finds reasons to pass it. So a separate
 
 ## Automated tests
 
-The repository has no unit tests today (see the root `CLAUDE.md`). New code comes with tests where they are cheap and useful, decided in each plan: the replay builder's pure functions, the coordinate and timing logic of the viewer (Jest, which `react-scripts` already ships), and a check script that runs the parser on the sample demos. What a person must see (how the replay looks and feels) stays on Marco's checklist.
+New code comes with tests where they are cheap and useful, decided in each plan: the replay builder's pure functions (`node:test`), the coordinate and timing logic of the viewer (Jest, which `react-scripts` already ships), the tools' own tests. Above them, the Playwright suite in `tools/automated-tests` checks the running local stack as the evaluators did by hand (agreed with Marco on 2026-12-16, iteration 7): it runs before every release (`npm test`, about 2 minutes), and it must pass before the commit. The evaluator stays independent and keeps writing its own throwaway scripts; at the end of each iteration, in its docs task, the checks worth keeping move into the suite, each seen failing once (its expectation, or the answer it checks, made wrong) before it is trusted. What a person must see (how the replay looks and feels) stays on Marco's checklist.
 
 ## Parallel work
 

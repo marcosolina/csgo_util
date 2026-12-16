@@ -11,11 +11,14 @@ export const mapKeys = (demo: Pick<IReplayDemo, "map" | "addons">): string[] => 
   return [...ids.map((id) => `${demo.map}@${id}`), demo.map];
 };
 
+/** The first of the replay's keys the index has, or undefined */
+export const keyFor = (index: Record<string, unknown> | undefined, demo: Pick<IReplayDemo, "map" | "addons">): string | undefined =>
+  index ? mapKeys(demo).find((k) => Object.prototype.hasOwnProperty.call(index, k)) : undefined;
+
 /** The entry of the first of the replay's keys the index has, or undefined */
 export const entryFor = <T,>(index: Record<string, T> | undefined, demo: Pick<IReplayDemo, "map" | "addons">): T | undefined => {
-  if (!index) return undefined;
-  const key = mapKeys(demo).find((k) => Object.prototype.hasOwnProperty.call(index, k));
-  return key === undefined ? undefined : index[key];
+  const key = keyFor(index, demo);
+  return key === undefined || !index ? undefined : index[key];
 };
 
 /** More positions than this outside the radar's picture, and the radar is not this game's map */
@@ -48,6 +51,8 @@ export const radarFits = (replay: Pick<IReplay, "players" | "frameCount">, radar
 export interface IMapChoice<M> {
   /** The radar to draw; null means the walked area */
   radar: IRadar | null;
+  /** Its key in radars.json (`<map>@<item>` or `<map>`), what the test hook reports; null with no radar */
+  radarKey: string | null;
   /** The UI has a radar for the map, but the players' positions fall outside it */
   radarMismatch: boolean;
   /** The mesh entry to load; undefined while it cannot be known yet, or when there is none */
@@ -65,9 +70,12 @@ export const chooseMap = <M,>(
   radarsLoading: boolean,
   navMeshes: Record<string, M> | undefined
 ): IMapChoice<M> => {
-  if (!replay) return { radar: null, radarMismatch: false, navMeshEntry: undefined };
-  const entry = entryFor(radars, replay.demo) ?? null;
+  if (!replay) return { radar: null, radarKey: null, radarMismatch: false, navMeshEntry: undefined };
+  const key = keyFor(radars, replay.demo);
+  const entry = key !== undefined && radars ? radars[key] : null;
   const radarMismatch = entry !== null && !radarFits(replay, entry);
   const navMeshEntry = navMeshes && !radarsLoading && !radarMismatch ? entryFor(navMeshes, replay.demo) : undefined;
-  return { radar: radarMismatch ? null : entry, radarMismatch, navMeshEntry };
+  return radarMismatch || entry === null
+    ? { radar: null, radarKey: null, radarMismatch, navMeshEntry }
+    : { radar: entry, radarKey: key ?? null, radarMismatch, navMeshEntry };
 };

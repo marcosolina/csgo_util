@@ -150,7 +150,13 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
 
   return (
     <Box ref={containerRef} data-testid="replay-canvas" sx={{ position: "relative", width: "100%", flex: 1, minHeight: 0 }}>
-      <canvas ref={mapRef} style={{ position: "absolute", left: 0, top: 0 }} />
+      {/* data-view: the part of the map the radar is fitted to, in game units (minX,maxX,minY,maxY), for the automated tests */}
+      <canvas
+        ref={mapRef}
+        data-testid="replay-map"
+        data-view={view ? [view.minX, view.maxX, view.minY, view.maxY].join(",") : undefined}
+        style={{ position: "absolute", left: 0, top: 0 }}
+      />
       <canvas ref={playersRef} data-testid="replay-players" style={{ position: "absolute", left: 0, top: 0 }} />
     </Box>
   );

@@ -27,7 +27,7 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
   const radarsQuery = useGetRadars();
   const replay = replayQuery.data?.status === "ready" ? replayQuery.data.replay : null;
   const navMeshIndex = useGetNavMeshIndex();
-  const { radar, radarMismatch, navMeshEntry } = useMemo(
+  const { radar, radarKey, radarMismatch, navMeshEntry } = useMemo(
     () => chooseMap(replay, radarsQuery.data, radarsQuery.isLoading, navMeshIndex.data),
     [replay, radarsQuery.data, radarsQuery.isLoading, navMeshIndex.data]
   );
@@ -65,10 +65,12 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
     mapWaitOver,
   });
 
+  const radarShown = radar !== null && radarImage !== null;
   return {
     state,
     replay,
-    radar: radar && radarImage ? radar : null,
+    radar: radarShown ? radar : null,
+    radarKey: radarShown ? radarKey : null,
     radarImage,
     radarMismatch,
     radarLoading: radarsQuery.isLoading || (radar !== null && !radarImageDone),

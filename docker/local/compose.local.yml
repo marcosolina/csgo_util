@@ -1,4 +1,5 @@
-# Local stack on the development PC: the services the 2D replay viewer needs, built from the working
+# Local stack on the development PC: the services the 2D replay viewer and the automated tests need
+# (tools/automated-tests; event-dispatcher and players-manager for them), built from the working
 # tree and run next to nothing in production. Used by local-stack.ps1 on top of docker/compose.yml:
 #
 #   docker compose -p ixigo-local --env-file local/.env -f compose.yml -f local/compose.local.yml up -d

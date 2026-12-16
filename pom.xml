@@ -6,7 +6,6 @@
 
     mvn -B package                                          build everything
     mvn -B -pl services/IxigoDemManager -am package         one service plus what it needs
-    mvn -B -P integration-tests test                        Cucumber suite (needs the running stack)
 
     Not listed: tools/IxigoUtils (one-off generator, depends on com.marco:Utils
     which is not published to Maven Central).
@@ -49,13 +48,4 @@
 		<module>services/IxigoServerHelper</module>
 		<module>services/IxigoUi</module>
 	</modules>
-
-	<profiles>
-		<profile>
-			<id>integration-tests</id>
-			<modules>
-				<module>tools/IxigoIntegrationTests</module>
-			</modules>
-		</profile>
-	</profiles>
 </project>

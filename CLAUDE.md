@@ -23,7 +23,7 @@ Modules are grouped by folder. Each one is still an independent project; only th
 | `libs/` | `IxigoParent` (parent POM for business services), `IxigoLibrary` (artifactId `Library`), `Ixigo*Contract` (REST request/response models, version 2.0.0) |
 | `parsers/` | `DemoParserCS2` (TypeScript on `@laihoe/demoparser2`, CS2 demos), `DemParserNodeJs` (vendored copy of `saul/demofile`, CSGO demos; still needed because every deploy re-parses the old games) |
 | `plugins/` | `IxigoPlugin` (C# CounterStrikeSharp plugin for CS2) |
-| `tools/` | `IxigoIntegrationTests` (Cucumber), `IxigoUtils` (one-off DAO/DTO code generator), the replay viewer's extraction tools `radars` (with `check-radars.ts` and `fit-radar.ts`, which measure a radar against our games and fit its numbers to the map's mesh), `navmesh`, `weapons`, and `maps` (the CS2 server page's map list), with their shared `lib` (TypeScript that Node 22.18 or later runs as it is; `npm install` in `tools/` brings `sharp` and demoparser2, then `npm run check` type-checks them and `npm test` runs their tests) |
+| `tools/` | `automated-tests` (the Playwright suite run against the local stack before each release, see Tests), `IxigoUtils` (one-off DAO/DTO code generator), the replay viewer's extraction tools `radars` (with `check-radars.ts` and `fit-radar.ts`, which measure a radar against our games and fit its numbers to the map's mesh), `navmesh`, `weapons`, and `maps` (the CS2 server page's map list), with their shared `lib` (TypeScript that Node 22.18 or later runs as it is; `npm install` in `tools/` brings `sharp` and demoparser2, then `npm run check` type-checks them and `npm test` runs their tests) |
 | `legacy/` | Not built, kept for reference: `DemParser` (C#), `SourceModPlugins` (CSGO `.sp` plugins) |
 | Other | `docker/` (Dockerfile, Compose files, Postgres seed SQL, sample demos in `docker/test/`), `docs/` (diagrams, logo, font, roadmap) |
 
@@ -33,7 +33,7 @@ Business services use Java 11, Spring Boot 2.7.4, Spring Cloud 2021.0.4. Excepti
 
 ## Build and run
 
-The root `pom.xml` is an aggregator, not a parent: it lists every Maven module so one command builds them in dependency order. Modules keep their own parents; the business services point at `IxigoParent` through an explicit `<relativePath>`. `IxigoUtils` is not listed (it depends on `com.marco:Utils`, which is not on Maven Central) and `IxigoIntegrationTests` is only in the `integration-tests` profile.
+The root `pom.xml` is an aggregator, not a parent: it lists every Maven module so one command builds them in dependency order. Modules keep their own parents; the business services point at `IxigoParent` through an explicit `<relativePath>`. `IxigoUtils` is not listed (it depends on `com.marco:Utils`, which is not on Maven Central).
 
 The code targets Java 11 and does not compile on a much newer JDK (Lombok from Boot 2.7). Use a JDK 11, or build in the same Maven image the Dockerfile uses:
 
@@ -47,7 +47,7 @@ The `IxigoUi` POM copies `src/reactapp/build` into the static resources during `
 
 React dev server: `npm start` in `services/IxigoUi/src/reactapp`. When the page is not served by the Spring host, `window.srvContextPath` is undefined and `src/lib/constants/paths.ts` takes `REACT_APP_PROXY_BASE_PATH`, else falls back to the **production** proxy `https://marco.selfip.net/ixigoproxy`. With `REACT_APP_PROXY_BASE_PATH=/ixigoui/services`, `src/setupProxy.js` sends the calls to the UI host of the local stack instead.
 
-The local stack (`docker/local/`, see its README) runs Postgres, Config Server, Discovery, Proxy, dem-manager and the UI on this PC, built from the working tree and talking to nothing in production: `.\local-stack.ps1 build`, `up`, `down` in that folder, then `http://localhost:8086/ixigoui`. Its Config Server reads the local `csgo_props` clone plus a `localstack` profile (a Config Server property wins over an environment variable, so a profile is the way to change one).
+The local stack (`docker/local/`, see its README) runs Postgres, Config Server, Discovery, Proxy, dem-manager and the UI on this PC, plus event-dispatcher and players-manager for the automated tests, built from the working tree and talking to nothing in production: `.\local-stack.ps1 build`, `up`, `down` in that folder, then `http://localhost:8086/ixigoui`. Its Config Server reads the local `csgo_props` clone plus a `localstack` profile (a Config Server property wins over an environment variable, so a profile is the way to change one).
 
 Docker images come from one multi-stage `docker/Dockerfile`, one `--target` per image (`config-server`, `discovery`, `proxy`, `event-dispatcher`, `players-manager`, `rcon-api`, `server-helper`, `discord-bot`, `ui`, `notification`, `dem-manager`, `postgres`). The build context is the repository root, filtered by `.dockerignore`, and it uses the local working tree. React and Maven run once on the build machine's platform and are shared by every target; add `--platform linux/arm64` for the Raspberry Pi hosts:
 
@@ -70,14 +70,15 @@ A service started locally reads `IXIGO_PROFILE` (default `local`), `IXIGO_CONFIG
 
 ## Tests
 
-There are no unit tests in the Java services. The React app has Jest tests for the replay viewer (`src/contents/replay/**/*.test.ts`, `src/services/dem-manager/*.test.ts`; run `CI=true npx react-scripts test --watchAll=false` in `services/IxigoUi/src/reactapp`). In `parsers/DemoParserCS2`, `npm test` runs the replay builder's tests (`replay/test/`, Node's own `node:test` under ts-node) and `npm run check-replays -- <folder>` builds the replay of every demo under a folder and prints time, size, rounds, players, shots, hits and kills. The only other suite is `IxigoIntegrationTests`, and it currently **does not compile**: its step classes still import DemManager contract classes (`rest.demdata.RestMapStats`, `RestScoreTypes`, `RestUsersResp`, `RestUsersScores`, `rest.charts.RestMapsPlayed`) that were removed or moved in September 2023. It consists of Cucumber scenarios that call the real running services through their configured endpoints, so the stack (Config Server included) must be up. Features are in `src/test/resources/features`, tagged per area (`@demfiles`, `@demFilesParser`, `@eventDispatcher`, `@playersManager`, `@discordBot`, ...).
+There are no unit tests in the Java services. The React app has Jest tests for the replay viewer (`src/contents/replay/**/*.test.ts`, `src/services/dem-manager/*.test.ts`; run `CI=true npx react-scripts test --watchAll=false` in `services/IxigoUi/src/reactapp`). In `parsers/DemoParserCS2`, `npm test` runs the replay builder's tests (`replay/test/`, Node's own `node:test` under ts-node) and `npm run check-replays -- <folder>` builds the replay of every demo under a folder and prints time, size, rounds, players, shots, hits and kills. The system tests are `tools/automated-tests`, a Playwright suite in TypeScript (its README has the details and the list of checks), run by hand against the local stack before each release, since Jenkins only deploys: the replay viewer in the browser on a PC screen and as a phone (its states, every player drawn where the demo puts them, the radar picked by ADR-006, the map's fit, the controls, kills, grenades and the bomb at moments the demo names), the CS2 server page's map picker, dem-manager's replay endpoint and the game night's way through the services (an upload parsed into stats and scores, players-manager's teams, event-dispatcher's listeners and dispatch). It reads what the page draws through a drawing probe and the page's state through `window.__ixigoReplay`, the `data-testid` attributes and the map canvas's `data-view` (the part of the map the radar is fitted to), so keep those when changing the replay page. The local stack must be up with its eight services, and the demos the suite names (`lib/demos.ts`) copied into its demo folder; the suite talks to nothing but this PC, stops before any test while an event listener points elsewhere (a parse it starts sends dem-manager's own event to the listeners), and writes only into night folders of its own (2098 and 2099) of the local stack's demo folder, removed at the end with the rows their demos left in the local statistics. It replaced the old Cucumber project, removed in iteration 7.
 
 ```bash
-mvn -B -P integration-tests -pl tools/IxigoIntegrationTests -am test
-mvn -B -P integration-tests -pl tools/IxigoIntegrationTests -am test -Dcucumber.filter.tags="@demFilesParser"
+cd tools/automated-tests && npm install   # no browser download: the Playwright release of the cached Chromium
+npm test                                  # the default run, about 4 minutes; npm run report shows it
+npm run test:watch -- tests/ui/replay     # in a visible browser, one test at a time
+npm run test:slow                         # every local demo swept and parsed again, a quarter of an hour or more
+npm run typecheck && npm run lint         # the suite's gates
 ```
-
-A new step package must be added to the `GLUE_PROPERTY_NAME` list in `CucumberConfigurationTest`, and that class name must keep the `Test` suffix for Surefire to pick it up.
 
 ## Architecture
 
@@ -87,7 +88,7 @@ Each service's `bootstrap.yml` sets `spring.application.name` (this is the Eurek
 
 Everything is called through the Zuul proxy, which routes by Eureka id: `<host>/ixigoproxy/<eureka-id>/<context-path>/<endpoint>`, for example `/ixigoproxy/ixigo-dem-manager/demmanager/parse/all`. Renaming an application name or a context path therefore breaks the React `SERVICES_URLS` map (`services/IxigoUi/src/reactapp/src/lib/constants/paths.ts`), the listener URLs stored in the `event_listeners` table, and endpoint properties in `csgo_props`.
 
-`IxigoUi` serves the React build through a Thymeleaf template (`src/main/resources/static/ui.html`). `MainController` injects the hashed `main.*.js`/`main.*.css` names and the context paths into `window`, and it lists the SPA routes explicitly (`/demfiles`, `/teams`, `/stats`, `/rcon`, `/discordbot`, `/joinus`, `/cs2server`, `/replay`): a new top-level React route must be added there too or deep links return 404. The browser reaches the services through the UI host (`/ixigoui/services/<eureka-id>/...`, `ForwardHttpReqCmdHandler`), which parses JSON answers into memory (16 MB cap); `.dem` downloads and `/demmanager/replays/` pass through as bytes.
+`IxigoUi` serves the React build through a Thymeleaf template (`src/main/resources/static/ui.html`). `MainController` injects the hashed `main.*.js`/`main.*.css` names and the context paths into `window`, and it lists the SPA routes explicitly (`/demfiles`, `/teams`, `/stats`, `/rcon`, `/discordbot`, `/joinus`, `/cs2server`, `/replay`): a new top-level React route must be added there too or deep links return 404. The browser reaches the services through the UI host (`/ixigoui/services/<eureka-id>/...`, `ForwardHttpReqCmdHandler`), which parses JSON answers into memory (16 MB cap); `/demmanager/replays/` pass through as bytes, and `.dem` downloads stream through from the JDK's HTTP client, never held whole in memory (Reactor Netty's direct memory leaked a download the browser dropped, and after about 40 of them every download answered 500 until a restart).
 
 ### Service code pattern
 

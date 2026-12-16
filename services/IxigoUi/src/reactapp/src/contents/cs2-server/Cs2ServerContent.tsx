@@ -21,7 +21,7 @@ const Cs2ServerContent = () => {
   return (
     <>
       <DefaultCommands isCs2={true} />
-      <Grid container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING}>
+      <Grid container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING} data-testid="cs2-maps">
         <Grid item xs={12} textAlign={"center"}>
           <Typography variant="h3">{t(`${LNG_PREFIX}.title`)}</Typography>
         </Grid>

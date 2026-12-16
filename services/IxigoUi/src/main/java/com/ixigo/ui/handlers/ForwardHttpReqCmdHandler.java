@@ -4,7 +4,10 @@ import java.io.Serializable;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -12,16 +15,16 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.util.UriBuilder;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,6 +38,7 @@ import com.ixigo.ui.constants.ErrorCodes;
 import com.ixigo.ui.controllers.Forward;
 
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 import reactor.netty.http.client.HttpClient;
 
 @Component
@@ -52,6 +56,15 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 	private static final String REPLAYS_PATH = "/demmanager/replays/";
 	private final int size = 100 * 1024 * 1024; // 100MB
 	private final ExchangeStrategies strategies = ExchangeStrategies.builder().codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(size)).build();
+	/**
+	 * The .dem downloads' own client: the JDK's, which hands the body over as a stream on the heap. Reactor Netty
+	 * held each whole demo in direct memory, and a download the browser dropped part way never gave it back: after
+	 * about 40 of them every download answered 500 (OutOfMemoryError: Direct buffer memory) until a restart.
+	 */
+	private static final java.net.http.HttpClient DOWNLOADS = java.net.http.HttpClient.newBuilder()
+			.followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
+			.connectTimeout(Duration.ofSeconds(30))
+			.build();
 
 	@Override
 	public Mono<ResponseEntity<Object>> handle(ForwardHttpReqCmd cmd) {
@@ -86,27 +99,7 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 				resp = cmd.getHttpMethod() == HttpMethod.GET ? forwardReplay(url) : Mono.just(methodNotAllowed());
 			} else if (stringUri.endsWith(".dem") && cmd.getHttpMethod() == HttpMethod.GET) {
 				// A download: GET only, so that no other method is ever sent on as a GET
-				// @formatter:off
-				resp = builderForFileDownload
-						.exchangeStrategies(strategies)
-						.build()
-						.get()
-						.uri(uriBuilder -> {
-							UriBuilder ub = uriBuilder
-									.scheme(url.getProtocol())
-									.host(url.getHost())
-									.port(url.getPort())
-									.path(url.getPath());
-							return ub.build();
-						})
-						.retrieve()
-						.toEntity(Resource.class)
-						.map(r -> {
-							var demFile = r.getBody();
-							var demFileObj = Object.class.cast(demFile);
-							return new ResponseEntity<Object>(demFileObj, r.getStatusCode());
-						});
-				// @formatter:on
+				resp = forwardDownload(url);
 			} else {
 				resp = webClient.performRequest(Object.class, cmd.getHttpMethod(), url, Optional.empty(), Optional.ofNullable(cmd.getQueryParams()), Optional.empty(), Optional.ofNullable(tmpBody));
 			}
@@ -156,6 +149,30 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 				.exchangeToMono(response -> response.toEntity(byte[].class))
 				.map(r -> new ResponseEntity<Object>(r.getBody(), r.getHeaders(), r.getStatusCode()));
 		// @formatter:on
+	}
+
+	/**
+	 * A .dem download streams from the gateway to the browser and is never held whole in memory: the body is
+	 * an InputStreamResource, which Spring copies to the response and closes, also when the browser drops the
+	 * download part way (the copy fails and the upstream connection is let go). It goes as
+	 * application/octet-stream with dem-manager's Content-Disposition; a refusal keeps its status (404 for an
+	 * unknown file) with no body.
+	 */
+	private Mono<ResponseEntity<Object>> forwardDownload(URL url) {
+		return Mono.fromCallable(() -> {
+			var request = HttpRequest.newBuilder(url.toURI()).timeout(Duration.ofMinutes(10)).GET().build();
+			HttpResponse<java.io.InputStream> response = DOWNLOADS.send(request, HttpResponse.BodyHandlers.ofInputStream());
+			var status = HttpStatus.valueOf(response.statusCode());
+			if (!status.is2xxSuccessful()) {
+				response.body().close();
+				return new ResponseEntity<Object>(status);
+			}
+			// The file's name as dem-manager gives it, and the bytes said to be bytes
+			var headers = new HttpHeaders();
+			headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+			response.headers().firstValue(HttpHeaders.CONTENT_DISPOSITION).ifPresent(value -> headers.set(HttpHeaders.CONTENT_DISPOSITION, value));
+			return new ResponseEntity<Object>(new InputStreamResource(response.body()), headers, status);
+		}).subscribeOn(Schedulers.boundedElastic());
 	}
 
 	/**

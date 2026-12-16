@@ -1,11 +1,12 @@
 <#
 .SYNOPSIS
-    Builds and runs the local stack of the 2D replay viewer on the development PC.
+    Builds and runs the local stack of the 2D replay viewer and the automated tests on the development PC.
 
 .DESCRIPTION
     build   Builds the images of the local stack from the working tree (amd64, loaded into the local
             Docker as ixigo-local/<image>:dev, never pushed). -Images limits it to some of them.
-    up      Starts the stack (project "ixigo-local") and waits until every container is healthy.
+    up      Starts the stack (project "ixigo-local") and waits until every container is healthy. It refuses
+            to start while IXIGO_LISTENERS_BASE_URL in .env does not point at this PC.
     down    Stops and removes the stack's containers. Postgres has no volume: the next "up" starts
             from the seed SQL again.
     status  Lists the stack's containers.
@@ -24,7 +25,7 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet("build", "up", "down", "status", "logs")]
     [string]$Action = "up",
-    [string[]]$Images = @("config-server", "discovery", "proxy", "postgres", "dem-manager", "ui"),
+    [string[]]$Images = @("config-server", "discovery", "proxy", "postgres", "dem-manager", "ui", "event-dispatcher", "players-manager"),
     [string]$Service = "dem-manager",
     [int]$TimeoutMinutes = 10
 )
@@ -43,6 +44,18 @@ function Assert-ExitCode([string]$what) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed with exit code $LASTEXITCODE" }
 }
 
+# The seed points every event listener at the production gateway; IXIGO_LISTENERS_BASE_URL rewrites them onto
+# this PC. Without it, event-dispatcher would pass the local stack's events (a parse's DEM_FILES_PROCESSED among
+# them) to the live Discord bot.
+function Assert-LocalListeners([string]$path) {
+    $line = Get-Content $path | Where-Object { $_ -match '^\s*IXIGO_LISTENERS_BASE_URL\s*=' } | Select-Object -Last 1
+    $value = if ($line) { ($line -replace '^\s*IXIGO_LISTENERS_BASE_URL\s*=\s*', '').Trim().Trim('"').Trim("'") } else { "" }
+    $hostName = try { ([Uri]$value).Host } catch { "" }
+    if ($hostName -notin @("host.docker.internal", "localhost", "127.0.0.1")) {
+        throw "IXIGO_LISTENERS_BASE_URL in $path must point at this PC (http://host.docker.internal:8763/ixigoproxy, as in env.example), not '$value': the event listeners would reach production"
+    }
+}
+
 $compose = @("compose", "-p", "ixigo-local", "--env-file", "local/.env", "-f", "compose.yml", "-f", "local/compose.local.yml")
 
 # buildx bake and the relative paths of the Compose files resolve against docker/
@@ -56,6 +69,7 @@ try {
             Assert-ExitCode "docker buildx bake"
         }
         "up" {
+            Assert-LocalListeners $envFile
             & docker @compose up -d
             Assert-ExitCode "docker compose up"
             $deadline = (Get-Date).AddMinutes($TimeoutMinutes)

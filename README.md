@@ -53,7 +53,7 @@ This is a personal project that I made to simplify few things that I do when pla
     - [DemoParserCS2](./parsers/DemoParserCS2/): CS2 demos
     - [DemParserNodeJs](./parsers/DemParserNodeJs/): CSGO demos (still needed to re-parse the old games)
   - **plugins**: [IxigoPlugin](./plugins/IxigoPlugin/), the CS2 server plugin (CounterStrikeSharp) that exports the game events
-  - **tools**: [IxigoIntegrationTests](./tools/IxigoIntegrationTests/) (Cucumber) and [IxigoUtils](./tools/IxigoUtils/) (DAO/DTO generator)
+  - **tools**: [automated-tests](./tools/automated-tests/) (Playwright suite, run against the local stack before each release) and [IxigoUtils](./tools/IxigoUtils/) (DAO/DTO generator)
   - **legacy**: kept for reference, not built: the C# [DemParser](./legacy/DemParser/) and the CSGO [SourceMod plugins](./legacy/SourceModPlugins/)
   - **docker**: the Dockerfile (one target per image), the Compose files that build and run the images, the Postgres seed SQL, and two sample ".dem" files in `docker/test`
   - **docs**: Extra files used for example for the documentation or the UI (CSGO Font, logo, Screenshots etc...)

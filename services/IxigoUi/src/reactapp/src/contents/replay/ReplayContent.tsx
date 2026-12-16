@@ -13,7 +13,7 @@ const ReplayContent = () => {
   const { t, ready } = useTranslation();
   const navigate = useNavigate();
   const { fileName } = useParams();
-  const { state, replay, radar, radarImage, radarMismatch, radarLoading, navMesh, retry } = useReplayContent(fileName);
+  const { state, replay, radar, radarKey, radarImage, radarMismatch, radarLoading, navMesh, retry } = useReplayContent(fileName);
 
   if (!ready) {
     // The texts are still on their way: a spinner, rather than their keys for a moment
@@ -53,7 +53,7 @@ const ReplayContent = () => {
             <Typography>{t(`${LANG_BASE_PATH}.${state === "building" ? "preparing" : "loading"}`)}</Typography>
           </Stack>
         )}
-        {state === "ready" && replay && <ReplayViewer replay={replay} radar={radar} radarImage={radarImage} radarMismatch={radarMismatch} radarLoading={radarLoading} navMesh={navMesh} />}
+        {state === "ready" && replay && <ReplayViewer replay={replay} radar={radar} radarKey={radarKey} radarImage={radarImage} radarMismatch={radarMismatch} radarLoading={radarLoading} navMesh={navMesh} />}
         {(state === "notFound" || state === "notCs2" || state === "buildFailed" || state === "failed" || state === "outdated") && (
           <Alert
             data-testid={`replay-error-${state}`}

@@ -1,6 +1,7 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { IReplay } from "../../services/dem-manager";
 import { PlaybackClock } from "./playback/PlaybackClock";
+import { IReplayTestHook } from "./playback/testHook";
 import ReplayViewer from "./ReplayViewer";
 
 // The canvas draws nothing in jsdom: keep the clock it is given, to see what the viewer did with it
@@ -39,7 +40,7 @@ describe("ReplayViewer", () => {
   });
 
   it("plays the replay as soon as it shows, from its first tick at 1x", () => {
-    render(<ReplayViewer replay={replay} radar={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} />);
+    render(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} />);
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     expect(clock.isPlaying()).toBe(true);
     expect(clock.getSpeed()).toBe(1);
@@ -48,9 +49,24 @@ describe("ReplayViewer", () => {
   });
 
   it("pauses the replay when it goes away", () => {
-    const { unmount } = render(<ReplayViewer replay={replay} radar={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} />);
+    const { unmount } = render(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} />);
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     unmount();
     expect(clock.isPlaying()).toBe(false);
+  });
+
+  it("tells a test what it shows on window.__ixigoReplay, and takes it off when it goes away", () => {
+    const { unmount } = render(
+      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={true} radarLoading={false} navMesh={null} />
+    );
+    const hook = (window as unknown as { __ixigoReplay?: IReplayTestHook }).__ixigoReplay;
+    expect(hook?.file).toBe("auto-test.dem");
+    expect(hook?.radar).toBeNull();
+    expect(hook?.note).toBe("radarMismatch");
+    expect(screen.getByTestId("replay-walked-area").getAttribute("data-note")).toBe("radarMismatch");
+    hook?.seek(1008);
+    expect(hook?.tick()).toBeGreaterThanOrEqual(1008);
+    unmount();
+    expect("__ixigoReplay" in window).toBe(false);
   });
 });

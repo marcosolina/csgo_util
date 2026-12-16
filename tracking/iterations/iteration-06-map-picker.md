@@ -1,6 +1,6 @@
 # Iteration 6: the CS2 server page's map picker
 
-**Status:** Release · **Started:** 2026-12-16 (plan approved by Marco the same day) · **Accepted:** 2026-12-16 on the local stack
+**Status:** Review: live since 2026-12-16 · **Started:** 2026-12-16 (plan approved by Marco the same day) · **Accepted:** 2026-12-16 on the local stack · **Merged into `main`:** 2026-12-16 (PR #207); deployed the same day (Jenkins build #16)
 
 ## Goal
 
@@ -191,7 +191,11 @@ A fresh agent reviews the change, reading only; then Marco's checklist (below); 
 
 ## Retrospective
 
-To be written after the release.
+Written on 2026-12-16, at the release. The code review with a fresh eye was task 10 (findings above).
+
+- **What went well.** The list written by a tool makes the next CS2 update one run (the evaluator of task 07 followed `after-cs2-update` and found nothing to change): the official maps come from the install, the Workshop items from one request to Steam's item details for all 49 (no Workshop page read, no block from Steam this time). Following the `add-map` skill step by step on Basalt, Boulder and Canals found three gaps in it before anyone else needed it. The evaluator again found what the builder had passed: the topmost names cut by the canvas, a one-position game zoomed 44,000 times into one colour, maps drawn smaller because their meshes reach past the picture, the skills' missing `npm install`, and that `npm install` rewrote the parser's committed lock file.
+- **What did not.** IX-054, added during the Code phase with a short Done when ("larger than today"), took three evaluation rounds and a final check by Claude: the rule for the names' room was rewritten twice, and the first Done when needed Marco's reading ("Room for names") to be graded at all. A story added mid-iteration should get its Done when measured on a few games, as the other tasks' were, before its code is written. Canals' decision changed twice in a day (out until tried, then in). The evaluators' scripts stayed throwaway once more: about 21,500 lines for this iteration's rounds (the `.js`, `.ts` and `.py` files of their scratch folders, without `node_modules`).
+- **Carried forward.** The useful evaluator checks move into a Playwright suite with iteration 7 (IX-045). From this iteration's notes: whether a map change worked (IX-053), zoom and pan by hand (IX-055), Canals tried in the game (IX-056), the check that misses wrong numbers on mostly-floor radars (IX-057), the fit's edge cases (IX-058); checklist point 4 on the next game night.
 
 ## Research
 
@@ -224,3 +228,6 @@ To be written after the release.
 - 2026-12-16, Evaluate. Task 05 after round 3, checked by Claude with round 3's own scripts on the rebuilt stack (`main.ceffe085.js`), as Marco chose: no name or icon cut in 28 runs (seven games at four sizes) nor in the four runs whose estimate came within half a pixel of the top (the painted pixels 1 to 3 pixels below it); the six games of the first Done when placed by the rule (0.0000 px, no map pixel different), at 1.765x, 1.313x, 0.994x (Dust II, its labels needing 0.996x), 1.189x and 1.507x on the PC and 1.020x to 1.134x on the phone, the walked area at 1.000x; the sweep of 111 demos: on the PC a median of 1.065x, 12 of 108 radar games under 1x (Dust II, Overpass, Mills, Edin, Palais, Bunker: players at the picture's top edge; Italy: players past it), on the phone 1, each within 0.3% of what its painted labels need (round 3: 1.2%); one run, Fachwerk at 1350 by 800, at 0.999x where its labels alone would allow 1.000x (the room's rounding to whole pixels and the icon's half-pixel snap); no dot off, no page error.
 - 2026-12-16, Evaluate. Task 10's code review: nothing serious; findings 1 to 4 fixed, 5 added to IX-058 (table in task 10).
 - 2026-12-16, Test. **Accepted by Marco** on the rebuilt local stack with the final UI (`main.ceffe085.js`): checklist points 1 to 3 again after rounds 2 and 3 and Canals, on the PC and on the phone ("All good"); his go-ahead to commit, push, open the pull request and merge it. Point 4 waits for a game night after the release. Before the commit: UI 20 suites, 145 tests, `tsc` and ESLint clean; the builder's 42 tests; the tools' 26 tests and type check.
+- 2026-12-16, Release. Committed as 8a9757ff (139 files), pushed, [PR #207](https://github.com/marcosolina/csgo_util/pull/207) opened and merged with Marco's go-ahead (bypass rules, merge commit d9c0ba3d, 19:23 UTC); Jenkins build #16 of IxiGoDeploy started 10 seconds later.
+- 2026-12-16, Release. Jenkins build #16 finished with SUCCESS in 27 minutes: 1,432 demos parsed again, the same 21 failing as before (IX-024), no match saved twice. On the live site the CS2 server page lists the 70 maps of `maps.json` (70 tiles, the accepted `main.ceffe085.js`), and the 2026-12-14 Nuke replay plays with its map filling the canvas's height, centred: **live**. Checklist point 4 waits for the next game night.
+- 2026-12-16, Review. The code review was task 10; the retrospective is above. Iteration 7 started the same day.

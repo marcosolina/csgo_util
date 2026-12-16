@@ -78,18 +78,19 @@ describe("chooseMap", () => {
   });
 
   it("chooses nothing before the replay is there", () => {
-    expect(chooseMap(null, radars, false, meshes)).toEqual({ radar: null, radarMismatch: false, navMeshEntry: undefined });
+    expect(chooseMap(null, radars, false, meshes)).toEqual({ radar: null, radarKey: null, radarMismatch: false, navMeshEntry: undefined });
   });
 
   it("takes the radar and the mesh of the replay's Workshop item when the players are on it", () => {
     const choice = chooseMap(game("de_lake", "3070563536", 500, 500), radars, false, meshes);
     expect(choice.radar).toBe(radars["de_lake@3070563536"]);
+    expect(choice.radarKey).toBe("de_lake@3070563536");
     expect(choice.radarMismatch).toBe(false);
     expect(choice.navMeshEntry).toBe("old lake mesh");
   });
 
   it("drops the radar and its mesh when the players fall outside it", () => {
-    expect(chooseMap(game("de_lake", "3219506727", 5000, -3000), radars, false, meshes)).toEqual({ radar: null, radarMismatch: true, navMeshEntry: undefined });
+    expect(chooseMap(game("de_lake", "3219506727", 5000, -3000), radars, false, meshes)).toEqual({ radar: null, radarKey: null, radarMismatch: true, navMeshEntry: undefined });
   });
 
   it("waits for the radars before choosing the mesh", () => {
@@ -99,11 +100,17 @@ describe("chooseMap", () => {
   });
 
   it("keeps the mesh of a map without a radar, and of a page whose radars failed to load", () => {
-    expect(chooseMap(game("de_rooftop", "de_rooftop", 500, 500), radars, false, meshes)).toEqual({ radar: null, radarMismatch: false, navMeshEntry: "rooftop mesh" });
+    expect(chooseMap(game("de_rooftop", "de_rooftop", 500, 500), radars, false, meshes)).toEqual({ radar: null, radarKey: null, radarMismatch: false, navMeshEntry: "rooftop mesh" });
     expect(chooseMap(game("de_lake", null, 500, 500), undefined, false, meshes).navMeshEntry).toBe("new lake mesh");
   });
 
   it("chooses no mesh before the mesh index is there", () => {
     expect(chooseMap(game("de_lake", null, 500, 500), radars, false, undefined).navMeshEntry).toBeUndefined();
+  });
+
+  it("names the radar it chose by its key, the map's own without a Workshop entry", () => {
+    const choice = chooseMap(game("de_lake", "3219506727", 500, 500), radars, false, meshes);
+    expect(choice.radar).toBe(radars.de_lake);
+    expect(choice.radarKey).toBe("de_lake");
   });
 });

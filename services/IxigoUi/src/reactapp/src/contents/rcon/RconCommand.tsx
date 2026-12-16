@@ -94,6 +94,8 @@ const RconCommand: React.FC<IRconCommandProps> = (props) => {
     <ImageButton
       focusRipple
       onClick={clickHandler}
+      data-testid="rcon-command"
+      data-command={props.cmd}
       style={{
         width: "100%",
       }}

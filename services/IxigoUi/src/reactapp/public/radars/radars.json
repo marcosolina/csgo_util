@@ -1,9 +1,873 @@
 {
+  "ar_baggage": {
+    "image": "ar_baggage.png",
+    "pos_x": -1316,
+    "pos_y": 1288,
+    "scale": 2.539062,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "floors": [
+      {
+        "name": "default",
+        "image": "ar_baggage.png",
+        "altitude_min": -5,
+        "altitude_max": 10000
+      },
+      {
+        "name": "lower",
+        "image": "ar_baggage_lower.png",
+        "altitude_min": -10000,
+        "altitude_max": -5
+      }
+    ]
+  },
+  "ar_dizzy": {
+    "image": "ar_dizzy.png",
+    "pos_x": -2512,
+    "pos_y": 1536,
+    "scale": 3,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070553020"
+  },
+  "ar_pool_day": {
+    "image": "ar_pool_day.png",
+    "pos_x": -1088,
+    "pos_y": 1600,
+    "scale": 2.125,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "ar_shoots": {
+    "image": "ar_shoots.png",
+    "pos_x": -1368,
+    "pos_y": 1952,
+    "scale": 2.6875,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "ar_shoots_night": {
+    "image": "ar_shoots_night.png",
+    "pos_x": -1368,
+    "pos_y": 1952,
+    "scale": 2.6875,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "bunker": {
+    "image": "bunker.png",
+    "pos_x": -1011,
+    "pos_y": -840,
+    "scale": 3.27832,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3085200029"
+  },
+  "cs2_whiterun": {
+    "image": "cs2_whiterun.png",
+    "pos_x": -6841,
+    "pos_y": 6374,
+    "scale": 11.774292,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3114023815"
+  },
+  "cs_agency": {
+    "image": "cs_agency.png",
+    "pos_x": -2947,
+    "pos_y": 2492,
+    "scale": 5,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070584943"
+  },
+  "cs_alpine": {
+    "image": "cs_alpine.png",
+    "pos_x": -2107.1584,
+    "pos_y": 4687.119,
+    "scale": 6.5296063,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3221491619",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_alpine.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "cs_assault": {
+    "image": "cs_assault.png",
+    "pos_x": 4041,
+    "pos_y": 7838,
+    "scale": 4.6,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070594412"
+  },
+  "cs_italy": {
+    "image": "cs_italy.png",
+    "pos_x": -2647,
+    "pos_y": 2592,
+    "scale": 4.6,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "cs_militia": {
+    "image": "cs_militia.png",
+    "pos_x": -1474,
+    "pos_y": 2296,
+    "scale": 4.5,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070593234",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_militia.png",
+        "altitude_min": -25,
+        "altitude_max": 20000
+      },
+      {
+        "name": "lower",
+        "image": "cs_militia_lower.png",
+        "altitude_min": -10000,
+        "altitude_max": -25
+      }
+    ]
+  },
+  "cs_minecraft_landscape": {
+    "image": "cs_minecraft_landscape.png",
+    "pos_x": -2624,
+    "pos_y": 3232,
+    "scale": 8.5,
+    "width": 512,
+    "height": 512,
+    "source": "workshop",
+    "workshop_id": "3095875614"
+  },
+  "cs_museum_d": {
+    "image": "cs_museum_d.png",
+    "pos_x": -3165,
+    "pos_y": 3710,
+    "scale": 5.6884765625,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3276538015"
+  },
+  "cs_office": {
+    "image": "cs_office.png",
+    "pos_x": -1838,
+    "pos_y": 1858,
+    "scale": 4.1,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "cs_rush_d": {
+    "image": "cs_rush_d.png",
+    "pos_x": -2950,
+    "pos_y": 3350,
+    "scale": 5.2,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3077752384"
+  },
+  "cs_rush_d_prefab": {
+    "image": "cs_rush_d.png",
+    "pos_x": -2950,
+    "pos_y": 3350,
+    "scale": 5.2,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3077752384",
+    "alias_of": "cs_rush_d"
+  },
+  "cs_shelter": {
+    "image": "cs_shelter.png",
+    "pos_x": -3448.7712,
+    "pos_y": 3805.3228,
+    "scale": 3.311857,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3737179295",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_shelter.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_ancient": {
+    "image": "de_ancient.png",
+    "pos_x": -2953,
+    "pos_y": 2164,
+    "scale": 5,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_ancient_night": {
+    "image": "de_ancient_night.png",
+    "pos_x": -2953,
+    "pos_y": 2164,
+    "scale": 5,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_anubis": {
+    "image": "de_anubis.png",
+    "pos_x": -2796,
+    "pos_y": 3328,
+    "scale": 5.22,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_assembly": {
+    "image": "de_assembly.png",
+    "pos_x": 1628,
+    "pos_y": 4512,
+    "scale": 2.84,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3071005299"
+  },
+  "de_bank": {
+    "image": "de_bank.png",
+    "pos_x": -2000,
+    "pos_y": 1493,
+    "scale": 4,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070581293"
+  },
+  "de_biome": {
+    "image": "de_biome.png",
+    "pos_x": -2129,
+    "pos_y": 2368,
+    "scale": 5,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3075706807"
+  },
+  "de_brewery": {
+    "image": "de_brewery.png",
+    "pos_x": -4058.777,
+    "pos_y": 4330.7773,
+    "scale": 2.1198995,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3070290240",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_brewery.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_cache": {
+    "image": "de_cache.png",
+    "pos_x": -2000,
+    "pos_y": 3250,
+    "scale": 5.5,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_cbble": {
+    "image": "de_cbble.png",
+    "pos_x": -3615,
+    "pos_y": 2712,
+    "scale": 4.724792,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_chalice": {
+    "image": "de_chalice.png",
+    "pos_x": -1512,
+    "pos_y": 1585,
+    "scale": 3.091,
+    "width": 1000,
+    "height": 1000,
+    "source": "workshop",
+    "workshop_id": "3070852091",
+    "corrected": "the item's overview scale (6.22) is about twice too big for its picture; fitted on two of our games and checked on a third, 97 to 99% of the positions on the floor (IX-042)"
+  },
+  "de_codewise_cs2": {
+    "image": "de_codewise_cs2.png",
+    "pos_x": -2750,
+    "pos_y": 3420,
+    "scale": 4.5,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3100864853"
+  },
+  "de_debris": {
+    "image": "de_debris@3539217452.png",
+    "pos_x": -3015.2393,
+    "pos_y": 2919.2393,
+    "scale": 1.9445695,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3539217452",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_debris@3539217452.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ],
+    "alias_of": "de_debris@3539217452"
+  },
+  "de_debris@3539217452": {
+    "image": "de_debris@3539217452.png",
+    "pos_x": -3015.2393,
+    "pos_y": 2919.2393,
+    "scale": 1.9445695,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3539217452",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_debris@3539217452.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_dogtown": {
+    "image": "de_dogtown.png",
+    "pos_x": -1681.765,
+    "pos_y": 3235.842,
+    "scale": 3.9489104,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3414036782",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_dogtown.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ],
+    "corrected": "the item's overview scale (1.974) is half what its 1024 pixel picture needs, so its edges are kept and the scale doubled: fitting the picture to the map's navigation mesh gives the same numbers (99.9% of the mesh on the drawn floor, 98.4% of the floor covered), and our only game, 2025-05-12, has 99.4% of its positions on the floor (IX-041 task 04b)"
+  },
+  "de_dust2": {
+    "image": "de_dust2.png",
+    "pos_x": -2476,
+    "pos_y": 3239,
+    "scale": 4.4,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_dust_hr": {
+    "image": "de_dust_hr.png",
+    "pos_x": -2916,
+    "pos_y": 4131,
+    "scale": 6.11,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3127729110"
+  },
+  "de_edin": {
+    "image": "de_edin.png",
+    "pos_x": -383.30038,
+    "pos_y": 4420.2134,
+    "scale": 4.803717,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3328169568"
+  },
+  "de_fachwerk": {
+    "image": "de_fachwerk.png",
+    "pos_x": -2311.0767,
+    "pos_y": 2874.6204,
+    "scale": 2.5537856,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3442040035",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_fachwerk.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_foroglio": {
+    "image": "de_foroglio.png",
+    "pos_x": -1600,
+    "pos_y": 50,
+    "scale": 4,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3132854332"
+  },
+  "de_golden": {
+    "image": "de_golden.png",
+    "pos_x": -856.9775,
+    "pos_y": 2399.2854,
+    "scale": 4.506695,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3286163323",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_golden.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_highland": {
+    "image": "de_highland.png",
+    "pos_x": -4481,
+    "pos_y": 4404,
+    "scale": 21.316,
+    "width": 512,
+    "height": 512,
+    "source": "workshop",
+    "workshop_id": "3150246494"
+  },
   "de_inferno": {
     "image": "de_inferno.png",
     "pos_x": -2087,
     "pos_y": 3870,
     "scale": 4.9,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_jura": {
+    "image": "de_jura.png",
+    "pos_x": -2163.0776,
+    "pos_y": 2389.8,
+    "scale": 2.504188,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3261289969",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_jura.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_lake": {
+    "image": "de_lake.png",
+    "pos_x": -2419.096,
+    "pos_y": -7451,
+    "scale": 5.2,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3219506727"
+  },
+  "de_lake@3070563536": {
+    "image": "de_lake@3070563536.png",
+    "pos_x": 1200,
+    "pos_y": -700,
+    "scale": 5.2,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070563536"
+  },
+  "de_maginot": {
+    "image": "de_maginot.png",
+    "pos_x": -1696,
+    "pos_y": 1766,
+    "scale": 3.8,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3195399109"
+  },
+  "de_memento": {
+    "image": "de_memento.png",
+    "pos_x": -2111.6125,
+    "pos_y": 2534.6316,
+    "scale": 3.9720395,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3165559377"
+  },
+  "de_mills": {
+    "image": "de_mills.png",
+    "pos_x": -4810,
+    "pos_y": -320,
+    "scale": 5.148437,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3152430710"
+  },
+  "de_mirage": {
+    "image": "de_mirage.png",
+    "pos_x": -3230,
+    "pos_y": 1713,
+    "scale": 5,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_mission": {
+    "image": "de_mission.png",
+    "pos_x": -2420,
+    "pos_y": 2109,
+    "scale": 4.527344,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3084661017"
+  },
+  "de_mutiny": {
+    "image": "de_mutiny.png",
+    "pos_x": -8625.7,
+    "pos_y": -668.3,
+    "scale": 5.56582,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070766070",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_mutiny.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_nuke": {
+    "image": "de_nuke.png",
+    "pos_x": -3453,
+    "pos_y": 2887,
+    "scale": 7,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_nuke.png",
+        "altitude_min": -495,
+        "altitude_max": 10000
+      },
+      {
+        "name": "lower",
+        "image": "de_nuke_lower.png",
+        "altitude_min": -10000,
+        "altitude_max": -495
+      }
+    ]
+  },
+  "de_overpass": {
+    "image": "de_overpass.png",
+    "pos_x": -4831,
+    "pos_y": 1781,
+    "scale": 5.2,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1"
+  },
+  "de_palacio": {
+    "image": "de_palacio.png",
+    "pos_x": -2443.313,
+    "pos_y": 1896.1477,
+    "scale": 3.8676212,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3249860053",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_palacio.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_palais": {
+    "image": "de_palais.png",
+    "pos_x": -1353.2374,
+    "pos_y": 2044.8105,
+    "scale": 2.8003397,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3257582863",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_palais.png",
+        "altitude_min": -16384,
+        "altitude_max": 47.99997
+      },
+      {
+        "name": "higher1",
+        "image": "de_palais_higher1.png",
+        "altitude_min": 47.99997,
+        "altitude_max": 214.00027
+      },
+      {
+        "name": "higher2",
+        "image": "de_palais_higher2.png",
+        "altitude_min": 214.00027,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_ravine": {
+    "image": "de_ravine.png",
+    "pos_x": 677.5,
+    "pos_y": 624,
+    "scale": 2.95,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3121051997"
+  },
+  "de_rooftop": {
+    "image": "de_rooftop.png",
+    "pos_x": -1847.3401,
+    "pos_y": 2301.6038,
+    "scale": 1.914732,
+    "width": 2048,
+    "height": 2048,
+    "source": "workshop",
+    "workshop_id": "3536622725",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_rooftop.png",
+        "altitude_min": -16384,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_safehouse": {
+    "image": "de_safehouse.png",
+    "pos_x": -240,
+    "pos_y": 2650,
+    "scale": 4.52,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070550406"
+  },
+  "de_sevirno_prefab": {
+    "image": "de_sevirno_prefab.png",
+    "pos_x": -5445.5,
+    "pos_y": 4591,
+    "scale": 4.68,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3157804628"
+  },
+  "de_shortdust": {
+    "image": "de_shortdust.png",
+    "pos_x": -2318,
+    "pos_y": 2337,
+    "scale": 3.6,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070612859"
+  },
+  "de_stmarc": {
+    "image": "de_stmarc.png",
+    "pos_x": -9383,
+    "pos_y": 9099,
+    "scale": 4,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3070562370"
+  },
+  "de_thera": {
+    "image": "de_thera.png",
+    "pos_x": -85.609764,
+    "pos_y": 2261.8025,
+    "scale": 4.846961,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3121217565",
+    "floors": [
+      {
+        "name": "lower1",
+        "image": "de_thera_lower1.png",
+        "altitude_min": -16384,
+        "altitude_max": -64
+      },
+      {
+        "name": "default",
+        "image": "de_thera.png",
+        "altitude_min": -64,
+        "altitude_max": 16384
+      }
+    ]
+  },
+  "de_train": {
+    "image": "de_train.png",
+    "pos_x": -2308,
+    "pos_y": 2078,
+    "scale": 4.082077,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_train.png",
+        "altitude_min": -50,
+        "altitude_max": 20000
+      },
+      {
+        "name": "lower",
+        "image": "de_train_lower.png",
+        "altitude_min": -5000,
+        "altitude_max": -50
+      }
+    ]
+  },
+  "de_vandal": {
+    "image": "de_vandal.png",
+    "pos_x": -2712,
+    "pos_y": 2695,
+    "scale": 4.984375,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3071899764"
+  },
+  "de_vertigo": {
+    "image": "de_vertigo.png",
+    "pos_x": -3168,
+    "pos_y": 1762,
+    "scale": 4,
+    "width": 1024,
+    "height": 1024,
+    "source": "official",
+    "game_version": "1.42.0.1",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_vertigo.png",
+        "altitude_min": 11700,
+        "altitude_max": 20000
+      },
+      {
+        "name": "lower",
+        "image": "de_vertigo_lower.png",
+        "altitude_min": -10000,
+        "altitude_max": 11700
+      }
+    ]
+  },
+  "de_westwood": {
+    "image": "de_westwood.png",
+    "pos_x": -376,
+    "pos_y": 2568,
+    "scale": 6.96875,
+    "width": 512,
+    "height": 512,
+    "source": "workshop",
+    "workshop_id": "3108198185"
+  },
+  "de_whistle": {
+    "image": "de_whistle.png",
+    "pos_x": -1825.6,
+    "pos_y": 1104.82,
+    "scale": 2.8,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3308613773"
+  },
+  "gd_rialto": {
+    "image": "gd_rialto.png",
+    "pos_x": -1260,
+    "pos_y": 1836,
+    "scale": 3,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3085490518"
+  },
+  "rush_001": {
+    "image": "rush_001.png",
+    "pos_x": -11240,
+    "pos_y": 9944,
+    "scale": 18.910156,
     "width": 1024,
     "height": 1024,
     "source": "official",

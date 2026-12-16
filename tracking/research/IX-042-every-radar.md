@@ -8,9 +8,9 @@ Iteration 5 (IX-041) extracts the radar of every map on the development PC, as i
 
 ## Short answer
 
-- `tools/radars/extract-radars.js`, run on every official map and every Workshop item on the PC, gives 39 radars (45 pictures with the lower floors) in 30 seconds, 15 MB in all: from 60 KB (ar_baggage's lower floor) and about 150 KB for the official maps to 1.4 MB (cs2_whiterun). Every picture is 1024 pixels wide except de_brewery (2048), de_chalice (1000), de_westwood and cs_minecraft_landscape (512).
+- `tools/radars/extract-radars.js`, run on every official map and every Workshop item on the PC, gives 39 radars (44 pictures with the lower floors) in 30 seconds, 15 MB in all: from 60 KB (ar_baggage's lower floor) and about 150 KB for the official maps to 1.4 MB (cs2_whiterun). Every picture is 1024 pixels wide except de_brewery (2048), de_chalice (1000), de_westwood and cs_minecraft_landscape (512).
 - They line up with our demos: on one recent demo per map, 98 to 100% of the player positions fall on the drawn floor of Inferno, Dust2, Mirage, Train, Vertigo, Anubis, Ancient, Office, Italy, Cache and every Workshop map but one. Nuke, Overpass and Cobblestone score lower on the automatic check only because their dark floors look like the background; drawn on the radar, they line up (Cobblestone has a few positions just past its north and south ends).
-- **de_chalice does not line up:** the games trace an arc in the picture's top left corner, outside the drawn building; no fit of the numbers is credible. Its radar is left out; Chalice keeps the walked area.
+- **de_chalice does not line up** with the item's numbers: the games land in the picture's top left corner, outside the drawn building. The picture is right and the scale about twice too big: measured numbers fit three games (see the addendum).
 - **Two Workshop items named de_lake:** 19 games (2024-04-15 to 2026-04-13) are on item 3070563536, 3 (since 2026-04-27) on 3219506727. They have different coordinates: the older games fall 100% outside the newer item's radar, and 100% on their own. A demo's header names the item in `addons`, but the replay does not carry it yet.
 - **Names:** the radar of Workshop item 3077752384 is `cs_rush_d`, but its demos name the map `cs_rush_d_prefab` (24 games); the radar must be stored under the name the demo gives. ar_pool_day keeps its radar in its own map package (`maps/ar_pool_day.vpk`), not in `pak01_dir.vpk`. de_poseidon, de_debris and de_eldorado ship no radar at all (only menu icons and screenshots).
 - **Coverage:** of our 584 CS2 games, 478 (82%) get a radar with the item-aware lookup and the Rush name; 435 by plain map name. The other 106: 15 on de_chalice, 59 on 13 Workshop items not on the PC that Marco could subscribe to, 32 on official or community maps the game no longer ships.
@@ -59,7 +59,7 @@ Only de_lake among our demos: 19 games on 3070563536, 3 on 3219506727. The radar
 
 ### 4. Size
 
-15 MB for the 45 pictures, against 2.4 MB for the 42 meshes. A replay loads one radar (two on a two-floor map): at most 1.4 MB (cs2_whiterun), most under 700 KB. Re-encoding (WebP, quantized PNG) would need a tool the scripts do not have today.
+15 MB for the 44 pictures, against 2.4 MB for the 42 meshes. A replay loads one radar (two on a two-floor map): at most 1.4 MB (cs2_whiterun), most under 700 KB. Re-encoding (WebP, quantized PNG) would need a tool the scripts do not have today.
 
 ## Options
 
@@ -76,13 +76,21 @@ The guard of option 4 is worth having with any option, for old demos of a map th
 
 ## Recommendation
 
-Option 1, with the guard. Extract every radar with an all-maps mode like the meshes' (the official maps' own packages included), store each under the map name its demos give, leave de_chalice out, and keep the pictures as PNG (15 MB). Marco chose option 1 on 2026-12-16.
+Option 1, with the guard. Extract every radar with an all-maps mode like the meshes' (the official maps' own packages included), store each under the map name its demos give, give de_chalice measured numbers (addendum), and keep the pictures as PNG (15 MB). Marco chose option 1 on 2026-12-16.
 
 ## Open points
 
-- The two-floor maps (de_nuke, de_train, de_vertigo, cs_militia, ar_baggage) get both pictures now; using the lower floor stays with IX-015 (iteration 7).
+- The two-floor maps (de_nuke, de_train, de_vertigo, cs_militia, ar_baggage) get both pictures now; using the lower floor stays with IX-015 (iteration 11).
 - 13 Workshop items of our demos are not on the PC (bunker 3085200029, de_cbble_csgo 3070293560, pertormancer_test_coastline 3181655247, cs_assault 3070594412, cs_agency 3070584943, de_maginot 3195399109, de_mission 3084661017, de_thera 3121217565, de_highland 3150246494, de_biome 3075706807, de_codewise_cs2 3100864853, de_dust_hr 3127729110, de_sevirno_prefab 3157804628): 59 games. Marco can subscribe to them in Steam, then the same run extracts them.
 - de_palais (12 games), de_edin, de_mills, de_whistle and the community maps named by name in `addons` (de_rooftop, de_jura, de_palacio, de_golden, cs_shelter, de_dogtown, cs_alpine, de_fachwerk, de_debris) are not in the install: walked area.
+
+## Addendum 2026-12-16: Cobblestone
+
+The evaluation of iteration 5's task 04 showed section 2 misread Cobblestone: its positions past both ends and in a passage fall on transparent pixels, not on a dark floor. The game ships two Cobblestone radars, `de_cbble_radar_psd` and `de_cbble_radar_tga`, and its overview says `"autogenerated_tga" "1"`: the `_tga` puts 100% of the 2026-12-07 game on its floor with the same numbers, the `_psd` 77%. The tool now takes the `_tga` picture when the overview has that flag. Nuke and Overpass do line up.
+
+## Addendum 2026-12-16: Chalice
+
+Marco asked whether Chalice's radar can be had after all. Drawn side by side, the walked area and the radar have the same shape (the long corridor across the bottom with its spur, the slanted wall on the left, the curved edge at the top right), and the games span 2,570 by 1,750 units, which fills the drawn floor (871 by 583 pixels) at about 3.0 units a pixel: the picture is right and the overview's scale, 6.22, about twice too big. A search anchored on the two outlines (the scale within 8% of 2.975, the offset within 48 pixels), scored on the share of positions on the floor and checked on the share of the floor within 64 units of a position (so it cannot shrink the games into one room), gives **pos_x -1512, pos_y 1585, scale 3.091**: on two games (2026-10-05 and 2024-05-20) 98.8% of the positions on the floor and 98.3% of the floor walked, against 4.0% and 2.1% with the item's numbers; on a third game the fit did not see (2025-01-06), 97.3% on the floor, the rest in the dark square at H6 to H7. Chalice gets its radar with these numbers (iteration 5, decision 3).
 
 ## Sources
 

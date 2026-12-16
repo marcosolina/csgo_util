@@ -22,3 +22,14 @@ export function patchNumber(value: unknown): number | null {
   const n = Number(value);
   return value === undefined || value === null || value === "" || Number.isNaN(n) ? null : n;
 }
+
+/**
+ * The header's `addons`: the Workshop item the server loaded (an id such as "3070563536"), or a map name for
+ * a few community maps, as the header gives it with the spaces around it trimmed; null when there is none. It is not always the map's own
+ * item: official maps were played with another item loaded.
+ */
+export function addonsOf(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text === "" ? null : text;
+}

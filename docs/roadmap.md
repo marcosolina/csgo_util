@@ -17,11 +17,11 @@ Today server-helper is a jar built with Maven on every new Azure VM (`ixi_go/Scr
 
 ## 2D replay viewer
 
-In progress, on `main` since 2026-12-14: watch a CS2 demo in the browser, the players moving on the map round by round with the weapon in hand, the shots, hits and kills; iteration 4 adds the grenades (smokes and fires spread over each map's walkable floor), the flashes and the bomb; next every map's radar (only de_inferno has one so far), then player panels, two-floor maps, and later a 3D view. Planned and tracked in `tracking/` (start from `tracking/board.md`); the backlog there also holds the ideas for later (a player's field of view, a picture in picture of what a player sees, CSGO demos).
+In progress, on `main` since 2026-12-14: watch a CS2 demo in the browser, the players moving on the map round by round with the weapon in hand, the shots, hits and kills; iteration 4 adds the grenades (smokes and fires spread over each map's walkable floor), the flashes and the bomb; iteration 5 brings every map's radar (being finished), then the CS2 server page's map picker fixed (every official map, the maps Valve removed loaded from the Workshop; IX-049), an automated test suite in Playwright, getting back from a replay to where you were on the Dem files page, Watch buttons on the Stats pages and links that open a replay at a given moment, more realistic smokes, fires and flashbang bursts, player panels, two-floor maps, and later a 3D view. Planned and tracked in `tracking/` (start from `tracking/board.md`); the backlog there also holds the ideas for later (a player's field of view, a picture in picture of what a player sees, CSGO demos).
 
 ## Known issues
 
-- [ ] `tools/IxigoIntegrationTests` has not compiled since September 2023: its step classes import DemManager contract classes that were removed or moved (for example `rest.demdata.RestMapStats` and `rest.charts.RestMapsPlayed`).
+- [ ] `tools/IxigoIntegrationTests` has not compiled since September 2023: its step classes import DemManager contract classes that were removed or moved (for example `rest.demdata.RestMapStats` and `rest.charts.RestMapsPlayed`). A Playwright suite replaces it in iteration 7 (IX-045 in `tracking/backlog.md`).
 - [ ] Two CS2 demos from 2026-05-04 (`de_cache` and `de_safehouse`) are real matches, but the parser finds their rounds and no players, so they have no player stats.
 - [ ] 21 demos are `PROCESS_FAILED` on the live site (11 CSGO, 10 CS2 from 2024 to 2026): to find out why, and whether they failed before the parser upgrade of 2026-12-13 too (IX-024 in `tracking/backlog.md`).
 - [ ] Remove `ixigoservices.lan` from Pi-hole if it was added by hand (the VM is deleted).

@@ -7,7 +7,7 @@ What `cs2ReplayBuilder.ts` writes for one CS2 demo and the 2D viewer of the IxiG
 | Field | Meaning |
 |---|---|
 | `format` | `2` |
-| `demo` | `file` (the `.dem` name), `map` (from the demo's header: the file name can name another map), `patch` (the game's patch number, or null), `tickRate` (64) |
+| `demo` | `file` (the `.dem` name), `map` (from the demo's header: the file name can name another map), `patch` (the game's patch number, or null), `addons` (the header's `addons`, trimmed: the Workshop item the server loaded, such as `"3070563536"`, a map name for a few community maps, or null; not always the map's own item, since official maps were played with another item loaded; the viewer uses it to pick the radar and mesh of the right item when two items share a map name), `tickRate` (64) |
 | `sampleEvery` | Ticks between two frames (8, so 8 frames a second) |
 | `firstTick` | Tick of frame 0: the start of the match after the warmup (the last `round_start` before the match counts as started, as the stats parser finds it), or the demo's first event when there is no warmup |
 | `frameCount` | Frames up to and including the demo's last event; frame `i` is at tick `firstTick + i * sampleEvery`. A demo does not hold every tick: when a frame's tick is missing, the frame holds the player's previous frame (dead if the player died in between); on demos missing more than 1% of the frame ticks (the October 2023 patch misses a fifth) it shows the newest tick before it instead, back to the previous frame. Frames after the demo's last recorded tick are null |
@@ -21,7 +21,7 @@ What `cs2ReplayBuilder.ts` writes for one CS2 demo and the 2D viewer of the IxiG
 | `bombCarrier` | One entry per frame: the index into `players` of the living player carrying the bomb, or null (dropped, planted, no bomb). A frame the demo lacks keeps the frame before |
 | `bombEvents` | The bomb's events, see below |
 
-Ticks are the server's own count: they do not start at zero. The events (`shots`, `hits`, `kills`, `blinds`, `bombEvents`) are those from `firstTick` to the last frame's tick, sorted by tick, and `grenades` those thrown in that span, sorted by throw; nothing of the warmup is in them. These last four fields came after the first release of version 2: a viewer treats a missing one as empty.
+Ticks are the server's own count: they do not start at zero. The events (`shots`, `hits`, `kills`, `blinds`, `bombEvents`) are those from `firstTick` to the last frame's tick, sorted by tick, and `grenades` those thrown in that span, sorted by throw; nothing of the warmup is in them. These last four fields came after the first release of version 2: a viewer treats a missing one as empty, and a missing `demo.addons` (added later still) as null.
 
 ## Rounds
 

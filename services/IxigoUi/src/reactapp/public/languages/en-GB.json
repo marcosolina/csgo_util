@@ -12,6 +12,8 @@
       "loading": "Loading the replay",
       "preparing": "Preparing the replay: the first time a game is opened this takes a few seconds",
       "walkedArea": "No radar for {{map}} yet: the map is drawn from where the players walked",
+      "radarMismatch": "The radar of {{map}} does not match this game: the map is drawn from where the players walked",
+      "radarLoading": "The radar of {{map}} is still loading: the map is drawn from where the players walked until it comes",
       "retry": "Try again",
       "reload": "Reload the page",
       "errors": {

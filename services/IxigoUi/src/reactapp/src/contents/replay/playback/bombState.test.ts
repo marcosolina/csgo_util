@@ -27,7 +27,7 @@ const event = (kind: IReplayBombEvent["kind"], tick: number, values: Partial<IRe
 const replay = (players: IReplayPlayer[], bombEvents: IReplayBombEvent[], bombCarrier: Array<number | null> = fill(null)): IReplay =>
   ({
     format: 2,
-    demo: { file: "auto-test.dem", map: "de_test", patch: 1, tickRate: 64 },
+    demo: { file: "auto-test.dem", map: "de_test", patch: 1, addons: null, tickRate: 64 },
     sampleEvery: 8,
     firstTick: 1000,
     frameCount: FRAMES,

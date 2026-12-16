@@ -1,5 +1,5 @@
 /**
- * public/weapons/weapons.json, written by tools/weapons/extract-weapons.js from the game's HUD icons
+ * public/weapons/weapons.json, written by tools/weapons/extract-weapons.ts from the game's HUD icons
  * (see its README): the weapon each item definition index shows, and each icon as SVG path data.
  */
 export interface IWeapons {

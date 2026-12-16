@@ -1,15 +1,15 @@
 # Weapons
 
-`extract-weapons.js` takes the weapon icons of the CS2 HUD (the white silhouettes of the kill feed and the buy menu) and the game's item definitions out of the CS2 game files, for the 2D replay viewer. It writes `services/IxigoUi/src/reactapp/public/weapons/weapons.json`: each weapon's icon as SVG path data, and the table from a weapon's item definition index to its icon. Every run rewrites the whole file.
+`extract-weapons.ts` takes the weapon icons of the CS2 HUD (the white silhouettes of the kill feed and the buy menu) and the game's item definitions out of the CS2 game files, for the 2D replay viewer. It writes `services/IxigoUi/src/reactapp/public/weapons/weapons.json`: each weapon's icon as SVG path data, and the table from a weapon's item definition index to its icon. Every run rewrites the whole file.
 
 ## What you need
 
-Node (any recent version, no `npm install`) and Source 2 Viewer's command-line tool, the same one the radars use (see `tools/radars/README.md`); version 21.2 was used to write this script. The icons and the definitions come from the CS2 install on the PC (`pak01_dir.vpk`), so nothing has to be downloaded from the Workshop.
+Node 22.18 or later, which runs TypeScript files as they are (nothing to install), and Source 2 Viewer's command-line tool, the same one the radars use (see `tools/radars/README.md`); version 21.2 was used to write this script. The icons and the definitions come from the CS2 install on the PC (`pak01_dir.vpk`), so nothing has to be downloaded from the Workshop. To type-check the tools after changing them: `npm install` once in `tools/`, then `npm run check` there.
 
 ## Run
 
 ```bash
-node tools/weapons/extract-weapons.js \
+node tools/weapons/extract-weapons.ts \
   --cs2 "E:/SteamLibrary/steamapps/common/Counter-Strike Global Offensive/game/csgo" \
   --s2v "C:/tools/s2v/Source2Viewer-CLI.exe"
 ```

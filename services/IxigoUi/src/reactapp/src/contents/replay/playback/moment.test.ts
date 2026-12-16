@@ -25,7 +25,7 @@ const player = (id: number, team: number, x: number, values: Partial<IReplayPlay
 // Ticks 1000 to 1312; round 1 from 1000, round 2 from 1250. Player 0 (CT) at x 0, player 1 (T) at x 500
 const index = new ReplayIndex({
   format: 2,
-  demo: { file: "auto-test.dem", map: "de_test", patch: 1, tickRate: 64 },
+  demo: { file: "auto-test.dem", map: "de_test", patch: 1, addons: null, tickRate: 64 },
   sampleEvery: 8,
   firstTick: 1000,
   frameCount: FRAMES,

@@ -4,7 +4,7 @@ import { REPLAY_FORMAT_UNKNOWN, ReplayError } from "./replayInterfaces";
 const replayJson = (values: object = {}) =>
   JSON.stringify({
     format: 2,
-    demo: { file: "auto-test.dem", map: "de_test", patch: 1, tickRate: 64 },
+    demo: { file: "auto-test.dem", map: "de_test", patch: 1, addons: null, tickRate: 64 },
     sampleEvery: 8,
     firstTick: 1000,
     frameCount: 2,
@@ -100,5 +100,13 @@ describe("readReplay", () => {
     expect(replay.hits).toEqual([]);
     expect(replay.kills).toEqual([]);
     expect(replay.players[0].weapon).toEqual([null, null]);
+  });
+
+  it("treats a replay without the Workshop item as having none", () => {
+    const json = JSON.parse(replayJson({}));
+    delete json.demo.addons;
+    expect(readReplay(JSON.stringify(json), 200).demo.addons).toBeNull();
+    json.demo.addons = "3070563536";
+    expect(readReplay(JSON.stringify(json), 200).demo.addons).toBe("3070563536");
   });
 });

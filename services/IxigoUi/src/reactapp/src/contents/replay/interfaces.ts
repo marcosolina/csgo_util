@@ -11,6 +11,10 @@ export interface IUseReplayContentResult {
   /** The map's radar, only when its picture loaded; null means the walked area */
   radar: IRadar | null;
   radarImage: HTMLImageElement | null;
+  /** The UI has a radar for the map, but the players' positions fall outside it: the walked area is drawn instead */
+  radarMismatch: boolean;
+  /** The radar is still on its way (radars.json or its picture): the walked area is drawn meanwhile */
+  radarLoading: boolean;
   /** The map's navigation mesh; null without one or with a broken file (smokes and fires as discs) */
   navMesh: INavMesh | null;
   retry: () => void;

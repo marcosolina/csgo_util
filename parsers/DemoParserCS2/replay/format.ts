@@ -38,6 +38,11 @@ export interface ReplayDemo {
   /** From the demo's header: the file name can name another map. */
   map: string;
   patch: number | null;
+  /**
+   * From the demo's header: the Workshop item the server loaded (an id), a map name for a few community maps,
+   * or null. Not always the map's own item. Came after the first release of version 2.
+   */
+  addons: string | null;
   tickRate: number;
 }
 

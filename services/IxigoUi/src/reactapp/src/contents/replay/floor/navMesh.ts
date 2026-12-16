@@ -1,7 +1,7 @@
 /**
  * A map's navigation mesh: the walkable floor the game's bots use, which the viewer spreads smokes and
  * fires over (ADR-005). The file is public/navmeshes/<map>.json.gz, written by
- * tools/navmesh/extract-navmesh.js; its shape is documented in tools/navmesh/README.md.
+ * tools/navmesh/extract-navmesh.ts; its shape is documented in tools/navmesh/README.md.
  */
 
 /** The shape of the file this code reads; a file of another shape is refused */

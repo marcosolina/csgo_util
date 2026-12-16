@@ -25,6 +25,13 @@ describe("useNavMesh", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("asks for a second Workshop item's mesh, named <map>@<item>", async () => {
+    const fetchSpy = jest.fn().mockResolvedValue({ ok: false, status: 404 });
+    window.fetch = fetchSpy;
+    await fetchNavMesh("de_lake@3070563536.json.gz");
+    expect(fetchSpy.mock.calls[0][0]).toMatch(/\/navmeshes\/de_lake@3070563536\.json\.gz$/);
+  });
+
   it("a missing file is no mesh, not an error", async () => {
     window.fetch = jest.fn().mockResolvedValue({ ok: false, status: 404 });
     expect(await fetchNavMesh("de_nothing.json.gz")).toBeNull();

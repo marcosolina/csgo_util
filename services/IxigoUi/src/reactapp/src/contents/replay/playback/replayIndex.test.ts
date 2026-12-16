@@ -22,7 +22,7 @@ const player = (id: number, values: Partial<IReplayPlayer>): IReplayPlayer => ({
 // 6 frames, 8 ticks apart, from tick 1000; two rounds
 const replay = (players: IReplayPlayer[], events: Partial<Pick<IReplay, "shots" | "hits" | "kills">> = {}): IReplay => ({
   format: 2,
-  demo: { file: "auto-test.dem", map: "de_test", patch: 1, tickRate: 64 },
+  demo: { file: "auto-test.dem", map: "de_test", patch: 1, addons: null, tickRate: 64 },
   sampleEvery: 8,
   firstTick: 1000,
   frameCount: 6,

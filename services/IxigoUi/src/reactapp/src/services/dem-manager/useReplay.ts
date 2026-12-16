@@ -51,6 +51,7 @@ export const readReplay = (text: string, httpStatus: number): IReplay => {
   if (replay.format !== REPLAY_FORMAT_VERSION) {
     throw new ReplayError(httpStatus, REPLAY_FORMAT_UNKNOWN);
   }
+  replay.demo.addons = replay.demo.addons ?? null;
   replay.shots = replay.shots ?? [];
   replay.hits = replay.hits ?? [];
   replay.kills = replay.kills ?? [];

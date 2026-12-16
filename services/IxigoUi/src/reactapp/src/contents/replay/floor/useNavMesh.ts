@@ -18,7 +18,7 @@ const fetchWithin = async (url: string, ms: number): Promise<Response> => {
   }
 };
 
-/** One map's entry in public/navmeshes/navmeshes.json (written by tools/navmesh/extract-navmesh.js) */
+/** One map's entry in public/navmeshes/navmeshes.json (written by tools/navmesh/extract-navmesh.ts) */
 export interface INavMeshEntry {
   file: string;
 }
@@ -26,7 +26,8 @@ export interface INavMeshEntry {
 export type INavMeshIndex = Record<string, INavMeshEntry>;
 
 /**
- * The meshes the UI has, by the map name a demo's header gives. A missing or broken index means no mesh
+ * The meshes the UI has, by the map name a demo's header gives (`<map>@<item>` for a second Workshop item with
+ * the same map name, ADR-006). A missing or broken index means no mesh
  * at all, not an error: smokes and fires are then drawn as circles.
  */
 export const useGetNavMeshIndex = (): UseQueryResult<INavMeshIndex, unknown> =>
@@ -52,8 +53,8 @@ export const useGetNavMesh = (entry: INavMeshEntry | undefined): UseQueryResult<
     retry: false,
   });
 
-/** A file name of the index is a plain name: nothing that leaves the folder */
-const SAFE_FILE = /^[A-Za-z0-9_.-]+\.json(\.gz)?$/;
+/** A file name of the index is a plain name (`de_lake@3070563536.json.gz` for a second item of a map): nothing that leaves the folder */
+const SAFE_FILE = /^[A-Za-z0-9_.@-]+\.json(\.gz)?$/;
 
 /**
  * Fetches and reads a mesh file: gzip as written by the tool, or already decompressed by a server that

@@ -367,3 +367,6 @@ docker/.env
 nbproject/
 # Environment of the local stack (docker/local/env.example is the committed template)
 docker/local/.env
+
+# Source 2 Viewer (the replay tools in tools/) writes its crash log into its current folder
+exceptions.txt

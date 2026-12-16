@@ -1,32 +1,32 @@
 # Navigation meshes
 
-`extract-navmesh.js` takes each map's navigation mesh (the walkable floor the game ships for its bots, as polygons with heights and their links) out of the CS2 game files and the Workshop packages on the PC, for the 2D replay viewer, which spreads smokes and fires over that floor ([ADR-005](../../tracking/decisions/ADR-005-smokes-fires-on-nav-mesh.md), [IX-037](../../tracking/research/IX-037-nav-mesh-smokes.md)). It writes `<map>.json.gz` into `services/IxigoUi/src/reactapp/public/navmeshes/` and merges an entry per map into `navmeshes.json` in the same folder, keeping the entries already there.
+`extract-navmesh.ts` takes each map's navigation mesh (the walkable floor the game ships for its bots, as polygons with heights and their links) out of the CS2 game files and the Workshop packages on the PC, for the 2D replay viewer, which spreads smokes and fires over that floor ([ADR-005](../../tracking/decisions/ADR-005-smokes-fires-on-nav-mesh.md), [IX-037](../../tracking/research/IX-037-nav-mesh-smokes.md)). It writes `<entry>.json.gz` (the map name, or `<map>@<item>`, see below) into `services/IxigoUi/src/reactapp/public/navmeshes/` and merges an entry per map into `navmeshes.json` in the same folder, keeping the entries already there.
 
 ## What you need
 
-Node (any recent version, no `npm install`) and Source 2 Viewer's command-line tool, the same one the radars use (see `tools/radars/README.md`); version 21.2 was used to write this script.
+Node 22.18 or later, which runs TypeScript files as they are (nothing to install), and Source 2 Viewer's command-line tool, the same one the radars use (see `tools/radars/README.md`); version 21.2 was used to write this script. To type-check the tools after changing them: `npm install` once in `tools/`, then `npm run check` there.
 
 The maps must be on the PC: official maps come from the CS2 install (`game/csgo/maps/<map>.vpk`), Workshop maps from `steamapps/workshop/content/730/<id>/`, so subscribe to a Workshop map in Steam (or start it once) before extracting it.
 
 ## Run
 
 ```bash
-node tools/navmesh/extract-navmesh.js \
+node tools/navmesh/extract-navmesh.ts \
   --cs2 "E:/SteamLibrary/steamapps/common/Counter-Strike Global Offensive/game/csgo" \
   --s2v "C:/tools/s2v/Source2Viewer-CLI.exe" \
   de_inferno de_nuke 3219506727
 ```
 
-Each argument is an official map name or a Workshop id. With no argument it extracts every map with a mesh: every `maps/*.vpk` of the install and every Workshop item with a `.vpk` (CS:GO-era items without one are skipped). On the development PC that is 42 maps (22 official, 20 Workshop) in about 40 seconds, 2.3 MB in all: from 8 KB (gd_rialto) and about 45 KB for the usual maps (de_inferno 47 KB, de_lake 100 KB) to 310 KB (cs2_whiterun). `--out <folder>` writes somewhere else, `--workshop <folder>` overrides the Workshop folder, which is otherwise found next to the CS2 install. A map that fails is reported and skipped, the others are still written, and the exit code is 1. The same game files always give the same files, byte for byte.
+Each argument is an official map name or a Workshop id. With no argument it extracts every map with a mesh: every `maps/*.vpk` of the install and every Workshop item with a `.vpk` (CS:GO-era items without one are skipped). On the development PC that is 69 meshes (22 official, 47 Workshop) in about 60 seconds, 3.8 MB in all: from 8 KB (gd_rialto) and about 45 KB for the usual maps (de_inferno 47 KB, de_lake 100 KB) to 310 KB (cs2_whiterun). `--out <folder>` writes somewhere else, `--workshop <folder>` overrides the Workshop folder, which is otherwise found next to the CS2 install. A map that fails is reported and skipped, the others are still written, and the exit code is 1. The same game files always give the same files, byte for byte.
 
 Where each mesh comes from:
 
 - **Official map:** `maps/<map>.nav` inside `maps/<map>.vpk`.
 - **Workshop item:** the item's package holds each map's own package as `maps/<map>.vpk`, and the mesh is `maps/<map>.nav` inside that one. Source 2 Viewer cannot open a package inside a package, so the script extracts the inner one to a temporary folder first (deleted at the end). A `.nav` lying outside the map package is ignored: Lake 3219506727 carries one, the old Workshop item's mesh in other coordinates. When the item has radar overviews (`resource/overviews/<map>.txt`), only the maps they describe are taken: Lake's package also carries `testmap01`, `untitled_1` and `untitled_2`, Whiterun's a `temp` map.
 - **Empty meshes:** a file under 1 KB holds no playable floor (the empty files of the three `workshop_preview_*` maps and of de_chalice, the four areas of the lobby_mapveto lobby) and is reported and skipped.
-- **Formats:** CS2 nav versions 30 to 36 (all official maps are 36, a few 35), read after Source 2 Viewer's own reader, and the CS:GO version 16 that six Workshop ports still carry instead of a CS2 mesh (de_bank, de_safehouse, de_shortdust, ar_dizzy, gd_rialto, cs_militia), marked `"nav_format": "csgo"`. Those six lie on their radars (IX-037 section 2) but no demo of them has been checked yet. A file whose counts do not add up stops with an error for that map.
+- **Formats:** CS2 nav versions 30 to 36 (all official maps are 36, a few 35), read after Source 2 Viewer's own reader, and the CS:GO version 16 that nine Workshop ports still carry instead of a CS2 mesh (de_bank, de_safehouse, de_shortdust, ar_dizzy, gd_rialto, cs_militia, cs_agency, cs_assault and the older de_lake, 3070563536), marked `"nav_format": "csgo"`. The first six lie on their radars (IX-037 section 2). A file whose counts do not add up stops with an error for that map.
 
-**Two maps with the same name.** The file is named by the map name a demo's header gives, as `radars.json` is, so two Workshop items with the same map name (there are two `de_lake` on the development PC), or a Workshop map named like an official one, compete for one file. A map named on the command line wins; otherwise the item the radar came from (the `workshop_id` in `../radars/radars.json`, or the official files), since the mesh must be in the radar's coordinates; then the one already in `navmeshes.json`; then a CS2 mesh over a CS:GO one, the official map over the Workshop, the newest item. The script prints which it took. A demo header's `addons` field names the Workshop item the server played: extract that one, and its radar from the same item.
+**Two maps with the same name.** Entries are keyed by the map name a demo's header gives, as in `radars.json`, and two Workshop items with the same map name (there are two `de_lake` on the development PC, in different coordinates) each keep their own mesh ([ADR-006](../../tracking/decisions/ADR-006-radars-by-workshop-item.md)): the official map owns the plain entry of a name the install has (`maps/<map>.vpk`); otherwise the item whose radar has the plain entry in `../radars/radars.json`, since a mesh must be in its radar's coordinates, then the item already in `navmeshes.json`, then the newest item; every other item gets `<map>@<item>` (`de_lake@3070563536.json.gz`), and an item that loses the plain entry without being extracted again moves there with its file. The rule is in `tools/lib/maps.ts`, shared with the radar tool; run the radar tool first when a map is new, so the mesh follows it. The aliases of that file apply here too (`cs_rush_d_prefab` names the same file as `cs_rush_d`). A demo header's `addons` field names the Workshop item the server played, and the viewer takes `<map>@<item>` for it when there is one.
 
 ## Adding a map
 
@@ -51,11 +51,15 @@ The viewer draws a smoke or a fire as a plain circle (the `radius` of its parame
   "de_lake": {
     "file": "de_lake.json.gz", "source": "workshop", "workshop_id": "3219506727",
     "nav_format": "cs2", "nav_version": 35, "areas": 5688
+  },
+  "de_lake@3070563536": {
+    "file": "de_lake@3070563536.json.gz", "source": "workshop", "workshop_id": "3070563536",
+    "nav_format": "csgo", "nav_version": 16, "areas": 2668
   }
 }
 ```
 
-Keys are map names as a demo's header gives them. `source` is `official` or `workshop`; `game_version` (official maps only) is the `PatchVersion` of the CS2 install the mesh came from, and `workshop_id` (Workshop maps only) the item it came from, as in `radars.json`. `nav_format` is `cs2` or `csgo` (see above), `nav_version` the version of the `.nav` file, `areas` the number of areas in the file. Old demos can be on an older version of a map: on a November 2025 Inferno demo 96% of the player positions still lie on today's mesh, but 1.3% of them stand on a patch at the map's east edge that lies outside today's radar floor, probably ground the map has lost since.
+Keys are map names as a demo's header gives them, or `<map>@<item>` for a second Workshop item with the same map name (see above); an alias entry has `alias_of`, the entry whose file it shares. `source` is `official` or `workshop`; `game_version` (official maps only) is the `PatchVersion` of the CS2 install the mesh came from, and `workshop_id` (Workshop maps only) the item it came from, as in `radars.json`. `nav_format` is `cs2` or `csgo` (see above), `nav_version` the version of the `.nav` file, `areas` the number of areas in the file. Old demos can be on an older version of a map: on a November 2025 Inferno demo 96% of the player positions still lie on today's mesh, but 1.3% of them stand on a patch at the map's east edge that lies outside today's radar floor, probably ground the map has lost since.
 
 ## The mesh file
 

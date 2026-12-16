@@ -5,7 +5,7 @@ import { ReplayIndex } from "./replayIndex";
 // From tick 1000 at 64 ticks a second: round 1 buys until 1640 (10 s), round 2 has no freeze end
 const index = new ReplayIndex({
   format: 2,
-  demo: { file: "auto-test.dem", map: "de_test", patch: 1, tickRate: 64 },
+  demo: { file: "auto-test.dem", map: "de_test", patch: 1, addons: null, tickRate: 64 },
   sampleEvery: 8,
   firstTick: 900,
   frameCount: 1000,

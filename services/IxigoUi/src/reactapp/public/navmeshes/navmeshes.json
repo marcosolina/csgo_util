@@ -39,6 +39,14 @@
     "nav_version": 36,
     "areas": 2714
   },
+  "bunker": {
+    "file": "bunker.json.gz",
+    "source": "workshop",
+    "workshop_id": "3085200029",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1707
+  },
   "cs2_whiterun": {
     "file": "cs2_whiterun.json.gz",
     "source": "workshop",
@@ -46,6 +54,30 @@
     "nav_format": "cs2",
     "nav_version": 35,
     "areas": 17631
+  },
+  "cs_agency": {
+    "file": "cs_agency.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070584943",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 1289
+  },
+  "cs_alpine": {
+    "file": "cs_alpine.json.gz",
+    "source": "workshop",
+    "workshop_id": "3221491619",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3679
+  },
+  "cs_assault": {
+    "file": "cs_assault.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070594412",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 1156
   },
   "cs_italy": {
     "file": "cs_italy.json.gz",
@@ -95,6 +127,23 @@
     "nav_version": 36,
     "areas": 4973
   },
+  "cs_rush_d_prefab": {
+    "file": "cs_rush_d.json.gz",
+    "source": "workshop",
+    "workshop_id": "3077752384",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 4973,
+    "alias_of": "cs_rush_d"
+  },
+  "cs_shelter": {
+    "file": "cs_shelter.json.gz",
+    "source": "workshop",
+    "workshop_id": "3737179295",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3347
+  },
   "de_ancient": {
     "file": "de_ancient.json.gz",
     "source": "official",
@@ -135,6 +184,14 @@
     "nav_version": 16,
     "areas": 1375
   },
+  "de_biome": {
+    "file": "de_biome.json.gz",
+    "source": "workshop",
+    "workshop_id": "3075706807",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1953
+  },
   "de_brewery": {
     "file": "de_brewery.json.gz",
     "source": "workshop",
@@ -159,6 +216,22 @@
     "nav_version": 36,
     "areas": 2896
   },
+  "de_cbble_csgo": {
+    "file": "de_cbble_csgo.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070293560",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 2417
+  },
+  "de_codewise_cs2": {
+    "file": "de_codewise_cs2.json.gz",
+    "source": "workshop",
+    "workshop_id": "3100864853",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 7624
+  },
   "de_debris": {
     "file": "de_debris.json.gz",
     "source": "official",
@@ -166,6 +239,22 @@
     "nav_format": "cs2",
     "nav_version": 36,
     "areas": 2589
+  },
+  "de_debris@3539217452": {
+    "file": "de_debris@3539217452.json.gz",
+    "source": "workshop",
+    "workshop_id": "3539217452",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2589
+  },
+  "de_dogtown": {
+    "file": "de_dogtown.json.gz",
+    "source": "workshop",
+    "workshop_id": "3414036782",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1634
   },
   "de_dust2": {
     "file": "de_dust2.json.gz",
@@ -175,6 +264,22 @@
     "nav_version": 36,
     "areas": 2242
   },
+  "de_dust_hr": {
+    "file": "de_dust_hr.json.gz",
+    "source": "workshop",
+    "workshop_id": "3127729110",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 2438
+  },
+  "de_edin": {
+    "file": "de_edin.json.gz",
+    "source": "workshop",
+    "workshop_id": "3328169568",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2190
+  },
   "de_eldorado": {
     "file": "de_eldorado.json.gz",
     "source": "official",
@@ -182,6 +287,14 @@
     "nav_format": "cs2",
     "nav_version": 36,
     "areas": 1348
+  },
+  "de_fachwerk": {
+    "file": "de_fachwerk.json.gz",
+    "source": "workshop",
+    "workshop_id": "3442040035",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 2607
   },
   "de_foroglio": {
     "file": "de_foroglio.json.gz",
@@ -191,6 +304,22 @@
     "nav_version": 36,
     "areas": 1231
   },
+  "de_golden": {
+    "file": "de_golden.json.gz",
+    "source": "workshop",
+    "workshop_id": "3286163323",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 2476
+  },
+  "de_highland": {
+    "file": "de_highland.json.gz",
+    "source": "workshop",
+    "workshop_id": "3150246494",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 3572
+  },
   "de_inferno": {
     "file": "de_inferno.json.gz",
     "source": "official",
@@ -198,6 +327,14 @@
     "nav_format": "cs2",
     "nav_version": 36,
     "areas": 2739
+  },
+  "de_jura": {
+    "file": "de_jura.json.gz",
+    "source": "workshop",
+    "workshop_id": "3261289969",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 5383
   },
   "de_lake": {
     "file": "de_lake.json.gz",
@@ -207,6 +344,22 @@
     "nav_version": 35,
     "areas": 5688
   },
+  "de_lake@3070563536": {
+    "file": "de_lake@3070563536.json.gz",
+    "source": "workshop",
+    "workshop_id": "3070563536",
+    "nav_format": "csgo",
+    "nav_version": 16,
+    "areas": 2668
+  },
+  "de_maginot": {
+    "file": "de_maginot.json.gz",
+    "source": "workshop",
+    "workshop_id": "3195399109",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1753
+  },
   "de_memento": {
     "file": "de_memento.json.gz",
     "source": "workshop",
@@ -215,6 +368,14 @@
     "nav_version": 35,
     "areas": 1529
   },
+  "de_mills": {
+    "file": "de_mills.json.gz",
+    "source": "workshop",
+    "workshop_id": "3152430710",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1903
+  },
   "de_mirage": {
     "file": "de_mirage.json.gz",
     "source": "official",
@@ -222,6 +383,14 @@
     "nav_format": "cs2",
     "nav_version": 36,
     "areas": 2544
+  },
+  "de_mission": {
+    "file": "de_mission.json.gz",
+    "source": "workshop",
+    "workshop_id": "3084661017",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 11057
   },
   "de_mutiny": {
     "file": "de_mutiny.json.gz",
@@ -247,6 +416,22 @@
     "nav_version": 36,
     "areas": 3938
   },
+  "de_palacio": {
+    "file": "de_palacio.json.gz",
+    "source": "workshop",
+    "workshop_id": "3249860053",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3034
+  },
+  "de_palais": {
+    "file": "de_palais.json.gz",
+    "source": "workshop",
+    "workshop_id": "3257582863",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 964
+  },
   "de_poseidon": {
     "file": "de_poseidon.json.gz",
     "source": "official",
@@ -263,6 +448,14 @@
     "nav_version": 35,
     "areas": 852
   },
+  "de_rooftop": {
+    "file": "de_rooftop.json.gz",
+    "source": "workshop",
+    "workshop_id": "3536622725",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 1332
+  },
   "de_safehouse": {
     "file": "de_safehouse.json.gz",
     "source": "workshop",
@@ -270,6 +463,14 @@
     "nav_format": "csgo",
     "nav_version": 16,
     "areas": 1307
+  },
+  "de_sevirno_prefab": {
+    "file": "de_sevirno_prefab.json.gz",
+    "source": "workshop",
+    "workshop_id": "3157804628",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 2461
   },
   "de_shortdust": {
     "file": "de_shortdust.json.gz",
@@ -286,6 +487,14 @@
     "nav_format": "cs2",
     "nav_version": 35,
     "areas": 1889
+  },
+  "de_thera": {
+    "file": "de_thera.json.gz",
+    "source": "workshop",
+    "workshop_id": "3121217565",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 3256
   },
   "de_train": {
     "file": "de_train.json.gz",
@@ -319,6 +528,14 @@
     "nav_version": 35,
     "areas": 2318
   },
+  "de_whistle": {
+    "file": "de_whistle.json.gz",
+    "source": "workshop",
+    "workshop_id": "3308613773",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 690
+  },
   "gd_rialto": {
     "file": "gd_rialto.json.gz",
     "source": "workshop",
@@ -326,6 +543,14 @@
     "nav_format": "csgo",
     "nav_version": 16,
     "areas": 379
+  },
+  "pertormancer_test_coastline": {
+    "file": "pertormancer_test_coastline.json.gz",
+    "source": "workshop",
+    "workshop_id": "3181655247",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 13286
   },
   "rush_001": {
     "file": "rush_001.json.gz",

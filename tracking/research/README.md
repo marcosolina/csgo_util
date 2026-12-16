@@ -14,6 +14,7 @@ One file per research topic, named after the spike that produced it: `IX-NNN-sho
 | IX-035 | Weapon icons: from the game files, name mapping, drawing on the canvas | [IX-035-weapon-icons.md](IX-035-weapon-icons.md) | Done |
 | IX-036 | The fires' burning cells through the Go parser demoinfocs-golang: exact up to November 2025, unreadable since the December 2026 patch | [IX-036-fire-cells.md](IX-036-fire-cells.md) | Done |
 | IX-037 | The maps' navigation meshes as the walkable floor, and smokes and fires that spread over it | [IX-037-nav-mesh-smokes.md](IX-037-nav-mesh-smokes.md) | Done |
+| IX-042 | Every map's radar: 39 from the files on the PC, 15 MB, lined up with our demos except de_chalice; two Workshop items named de_lake; 82% of our CS2 games covered | [IX-042-every-radar.md](IX-042-every-radar.md) | Done |
 
 ## Format of a research file
 

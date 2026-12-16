@@ -6,3 +6,4 @@ import "./events.test";
 import "./timeline.test";
 import "./grenades.test";
 import "./bomb.test";
+import "./demoFile.test";

@@ -38,6 +38,11 @@ export interface IReplayDemo {
   /** From the demo's header */
   map: string;
   patch: number | null;
+  /**
+   * From the demo's header: the Workshop item the server loaded (an id), a map name for a few community maps,
+   * or null (also for a replay built before the field existed). Not always the map's own item.
+   */
+  addons: string | null;
   tickRate: number;
 }
 

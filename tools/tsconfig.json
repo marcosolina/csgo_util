@@ -13,5 +13,5 @@
     "noUnusedLocals": true,
     "skipLibCheck": true
   },
-  "include": ["lib/**/*.ts", "radars/**/*.ts", "navmesh/**/*.ts", "weapons/**/*.ts"]
+  "include": ["lib/**/*.ts", "maps/**/*.ts", "radars/**/*.ts", "navmesh/**/*.ts", "weapons/**/*.ts"]
 }

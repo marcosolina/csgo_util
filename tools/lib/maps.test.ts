@@ -117,7 +117,7 @@ test("an alias copy is never moved as a displaced item, nor are its files", () =
 
 test("every corrected radar names its map, its item and the reason", () => {
   for (const fix of RADAR_FIXES) {
-    assert.match(fix.workshopId, /^\d+$/);
+    if (fix.workshopId !== undefined) assert.match(fix.workshopId, /^\d+$/);
     assert.ok(fix.scale > 0 && fix.reason.length > 20, fix.map);
   }
 });

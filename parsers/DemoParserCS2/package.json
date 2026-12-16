@@ -1,4 +1,5 @@
 {
+  "name": "ixigo-demo-parser-cs2",
   "scripts": {
     "check-replays": "npx ts-node --transpile-only checkReplays.ts",
     "test": "npx ts-node --transpile-only replay/test/run.ts"

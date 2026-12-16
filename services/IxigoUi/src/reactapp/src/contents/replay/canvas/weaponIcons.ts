@@ -1,5 +1,7 @@
 import { IWeaponIcon, IWeapons } from "../../../services/weapons";
 
+/** How far the icon's outline reaches past its paths, in CSS pixels: half its stroke */
+export const ICON_OUTLINE = 1;
 /** Room around a sprite for the outline, in CSS pixels */
 const PAD = 2;
 /** Sprites kept; a resize or a new device pixel ratio makes new ones, so the oldest are dropped */
@@ -103,7 +105,7 @@ export class WeaponIcons {
     ctx.lineJoin = "round";
     ctx.strokeStyle = "rgba(0, 0, 0, 0.85)";
     // 2 CSS pixels, whatever the scale
-    ctx.lineWidth = 2 / scale;
+    ctx.lineWidth = (2 * ICON_OUTLINE) / scale;
     for (const p of icon.paths) {
       ctx.globalAlpha = p.opacity;
       ctx.stroke(p.path);

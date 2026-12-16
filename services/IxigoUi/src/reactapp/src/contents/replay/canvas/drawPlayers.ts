@@ -1,7 +1,7 @@
 import { teamColor } from "../constants";
 import { IDeath, IPlayerSample } from "../playback/replayIndex";
-import { ICanvasSize, IProjection } from "./projection";
-import { WeaponIcons } from "./weaponIcons";
+import { ICanvasSize, IInsets, IProjection } from "./projection";
+import { ICON_OUTLINE, WeaponIcons } from "./weaponIcons";
 
 /** Sizes follow the canvas, so the map reads the same on a phone and on a large screen */
 export const dotRadius = (canvas: ICanvasSize) => Math.max(4, Math.min(canvas.width, canvas.height) / 110);
@@ -10,6 +10,28 @@ export const dotRadius = (canvas: ICanvasSize) => Math.max(4, Math.min(canvas.wi
 export const iconBox = (r: number): { width: number; height: number } => {
   const width = Math.min(36, Math.max(20, r * 4));
   return { width, height: width * 0.45 };
+};
+
+/** The names' font size, in CSS pixels, for a dot of radius r */
+const nameFontSize = (r: number) => Math.max(10, Math.round(r * 1.6));
+/** The blur of the names' shadow, which reaches past their glyphs */
+const NAME_SHADOW = 3;
+/** The width of the dots' black outline, half of it outside the dot */
+const DOT_OUTLINE = 1.5;
+
+/**
+ * The room the map keeps free along the canvas's edges (IX-054), so that a player at the edge of the area
+ * the map is fitted to keeps the name and the weapon icon drawn above the dot, and the dot itself: no more
+ * than they take, since this room can cost the map size. Above: the dot, the gap to the name, the name, the
+ * gap to the icon, the icon's box, its outline, and half a pixel for the icon's snap to the screen's pixels
+ * (the names' shadow stays under the icon, and reaches less high than the icon's box without one). The
+ * sides and the bottom: the dot and its outline.
+ */
+export const labelInsets = (canvas: ICanvasSize): IInsets => {
+  const r = dotRadius(canvas);
+  const above = r + 3 + nameFontSize(r) + 2 + iconBox(r).height + ICON_OUTLINE + 0.5;
+  const side = r + DOT_OUTLINE / 2;
+  return { top: Math.ceil(above), right: Math.ceil(side), bottom: Math.ceil(side), left: Math.ceil(side) };
 };
 
 /** The colour of a shot: the flash at the gun and the weapon icon while shooting */
@@ -35,7 +57,7 @@ export const drawPlayers = (
   shooting: Map<number, number> = new Map()
 ) => {
   const r = dotRadius(canvas);
-  const fontSize = Math.max(10, Math.round(r * 1.6));
+  const fontSize = nameFontSize(r);
   const box = iconBox(r);
   ctx.font = `${fontSize}px Roboto, Helvetica, Arial, sans-serif`;
   ctx.textAlign = "center";
@@ -49,7 +71,7 @@ export const drawPlayers = (
   });
   ctx.fillStyle = "#fff";
   ctx.shadowColor = "#000";
-  ctx.shadowBlur = 3;
+  ctx.shadowBlur = NAME_SHADOW;
   for (const label of labels) ctx.fillText(label.name, label.x, label.y);
   ctx.shadowBlur = 0;
   if (icons) {
@@ -79,7 +101,7 @@ export const drawPlayers = (
 
     ctx.fillStyle = color;
     ctx.strokeStyle = "#000";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = DOT_OUTLINE;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();

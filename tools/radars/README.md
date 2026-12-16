@@ -18,7 +18,7 @@ node tools/radars/extract-radars.ts \
   --s2v "C:/tools/s2v/Source2Viewer-CLI.exe"
 ```
 
-With no map named it extracts every radar on the PC: every official map of the install (`game/csgo/maps/*.vpk`) and every Workshop item with a package. On the development PC that is 65 radars (73 pictures with the lower floors) in about 50 seconds, about 28 MB. Name maps to extract only those: an official map name or a Workshop id (every overview in that package that has a radar picture), for example `... de_inferno de_nuke 3219506727`. `--out <folder>` writes somewhere else, `--workshop <folder>` overrides the Workshop folder, which is otherwise found next to the CS2 install. A map that fails is reported and skipped, the others are still written, and the exit code is 1. The same game files always give the same files, byte for byte.
+With no map named it extracts every radar on the PC: every official map of the install (`game/csgo/maps/*.vpk`) and every Workshop item with a package. On the development PC that is 68 radars (77 pictures with the other floors) in about 50 seconds, about 31 MB. Name maps to extract only those: an official map name or a Workshop id (every overview in that package that has a radar picture), for example `... de_inferno de_nuke 3219506727`. `--out <folder>` writes somewhere else, `--workshop <folder>` overrides the Workshop folder, which is otherwise found next to the CS2 install. A map that fails is reported and skipped, the others are still written, and the exit code is 1. The same game files always give the same files, byte for byte.
 
 Where each radar comes from:
 
@@ -79,3 +79,25 @@ The script reads only the keys it needs from the overview (`pos_x`, `pos_y`, `sc
 ## Adding a map
 
 When a map is added to the CS2 map picker (see the root `CLAUDE.md`), subscribe to it in Steam if it is a Workshop item, then run this script and the mesh tool with no map named (or with its name or Workshop id), look at the printed lines (which entry it took, the picture's size) and commit the new pictures, `radars.json`, the mesh and `navmeshes.json`. If its demos name the map differently from the item, add an alias; if the radar does not line up with a game, measure the numbers and add a correction.
+
+## Checking a radar against our games
+
+`check-radars.ts` measures how well the radars line up with real games, as iteration 5 measured them: for every CS2 demo under a folder, the radar entry the viewer would pick (the demo's Workshop item first, ADR-006), and the share of the living players' positions (every 128 ticks from the first round's start to the last round's end) on the radar's drawn floor, on the rest of the picture, and outside it.
+
+```bash
+node tools/radars/check-radars.ts C:/Users/marco/ixigo-local/demfiles --min 95 --picture C:/temp/overlays
+```
+
+It reads the demos and never writes next to them; copy the demos you need from the NAS share to a local folder first and point it there, never at the share. On the development PC, 105 demos take about 50 seconds. `--min <percent>` makes it exit 1 when a demo scores under that share, has nothing to measure (no round played, an unreadable header) or plays a map with no radar, and when the folder holds no CS2 demo; `--picture <folder>` writes each demo's radar with its positions drawn over it, green on the floor, red elsewhere on the picture, and blue along the picture's edge for a position outside it (most of them blue: the radar's numbers are wrong); every demo gets a line, a skipped one too; `--every <ticks>` samples more or less often; `--radars <folder>` reads another `radars.json`.
+
+A position counts as on the floor when a drawn pixel is within 2 pixels. A transparent pixel is never floor. A picture that paints its background (the Workshop radars: next to no transparent pixel along its border) has the border's most common colour as its background, and a pixel close to it is not floor either; a picture with transparent pixels along its border (the official radars) has no background colour, and transparency alone decides. On the 105 games copied to the development PC every map with a radar scores 98% or more (December 2026), but one at 95.4%: a recording of 2025-09-08 named after gd_rialto whose header says de_inferno. (Iteration 5's check took Nuke's faint frame and a few stray pixels at Overpass's edge for a background colour, and scored them about 60% and 80%; they score 100%.)
+
+## Fitting a radar's numbers
+
+`fit-radar.ts` fits a radar's `pos_x`, `pos_y` and `scale` to its map's navigation mesh, with no game needed, for an item whose overview has a wrong scale or offset (Chalice's and Dogtown's had):
+
+```bash
+node tools/radars/fit-radar.ts de_dogtown
+```
+
+The entry must be in both `radars.json` and `navmeshes.json` (extract the mesh first). It prints the score of the entry's numbers and of the fitted ones, both ways (the share of the mesh on the drawn floor, the share of the drawn floor the mesh covers), and the line to add to `RADAR_FIXES` in `tools/lib/maps.ts`; it writes nothing. The search starts from the extents of the floor and of the mesh, and from the entry's own numbers, so it never reports worse than those. A run takes 10 seconds to about 70 (Rooftop, a 2048 pixel picture). A radar also draws what the bots never walk, water above all: Canals' canals leave 6% of its drawn floor outside the mesh (93.7% covered, with 99.5% of the mesh on the floor), which is no fault when the fitted numbers stay close to the entry's. On maps whose numbers are right it gives them back within about 1% (Mirage, Rooftop), and on Dogtown it gives its correction within 0.1%. Then check the fixed radar on our games with `check-radars.ts`, run the radar tool, and look at a replay. The `fix-radar` skill in `.claude/skills/` walks through it.

@@ -92,6 +92,10 @@ The evaluation of iteration 5's task 04 showed section 2 misread Cobblestone: it
 
 Marco asked whether Chalice's radar can be had after all. Drawn side by side, the walked area and the radar have the same shape (the long corridor across the bottom with its spur, the slanted wall on the left, the curved edge at the top right), and the games span 2,570 by 1,750 units, which fills the drawn floor (871 by 583 pixels) at about 3.0 units a pixel: the picture is right and the overview's scale, 6.22, about twice too big. A search anchored on the two outlines (the scale within 8% of 2.975, the offset within 48 pixels), scored on the share of positions on the floor and checked on the share of the floor within 64 units of a position (so it cannot shrink the games into one room), gives **pos_x -1512, pos_y 1585, scale 3.091**: on two games (2026-10-05 and 2024-05-20) 98.8% of the positions on the floor and 98.3% of the floor walked, against 4.0% and 2.1% with the item's numbers; on a third game the fit did not see (2025-01-06), 97.3% on the floor, the rest in the dark square at H6 to H7. Chalice gets its radar with these numbers (iteration 5, decision 3).
 
+## Addendum 2026-12-16: Nuke and Overpass
+
+Iteration 6 (IX-051) found that Nuke and Overpass scored low for another reason than the one in section 2: their pictures are transparent around the map, but the check took a colour for the background from the picture's border anyway, from Nuke's faint frame (a quarter opacity) and from four stray pixels at Overpass's edge, and dropped every pixel close to it, a third of Nuke's floor. `tools/radars/check-radars.ts` takes a background colour only from a border with next to no transparent pixel (the Workshop radars, which paint theirs); with it, both score 100% on every game of the development PC, and no other share moves. The conclusion stands: both radars line up.
+
 ## Sources
 
 - Game files of CS2 1.42.0.1 and the Workshop items on the development PC, read with Source 2 Viewer CLI 21.2 (2026-12-16).

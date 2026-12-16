@@ -1,17 +1,19 @@
 {
   "name": "ixigo-tools",
   "private": true,
-  "description": "Extraction tools for the 2D replay viewer (radars, navigation meshes, weapon icons). Node 22.18 or later runs them as they are; npm install is only for the type check.",
+  "description": "Extraction tools for the 2D replay viewer (radars, navigation meshes, weapon icons) and the CS2 server page's map list. Node 22.18 or later runs them as they are; npm install is for the type check, the tests and the map list's pictures (sharp).",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
     "check": "tsc -p tsconfig.json",
-    "test": "node --test lib/maps.test.ts"
+    "test": "node --test lib/maps.test.ts maps/picker.test.ts radars/measure.test.ts"
   },
   "devDependencies": {
+    "@laihoe/demoparser2": "^0.42.3",
     "@types/node": "^24.0.0",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.0"
   }
 }

@@ -1,6 +1,6 @@
 # Iteration 7: automated tests
 
-**Status:** Release · **Started:** 2026-12-16 (plan approved by Marco the same day)
+**Status:** Review: live since 2026-12-17 · **Started:** 2026-12-16 (plan approved by Marco the same day)
 
 ## Goal
 
@@ -220,3 +220,7 @@ Written on 2026-12-17, at the release, while Marco slept: he asked for the merge
 - 2026-12-17, Evaluate. Task 06 round 2: fail (the UI host's downloads gone after a few runs, a defect in unchanged code; four kept checks still weak: loading, 390 px, the headshot ring against the hit ring, smokes and fires over the mesh). Marco's choices: the download fixed in this iteration ("Fix in this iteration", task 10, IX-061), and round 2's notes on the suite added to the fixes approved after round 1 ("Add all four": the problems a test recorded kept in its report, shots and hits, the countdown's margin, the labels). Marco on the phone held sideways (a tiny map, names piled up, the page not filling the screen): IX-062. Marco, going to sleep: once the iteration is done, commit, push, open the pull request, merge it and turn the PC off; with a question, stop and turn the PC off. His checklist below is left for him to do after the release. Fixed for round 3 (see task 06 and task 10); round 3 started.
 - 2026-12-17, Evaluate. Task 06 round 3: pass, with task 10. Notes outside the contract to IX-060 (the UI's log at each dropped download, a download without a length, `nothing.dem` answering 500) and IX-063 (the suite's own); the docs' run time corrected.
 - 2026-12-17, Release. Marco's checklist left for after the release, at his word ("Once you are done with this iteration, commit, push, raise the pr, merge it"). Retrospective written.
+- 2026-12-17, Release. Commit a0d6fa9c pushed; [PR #208](https://github.com/marcosolina/csgo_util/pull/208) merged by Claude in Marco's Chrome (bypass rules) at 00:55, merge commit 9c310ac9. Jenkins IxiGoDeploy #17: SUCCESS in 27 minutes, deployed 9c310ac9, the reparse at 1,350 parsed and 19 failed with 85 left at its last progress line. Live: the served bundle carries `data-view`; a download through the UI host streams as `application/octet-stream` with its name, the Nuke demo of 2026-12-14 whole (77,313,566 bytes, the local copy's size); an unknown demo answers 404; the Nuke replay plays on its radar (`de_nuke`, no note, the hook and `data-view` there). The PC turned off afterwards at Marco's word.
+- 2026-12-17, Review. Waiting for Marco's checklist (above).
+- 2026-12-17, Review. At Marco's request, two follow-ups (IX-064): the setup parses the local demos when the statistics hold no game (after a `down`, the width tests of the statistics pages failed), and `local-stack.ps1` starts Docker Desktop when needed.
+- 2026-12-17, Review. At Marco's request, the tests' demos moved to a temporary folder (IX-065): `%TEMP%\ixigo-demfiles`, filled by the setup from the live dem-manager, removed by `local-stack.ps1 down` and otherwise by Windows. The live dem-manager does not give the misfiled demo (IX-066), so its test makes a scratch copy instead.

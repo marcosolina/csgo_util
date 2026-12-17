@@ -8,9 +8,9 @@ import { settings } from './lib/settings'
  * any test runs or any request leaves.
  *
  * Projects, chosen by file suffix:
- *   setup (*.setup.ts)     the stack answers, the named demos are there, their replays are built;
+ *   setup (*.setup.ts)     the stack answers, the named demos are there (downloaded when missing), their replays are built;
  *   cleanup (*.teardown.ts) after everything that needs the setup: the suite's scratch nights removed;
- *   unit  (*.unit.spec.ts) the suite's own logic, no server;
+ *   unit  (*.unit.spec.ts) the suite's own logic, no server of the stack;
  *   api   (*.api.spec.ts)  HTTP only, no browser;
  *   ui-pc, ui-phone (*.ui.spec.ts) the same browser specs on a PC screen and as a phone;
  *   slow  (*.slow.spec.ts) sweeps over every local demo, only with `npm run test:slow`.

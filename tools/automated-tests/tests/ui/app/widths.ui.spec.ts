@@ -12,12 +12,12 @@ const PAGES = ['demfiles', 'teams', 'stats', 'stats/player', 'stats/player/{play
 
 for (const path of PAGES) {
   test(`the ${path} page is no wider than the screen`, async ({ page: browser, request }) => {
-    // A player of the quick Inferno, and a match of the local statistics.
+    // A player of the quick Inferno, and its match in the local statistics (the setup parses it).
     const { json } = await waitForReplay(request, demo.file)
     const player = (json.players as { steamId: string; isBot: boolean }[]).find((p) => !p.isBot)
-    const match = (await viewData<IMatchStats>(request, 'match_stats')).at(0)
+    const match = (await viewData<IMatchStats>(request, 'match_stats')).find((m) => m.match_filename.endsWith(demo.file))
     expect(player, 'a player of the game').toBeDefined()
-    expect(match, 'a parsed match in the local stack').toBeDefined()
+    expect(match, `the match of ${demo.file} in the local statistics`).toBeDefined()
     const address = path.replace('{player}', player!.steamId).replace('{match}', String(match!.match_id))
     await browser.goto(`${settings().ui}/${address}`)
     await browser.waitForLoadState('networkidle')

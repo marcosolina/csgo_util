@@ -1,6 +1,7 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { test, expect } from '../../fixtures/test'
+import { ALL_DEMOS } from '../../lib/demos'
 import { errorCodeOf } from '../../lib/errors'
 import { areaOfPlay, expectNothingCut } from '../../lib/fit'
 import { floorShare } from '../../lib/floor'
@@ -13,10 +14,11 @@ import { requestReplay, waitForReplay } from '../../services/dem-manager/replays
 import { radarIndex } from '../../services/ui/maps'
 
 // The slow project (`npm run test:slow`), never part of the run before a release: what the evaluators
-// swept over every demo of the local copies, one test a demo, and a full reparse. Every local demo is
-// listed when the suite starts (the local stack's demo folder, one subfolder a night); a CSGO demo has no
-// replay and is skipped. Expect a quarter of an hour or more: dem-manager keeps only the 30 replays used
-// last, so most are built again.
+// swept over every demo of the local copies, one test a demo, and a full reparse. The demos are listed
+// when the suite starts: the named ones (lib/demos.ts), which the setup downloads before the sweep runs,
+// and every other demo in the local stack's demo folder (one subfolder a night), copied there to widen
+// it. A CSGO demo has no replay and is skipped. With a hundred demos expect a quarter of an hour or more:
+// dem-manager keeps only the 30 replays used last, so most are built again.
 const MIN_ON_FLOOR = 0.95
 /**
  * Games that sit on the bar by nature, each with its own: measured on the replay's frames (every 8 ticks)
@@ -30,8 +32,10 @@ const ON_THE_BAR = new Map([
 
 function localDemos(): { night: string; file: string }[] {
   const root = settings().demFolder
+  // After a `down` the folder is empty, or gone, while the tests are listed: the named demos come first.
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- the local stack's own demo folder
-  return readdirSync(root, { withFileTypes: true })
+  const nights = existsSync(root) ? readdirSync(root, { withFileTypes: true }) : []
+  const copied = nights
     .filter((d) => d.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(d.name))
     .flatMap((night) =>
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- a night of the local demo folder
@@ -39,6 +43,8 @@ function localDemos(): { night: string; file: string }[] {
         .filter((f) => f.endsWith('.dem'))
         .map((file) => ({ night: night.name, file })),
     )
+  const byName = new Map([...ALL_DEMOS, ...copied].map(({ night, file }) => [file, { night, file }]))
+  return [...byName.values()]
 }
 
 async function replayOrSkip(request: Parameters<typeof waitForReplay>[0], file: string): Promise<IReplay> {

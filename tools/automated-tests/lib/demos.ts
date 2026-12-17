@@ -1,11 +1,12 @@
 /**
- * The demos the tests rely on: copies in the local stack's demo folder (LOCAL_DEM_FOLDER, one
- * subfolder per night), taken from the NAS. Each says why the suite needs it. Nothing large is
- * committed: the setup checks that dem-manager lists every one under its night and names the
- * missing ones.
+ * The demos the tests rely on, each with why the suite needs it. Nothing large is committed: the setup
+ * downloads each one the local stack's demo folder (LOCAL_DEM_FOLDER, one subfolder per night) lacks
+ * from the live dem-manager into its night (lib/demoDownloads.ts), then checks that dem-manager lists
+ * every one. A demo filed under another night than its name is made by its own test (a scratch copy):
+ * the live dem-manager looks a download up by the date in the name, so it does not give such a file.
  */
 export interface IDemo {
-  /** The night's folder, yyyy-MM-dd, on the NAS and in the local copy. */
+  /** The night's folder, yyyy-MM-dd, on the NAS and in the local folder. */
   night: string
   /** The file name, as dem-manager lists it. */
   file: string
@@ -41,7 +42,6 @@ export const DEMOS = {
   mirageFit: demo('2025-12-15', 'auto-20251215-2029-de_mirage-Counter-Strike_2.dem', 'de_mirage', 'the map fit'),
   cobblestoneCsgo: demo('2025-06-30', 'auto-20250630-1833-de_cbble_csgo-Counter-Strike_2.dem', 'de_cbble_csgo', 'no radar: the walked area and its note'),
   onePosition: demo('2024-12-16', 'auto-20241216-2054-de_inferno-Counter-Strike_2.dem', 'de_inferno', 'one player who never moves: the fit must not zoom into one point'),
-  misfiled: demo('2023-10-02', 'auto-20231001-1509-de_inferno-Counter-Strike_2.dem', 'de_inferno', 'filed under another night than its name: still found'),
   csgoMirage: demo('2020-08-24', 'auto0-20200824-194807-729935008-de_mirage-IXI-GO__Monday_Nights.dem', 'de_mirage', 'a CSGO demo: no Watch button, 422 DEM0011', 'csgo'),
 } as const satisfies Record<string, IDemo>
 

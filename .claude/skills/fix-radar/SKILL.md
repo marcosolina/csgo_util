@@ -9,7 +9,7 @@ A radar is a picture plus three numbers from the map's overview file: a game pos
 
 ## Rules
 
-The same as the `add-map` skill: `X:\` read only, demos copied to `C:\Users\marco\ixigo-local\demfiles\<night>\` first; no commit, push or pull request without Marco's go-ahead; show Marco in his Chrome and close the tabs.
+The same as the `add-map` skill: `X:\` read only, demos copied to the local stack's temporary demo folder `C:\Users\marco\AppData\Local\Temp\ixigo-demfiles\<night>\` first; no commit, push or pull request without Marco's go-ahead; show Marco in his Chrome and close the tabs.
 
 ## Paths
 
@@ -17,13 +17,13 @@ The same as the `add-map` skill: `X:\` read only, demos copied to `C:\Users\marc
 
 ## Steps
 
-1. **Measure.** Find the map's games on `X:\` (one folder per night; the files are named `auto-<date>-<time>-<map>-...dem`, so `ls X:/*/*-<map>-*.dem` lists them, reading only), copy several nights' into `C:\Users\marco\ixigo-local\demfiles\<night>\`, then
+1. **Measure.** Find the map's games on `X:\` (one folder per night; the files are named `auto-<date>-<time>-<map>-...dem`, so `ls X:/*/*-<map>-*.dem` lists them, reading only), copy several nights' into `C:\Users\marco\AppData\Local\Temp\ixigo-demfiles\<night>\`, then
 
    ```bash
-   node tools/radars/check-radars.ts C:/Users/marco/ixigo-local/demfiles/<night> --picture <scratch folder>
+   node tools/radars/check-radars.ts C:/Users/marco/AppData/Local/Temp/ixigo-demfiles/<night> --picture <scratch folder>
    ```
 
-   and look at the pictures it writes with the Read tool: green on the floor, red elsewhere on the picture, blue along the edge for positions outside it. A file's name can differ from its map (the tool reads the header). The tool walks sub-folders: given `C:/Users/marco/ixigo-local/demfiles` itself, it measures every night copied there.
+   and look at the pictures it writes with the Read tool: green on the floor, red elsewhere on the picture, blue along the edge for positions outside it. A file's name can differ from its map (the tool reads the header). The tool walks sub-folders: given `C:/Users/marco/AppData/Local/Temp/ixigo-demfiles` itself, it measures every night there (the automated tests' named demos too).
 
 2. **Tell the cause apart.**
    - **Wrong numbers:** the positions have the map's shape but shifted, squeezed or stretched against the drawn floor (Chalice), or most of them fall outside the picture, blue along its edge, so that their shape cannot be seen (Dogtown: 76% outside): go on.

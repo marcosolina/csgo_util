@@ -9,7 +9,7 @@ Each part of IxiGo that comes from the game files has a tool that reads them aga
 
 ## Rules
 
-The same as the `add-map` skill: Steam's item details in one request, never many Workshop pages; `X:\` read only, demos copied to `C:\Users\marco\ixigo-local\demfiles\<night>\` first; no commit, push or pull request without Marco's go-ahead; show Marco in his Chrome and close the tabs.
+The same as the `add-map` skill: Steam's item details in one request, never many Workshop pages; `X:\` read only, demos copied to the local stack's temporary demo folder `C:\Users\marco\AppData\Local\Temp\ixigo-demfiles\<night>\` first; no commit, push or pull request without Marco's go-ahead; show Marco in his Chrome and close the tabs.
 
 ## Paths
 

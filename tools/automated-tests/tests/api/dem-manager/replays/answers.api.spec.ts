@@ -55,9 +55,12 @@ test('the served replay holds together', async ({ request }) => {
   }
 })
 
-test('a demo filed under another night than its name is found', async ({ request }) => {
-  const { json } = await waitForReplay(request, DEMOS.misfiled.file)
-  expect(json.demo.file).toBe(DEMOS.misfiled.file)
+test('a demo filed under another night than its name is found', async ({ request, scratchDemo }) => {
+  // As a demo copied by hand into the wrong night: in the 2099-12-31 folder, named for 2099-12-29.
+  const name = await scratchDemo(SCRATCH_NIGHTS.copies, quick.map, await readDemo(quick), { namedFor: SCRATCH_NIGHTS.misfiled })
+  expect(name).toContain(`-${SCRATCH_NIGHTS.misfiled.replaceAll('-', '')}-`)
+  const { json } = await waitForReplay(request, name)
+  expect(json.demo.file).toBe(name)
 })
 
 for (const route of ROUTES) {

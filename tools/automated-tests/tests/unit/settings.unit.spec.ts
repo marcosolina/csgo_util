@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures/test'
-import { assertLocal, assertLocalFolder, parseDotEnv } from '../../lib/settings'
+import { assertLocal, assertLocalFolder, assertWebAddress, expandVariables, parseDotEnv } from '../../lib/settings'
 
 test.describe('the host guard', () => {
   for (const url of ['http://localhost:8086/ixigoui', 'http://127.0.0.1:8090/demmanager', 'http://[::1]:8763/ixigoproxy']) {
@@ -49,4 +49,32 @@ test.describe('the demo folder guard', () => {
   test('refuses a relative path', () => {
     expect(() => assertLocalFolder('X', 'demfiles')).toThrow(/absolute/)
   })
+})
+
+test.describe('variables in the env file', () => {
+  const env = { TEMP: 'C:\\Users\\someone\\AppData\\Local\\Temp', OTHER: 'x' }
+
+  test('a ${NAME} is the environment variable NAME', () => {
+    expect(expandVariables('X', '${TEMP}/ixigo-demfiles', env)).toBe('C:\\Users\\someone\\AppData\\Local\\Temp/ixigo-demfiles')
+  })
+
+  test('a value without one stays as it is', () => {
+    expect(expandVariables('X', 'C:/demfiles', env)).toBe('C:/demfiles')
+  })
+
+  test('a variable that is not set stops the run', () => {
+    expect(() => expandVariables('LOCAL_DEM_FOLDER', '${NOWHERE}/demfiles', env)).toThrow(/LOCAL_DEM_FOLDER uses \$\{NOWHERE\}/)
+  })
+})
+
+test.describe('the demo source', () => {
+  test('takes an https address and drops a trailing slash', () => {
+    expect(assertWebAddress('X', 'https://example.com/demmanager/')).toBe('https://example.com/demmanager')
+  })
+
+  for (const url of ['file:///C:/demfiles', 'ftp://example.com/demfiles', 'demmanager']) {
+    test(`refuses ${url}`, () => {
+      expect(() => assertWebAddress('X', url)).toThrow()
+    })
+  }
 })

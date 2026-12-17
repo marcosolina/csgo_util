@@ -1,14 +1,17 @@
 import { test, expect } from '../../fixtures/test'
-import { ALL_DEMOS } from '../../lib/demos'
+import { downloadMissingDemos } from '../../lib/demoDownloads'
+import { ALL_DEMOS, DEMOS } from '../../lib/demos'
 import { removeScratchNights } from '../../lib/scratchDemos'
 import { settings } from '../../lib/settings'
+import { pollUntil } from '../../lib/wait'
+import { viewData, type IMatchStats, type IQueueRow } from '../../services/dem-manager/data'
 import { listDemFiles } from '../../services/dem-manager/files'
 import { waitForReplay } from '../../services/dem-manager/replays'
 import { assertListenersOnThisPc } from '../../services/event-dispatcher/listeners'
 
-// Runs before every project that touches the stack. In order: a stack that does not answer, a listener
-// that points outside this PC, or a demo that is missing, makes the rest pointless or unsafe, and says
-// what to do.
+// Runs before every project that touches the stack. In order: a stack that does not answer or a listener
+// that points outside this PC makes the rest pointless or unsafe, and says what to do; the named demos the
+// local folder lacks are downloaded, games not parsed yet are parsed, and the named demos' replays built.
 test.describe.configure({ mode: 'serial' })
 
 test('the local stack answers', async ({ request }) => {
@@ -44,14 +47,45 @@ test('the scratch nights a crashed run left are gone', async () => {
   test.info().annotations.push({ type: 'removed', description: removed.join(', ') || 'nothing' })
 })
 
-test('the named demos are in the local stack', async ({ request }) => {
-  // By name: dem-manager lists a file under the date in its name, which is not always its folder
-  // (the misfiled demo sits in 2023-10-02 and is listed under 2023-10-01).
+test('the named demos are in the local stack, downloaded from the live dem-manager when missing', async ({ request }) => {
+  // The local folder is temporary (`local-stack.ps1 down` empties it, and so does Windows): what is
+  // gone comes back from the live dem-manager, about a gigabyte in a minute and a half after a `down`.
+  test.setTimeout(20 * 60_000)
+  const downloaded = await downloadMissingDemos(ALL_DEMOS)
+  const megabytes = Math.round(downloaded.reduce((sum, d) => sum + d.bytes, 0) / 1e6)
+  const seconds = Math.round(downloaded.reduce((sum, d) => sum + d.seconds, 0))
+  test.info().annotations.push({
+    type: 'downloaded',
+    description: downloaded.length === 0 ? 'nothing, every one was there' : `${downloaded.length} demos, ${megabytes} MB in ${seconds} s, from ${settings().demSource}`,
+  })
+  // By name: dem-manager lists a file under the date in its name.
   const listed = new Set(Object.values(await listDemFiles(request)).flatMap((files) => files.map((f) => f.name)))
-  const missing = ALL_DEMOS.filter((demo) => !listed.has(demo.file)).map(
-    (demo) => `${demo.night}/${demo.file} (copy it from the NAS night ${demo.night} into ${settings().demFolder}\\${demo.night})`,
+  const missing = ALL_DEMOS.filter((demo) => !listed.has(demo.file)).map((demo) => `${demo.night}/${demo.file}`)
+  expect(missing, `named demos dem-manager does not list, though in ${settings().demFolder}`).toEqual([])
+})
+
+test('the local statistics hold the named games, parsed now if they are not', async ({ request }) => {
+  // After `local-stack.ps1 down` Postgres starts again from the seed SQL with no game parsed, and the
+  // statistics pages' tests need one. Then every local demo is parsed (`parse/all`, a minute or two for
+  // the named ones, once), as a deploy does; the guard above made sure the events a parse sends stay on
+  // this PC.
+  test.setTimeout(30 * 60_000)
+  const named = DEMOS.quickInferno
+  const hasNamed = async () => (await viewData<IMatchStats>(request, 'match_stats')).some((m) => m.match_filename.endsWith(named.file))
+  if (await hasNamed()) {
+    test.info().annotations.push({ type: 'parsed', description: 'already' })
+    return
+  }
+  const response = await request.post(`${settings().demManager}/parse/all`, { failOnStatusCode: false })
+  expect(response.status(), 'parse/all').toBe(202)
+  const queue = await pollUntil(
+    () => viewData<IQueueRow>(request, 'dem_process_queue'),
+    (rows) => rows.length > 0 && rows.every((r) => r.process_status !== 'NOT_PROCESSED'),
+    { what: 'the parse of every local demo', timeoutMs: 25 * 60_000, intervalMs: 10_000 },
   )
-  expect(missing, 'demos the suite needs').toEqual([])
+  const processed = queue.filter((r) => r.process_status === 'PROCESSED').length
+  test.info().annotations.push({ type: 'parsed', description: `${processed} of ${queue.length} local demos parsed now` })
+  expect(await hasNamed(), `${named.file} among the parsed games`).toBe(true)
 })
 
 test('the named CS2 demos have their replays built', async ({ request }) => {

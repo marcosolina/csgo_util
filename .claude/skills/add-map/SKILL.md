@@ -10,7 +10,7 @@ The map picker's list is written by `tools/maps/extract-maps.ts` ([ADR-007](../.
 ## Rules
 
 - **Steam, one request.** Find a Workshop item's number with a web search, then confirm the candidates with Steam's public item details in one request (below). Never open or fetch many Workshop pages in a row: on 2026-12-16 that got the PC blocked by Steam for a while. Open a Workshop page only for Marco to subscribe, one at a time, a few seconds apart.
-- **Demos.** `X:\` is the NAS share with every demo: read it only, and only to copy the demos you need into `C:\Users\marco\ixigo-local\demfiles\<night>\`; work on the copies. Never write to `X:\`.
+- **Demos.** `X:\` is the NAS share with every demo: read it only, and only to copy the demos you need into the local stack's demo folder, `C:\Users\marco\AppData\Local\Temp\ixigo-demfiles\<night>\` (`%TEMP%\ixigo-demfiles`, `LOCAL_DEM_FOLDER` in `docker/local/.env`), where the local stack plays them too; work on the copies. That folder is temporary (`local-stack.ps1 down` removes it, and Windows empties it), so nothing stays behind; copy again what is gone. Never write to `X:\`.
 - **Git.** No commit, push or pull request without Marco's go-ahead for each; the work goes on a branch, `main` takes pull requests only, and a merge deploys (Jenkins). Follow `tracking/process.md` when the map is part of an iteration.
 - **Show Marco** in his Chrome (Claude in Chrome) and close the tabs afterwards.
 
@@ -57,7 +57,7 @@ Below, `CS2` and `S2V` stand for the first and the third.
    - With games of the map: copy them from `X:\` (step "Demos" above), then
 
      ```bash
-     node tools/radars/check-radars.ts C:/Users/marco/ixigo-local/demfiles/<night> --min 95 --picture <scratch folder>
+     node tools/radars/check-radars.ts C:/Users/marco/AppData/Local/Temp/ixigo-demfiles/<night> --min 95 --picture <scratch folder>
      ```
 
      95% or more of the positions on the floor passes on every game. Under 95%, look at the picture: positions shifted or squeezed against the drawn floor, or blue marks along the picture's edge (positions outside it), mean wrong numbers: use the `fix-radar` skill. A recording whose file name names another map than its header is measured by its header.

@@ -2,9 +2,15 @@ import { removeScratchDemo, scratchName, writeScratchDemo, type ScratchNight } f
 
 /**
  * Writes a file into a scratch night under a fresh demo name, and returns the name. `removeAfter`
- * removes it when the test ends, for a file dem-manager cannot list (no demo header).
+ * removes it when the test ends, for a file dem-manager cannot list (no demo header). `namedFor` puts
+ * another night in the name than the folder's (SCRATCH_NIGHTS.misfiled).
  */
-export type ScratchDemoWriter = (night: ScratchNight, map: string, bytes: Uint8Array, options?: { removeAfter?: boolean }) => Promise<string>
+export type ScratchDemoWriter = (
+  night: ScratchNight,
+  map: string,
+  bytes: Uint8Array,
+  options?: { removeAfter?: boolean; namedFor?: ScratchNight },
+) => Promise<string>
 
 export interface IDemFileFixtures {
   /**
@@ -20,7 +26,7 @@ export const demFileFixtures = {
   scratchDemo: async ({}, use: (writer: ScratchDemoWriter) => Promise<void>) => {
     const toRemove: [ScratchNight, string][] = []
     await use(async (night, map, bytes, options) => {
-      const name = scratchName(night, map)
+      const name = scratchName(options?.namedFor ?? night, map)
       if (options?.removeAfter) toRemove.push([night, name])
       await writeScratchDemo(night, name, bytes)
       return name

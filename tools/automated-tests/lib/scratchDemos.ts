@@ -6,7 +6,7 @@ import { settings } from './settings'
 
 /**
  * Demo files the suite makes itself, in night folders of its own inside the local stack's demo folder
- * (Marco's copies): dem-manager files a demo under the date in its name, so a 2099 or 2098 name keeps
+ * (beside the named demos): dem-manager files a demo under the date in its name, so a 2099 or 2098 name keeps
  * them apart from every real night. The files stay until the teardown removes the folders once every
  * test has run (tests/setup/cleanup.teardown.ts): a file or a folder that goes while dem-manager walks
  * the demo folder cuts its list of files short, for the tests that list it at the same moment. The one
@@ -21,6 +21,11 @@ export const SCRATCH_NIGHTS = {
   uploads: '2099-12-30',
   /** Files that are no demo, or a broken one. */
   bad: '2098-01-01',
+  /**
+   * A night only in names, never a folder the suite writes: a copy in `copies` named for this night is
+   * a demo filed under another night than its name.
+   */
+  misfiled: '2099-12-29',
 } as const
 
 export type ScratchNight = (typeof SCRATCH_NIGHTS)[keyof typeof SCRATCH_NIGHTS]

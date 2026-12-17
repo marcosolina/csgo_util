@@ -9,8 +9,13 @@ import path from 'node:path'
  * Defaults are the ports the local stack publishes; IXIGO_TESTS_<NAME> overrides one (the guard
  * still applies). The demo folder is always LOCAL_DEM_FOLDER of docker/local/.env, the folder
  * dem-manager mounts (the suite's files must be where dem-manager looks), and never a network path: the
- * suite writes and removes night folders there. The database's user and password are the local stack's
- * POSTGRES_USER and POSTGRES_PASSWORD there (local test values, as env.example says).
+ * suite writes and removes night folders there. A `${NAME}` in it is the environment variable NAME, as
+ * Compose reads it (env.example has `${TEMP}/ixigo-demfiles`). The database's user and password are the
+ * local stack's POSTGRES_USER and POSTGRES_PASSWORD there (local test values, as env.example says).
+ *
+ * One address is not this PC's: `demSource`, the live dem-manager behind the public gateway, which the
+ * setup asks for the named demos the local folder lacks (lib/demoDownloads.ts), with GET requests for
+ * those files and nothing else.
  */
 export interface ISettings {
   /** The UI host, its context path included: http://localhost:8086/ixigoui */
@@ -25,6 +30,11 @@ export interface ISettings {
   playersManager: string
   /** The folder of .dem files dem-manager reads (one subfolder per night), on this PC. */
   demFolder: string
+  /**
+   * Where the setup downloads a named demo the demo folder lacks: the live dem-manager through the public
+   * gateway, `<demSource>/files/<name>` (IXIGO_TESTS_DEM_SOURCE overrides it).
+   */
+  demSource: string
   /** The local stack's Postgres, published on this PC. */
   database: { host: string; port: number; user: string; password: string }
 }
@@ -59,6 +69,34 @@ export function assertLocalFolder(name: string, folder: string): string {
     throw new Error(`${name} is not an absolute path: "${value}"`)
   }
   return value
+}
+
+/** The live dem-manager through the public gateway, the one place the setup downloads demos from. */
+export const LIVE_DEM_SOURCE = 'https://marco.selfip.net/ixigoproxy/ixigo-dem-manager/demmanager'
+
+/** Throws unless the address is an http or https URL; returns it without a trailing slash. */
+export function assertWebAddress(name: string, url: string): string {
+  let protocol: string
+  try {
+    protocol = new URL(url).protocol
+  } catch {
+    throw new Error(`${name} is not an address: "${url}"`)
+  }
+  if (protocol !== 'https:' && protocol !== 'http:') throw new Error(`${name} is not an http or https address: "${url}"`)
+  return url.replace(/\/+$/, '')
+}
+
+/**
+ * Replaces each `${NAME}` with the environment variable NAME, as Compose does in an env file; throws
+ * when one is not set, rather than leave a path that starts somewhere else.
+ */
+export function expandVariables(name: string, value: string, env: Readonly<Record<string, string | undefined>>): string {
+  const lookup = new Map(Object.entries(env))
+  return value.replace(/\$\{(\w+)\}/g, (_, variable: string) => {
+    const found = lookup.get(variable) ?? lookup.get(variable.toUpperCase())
+    if (found === undefined || found === '') throw new Error(`${name} uses \${${variable}}, which is not set`)
+    return found
+  })
 }
 
 /** KEY=value lines of a dotenv file; quotes around a value are dropped. */
@@ -107,7 +145,8 @@ export function settings(): ISettings {
       'IXIGO_TESTS_PLAYERS_MANAGER',
       env.IXIGO_TESTS_PLAYERS_MANAGER ?? 'http://localhost:8082/playersmanager',
     ),
-    demFolder: assertLocalFolder('LOCAL_DEM_FOLDER', fromLocalEnv('LOCAL_DEM_FOLDER')),
+    demFolder: assertLocalFolder('LOCAL_DEM_FOLDER', expandVariables('LOCAL_DEM_FOLDER', fromLocalEnv('LOCAL_DEM_FOLDER'), env)),
+    demSource: assertWebAddress('IXIGO_TESTS_DEM_SOURCE', env.IXIGO_TESTS_DEM_SOURCE ?? LIVE_DEM_SOURCE),
     database: {
       host: new URL(assertLocal('IXIGO_TESTS_DATABASE', env.IXIGO_TESTS_DATABASE ?? 'postgres://localhost:5432')).hostname,
       port: Number(new URL(env.IXIGO_TESTS_DATABASE ?? 'postgres://localhost:5432').port || 5432),

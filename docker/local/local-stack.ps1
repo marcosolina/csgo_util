@@ -6,13 +6,17 @@
     build   Builds the images of the local stack from the working tree (amd64, loaded into the local
             Docker as ixigo-local/<image>:dev, never pushed). -Images limits it to some of them.
     up      Starts the stack (project "ixigo-local") and waits until every container is healthy. It refuses
-            to start while IXIGO_LISTENERS_BASE_URL in .env does not point at this PC.
+            to start while IXIGO_LISTENERS_BASE_URL in .env does not point at this PC. It creates the demo
+            folder (LOCAL_DEM_FOLDER, by default ${TEMP}/ixigo-demfiles), which the automated tests fill.
     down    Stops and removes the stack's containers. Postgres has no volume: the next "up" starts
-            from the seed SQL again.
+            from the seed SQL again. It also removes the demo folder when it is inside the temporary
+            folder (%TEMP%): the automated tests download again the demos they need.
     status  Lists the stack's containers.
     logs    Follows the logs of -Service (for example dem-manager).
 
-    The first run copies env.example to .env in this folder; edit the folders at its bottom.
+    The first run copies env.example to .env in this folder; check the folders at its bottom.
+    build, up, status and logs start Docker Desktop first when its engine is not running, and wait
+    for it (at most -DockerTimeoutSeconds).
 
 .EXAMPLE
     .\local-stack.ps1 build
@@ -27,7 +31,8 @@ param(
     [string]$Action = "up",
     [string[]]$Images = @("config-server", "discovery", "proxy", "postgres", "dem-manager", "ui", "event-dispatcher", "players-manager"),
     [string]$Service = "dem-manager",
-    [int]$TimeoutMinutes = 10
+    [int]$TimeoutMinutes = 10,
+    [int]$DockerTimeoutSeconds = 240
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,22 +42,87 @@ $envFile = Join-Path $here ".env"
 
 if (-not (Test-Path $envFile)) {
     Copy-Item (Join-Path $here "env.example") $envFile
-    Write-Host "Created $envFile from env.example: check CSGO_PROPS_FOLDER and LOCAL_DEM_FOLDER" -ForegroundColor Yellow
+    Write-Host "Created $envFile from env.example: check CSGO_PROPS_FOLDER" -ForegroundColor Yellow
 }
 
 function Assert-ExitCode([string]$what) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed with exit code $LASTEXITCODE" }
 }
 
+# Whether Docker's engine answers. `docker info` exits 0 even without an engine, so the server's version is asked.
+function Test-DockerEngine {
+    $ErrorActionPreference = "Continue"
+    $version = & docker version --format "{{.Server.Version}}" 2>$null
+    return ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($version))
+}
+
+# Starts Docker Desktop when its engine is not running, and waits until it answers.
+function Start-DockerIfNeeded([int]$timeoutSeconds) {
+    if (Test-DockerEngine) { return }
+    $desktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+    if (-not (Test-Path $desktop)) { throw "Docker is not running, and Docker Desktop is not at ${desktop}: start Docker first" }
+    if (-not (Get-Process "Docker Desktop" -ErrorAction SilentlyContinue)) {
+        Write-Host "Starting Docker Desktop" -ForegroundColor Yellow
+        Start-Process -FilePath $desktop
+    } else {
+        Write-Host "Docker Desktop is starting" -ForegroundColor Yellow
+    }
+    $deadline = (Get-Date).AddSeconds($timeoutSeconds)
+    while (-not (Test-DockerEngine)) {
+        if ((Get-Date) -ge $deadline) { throw "Docker's engine did not answer within $timeoutSeconds seconds" }
+        Start-Sleep -Seconds 5
+    }
+    Write-Host "Docker is running" -ForegroundColor Green
+}
+
+# The value of KEY in the env file, quotes dropped and each ${NAME} replaced by the environment variable NAME,
+# as Compose reads it; empty when the key is missing. A variable that is not set stops the script.
+function Get-EnvValue([string]$path, [string]$key) {
+    $line = Get-Content $path | Where-Object { $_ -match "^\s*$key\s*=" } | Select-Object -Last 1
+    if (-not $line) { return "" }
+    $value = ($line -replace "^\s*$key\s*=\s*", "").Trim().Trim('"').Trim("'")
+    foreach ($name in ([regex]::Matches($value, '\$\{(\w+)\}') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)) {
+        $found = [Environment]::GetEnvironmentVariable($name)
+        if ([string]::IsNullOrEmpty($found)) { throw "$key in $path uses `${$name}, which is not set" }
+        $value = $value.Replace("`${$name}", $found)
+    }
+    return $value
+}
+
 # The seed points every event listener at the production gateway; IXIGO_LISTENERS_BASE_URL rewrites them onto
 # this PC. Without it, event-dispatcher would pass the local stack's events (a parse's DEM_FILES_PROCESSED among
 # them) to the live Discord bot.
 function Assert-LocalListeners([string]$path) {
-    $line = Get-Content $path | Where-Object { $_ -match '^\s*IXIGO_LISTENERS_BASE_URL\s*=' } | Select-Object -Last 1
-    $value = if ($line) { ($line -replace '^\s*IXIGO_LISTENERS_BASE_URL\s*=\s*', '').Trim().Trim('"').Trim("'") } else { "" }
+    $value = Get-EnvValue $path "IXIGO_LISTENERS_BASE_URL"
     $hostName = try { ([Uri]$value).Host } catch { "" }
     if ($hostName -notin @("host.docker.internal", "localhost", "127.0.0.1")) {
         throw "IXIGO_LISTENERS_BASE_URL in $path must point at this PC (http://host.docker.internal:8763/ixigoproxy, as in env.example), not '$value': the event listeners would reach production"
+    }
+}
+
+# The folder dem-manager mounts, as a full path.
+function Get-DemFolder([string]$path) {
+    $value = Get-EnvValue $path "LOCAL_DEM_FOLDER"
+    if ([string]::IsNullOrWhiteSpace($value)) { throw "LOCAL_DEM_FOLDER is not set in $path (env.example has `${TEMP}/ixigo-demfiles)" }
+    return [IO.Path]::GetFullPath($value)
+}
+
+# Whether a full path is inside the temporary folder (%TEMP%), never the temporary folder itself.
+function Test-InTemporaryFolder([string]$folder) {
+    $temp = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\'
+    return $folder.StartsWith($temp, [StringComparison]::OrdinalIgnoreCase) -and $folder.Length -gt $temp.Length
+}
+
+# Removes the demo folder, but only one inside the temporary folder: a folder of demos kept elsewhere stays.
+function Remove-TemporaryDemos([string]$path) {
+    $folder = Get-DemFolder $path
+    if (-not (Test-InTemporaryFolder $folder)) {
+        Write-Host "Kept the demos in $folder (not in the temporary folder)"
+        return
+    }
+    if (Test-Path $folder) {
+        Remove-Item -LiteralPath $folder -Recurse -Force
+        Write-Host "Removed the demos in ${folder}: the automated tests download again the ones they need" -ForegroundColor Green
     }
 }
 
@@ -61,6 +131,12 @@ $compose = @("compose", "-p", "ixigo-local", "--env-file", "local/.env", "-f", "
 # buildx bake and the relative paths of the Compose files resolve against docker/
 Push-Location $dockerDir
 try {
+    if ($Action -eq "down" -and -not (Test-DockerEngine)) {
+        Write-Host "Docker is not running: the local stack is not running either"
+        Remove-TemporaryDemos $envFile
+        return
+    }
+    Start-DockerIfNeeded $DockerTimeoutSeconds
     switch ($Action) {
         "build" {
             $env:REGISTRY = "ixigo-local"
@@ -70,6 +146,7 @@ try {
         }
         "up" {
             Assert-LocalListeners $envFile
+            New-Item -ItemType Directory -Force -Path (Get-DemFolder $envFile) | Out-Null
             & docker @compose up -d
             Assert-ExitCode "docker compose up"
             $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
@@ -85,6 +162,7 @@ try {
         "down" {
             & docker @compose down
             Assert-ExitCode "docker compose down"
+            Remove-TemporaryDemos $envFile
         }
         "status" {
             & docker @compose ps

@@ -44,9 +44,9 @@ for (const way of ['the replay\'s button', 'the browser\'s back'] as const) {
     await demFilesPage.row(demo.file).getByTestId('watch-replay').click()
     const state = await replayPage.ready()
     expect(state.file).toBe(demo.file)
-    await expect(page.locator('header').getByRole('button').first()).toHaveAccessibleName('Dem files')
+    await expect(page.getByTestId('replay-back')).toHaveAccessibleName('Dem files')
 
-    if (way === 'the replay\'s button') await page.locator('header').getByRole('button').first().click()
+    if (way === 'the replay\'s button') await page.getByTestId('replay-back').click()
     else await page.goBack()
 
     await expect(page).toHaveURL(new URL(`${settings().ui}/demfiles?night=${demo.night}`).href)
@@ -103,7 +103,7 @@ const watchAndComeBack = async (page: Page, demFilesPage: DemFilesPage, replayPa
   await demFilesPage.row(demo.file).getByTestId('watch-replay').click()
   await replayPage.ready()
   await listGoneStale(page)
-  await page.locator('header').getByRole('button').first().click()
+  await page.getByTestId('replay-back').click()
   await expect(demFilesPage.row(demo.file)).toBeVisible()
   await expect(demFilesPage.row(ADDED), 'the fresh answer, held').toHaveCount(0)
   return top

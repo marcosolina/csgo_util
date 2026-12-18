@@ -37,7 +37,7 @@ test('each CS2 match of the first page has Watch; a click opens its replay, and 
   await statsPage.matchRow(matchOf(files, demo.file)).getByTestId('watch-replay').click()
   await expect(page).toHaveURL(`${settings().ui}/replay/${demo.file}`)
   expect((await replayPage.ready()).file).toBe(demo.file)
-  const back = page.locator('header').getByRole('button').first()
+  const back = page.getByTestId('replay-back')
   await expect(back).toHaveAccessibleName('Stats')
   await back.click()
   await expect(page).toHaveURL(`${settings().ui}/stats`)

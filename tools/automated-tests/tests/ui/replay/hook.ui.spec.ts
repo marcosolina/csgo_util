@@ -33,7 +33,7 @@ test('leaving the replay takes the hook away', async ({ page, replayPage }) => {
   await replayPage.goto(demo.file)
   await replayPage.ready()
 
-  await page.locator('header').getByRole('button').first().click()
+  await page.getByTestId('replay-back').click()
 
   await expect(page).toHaveURL(/\/demfiles$/)
   // React takes the replay page away a moment after the address changes.

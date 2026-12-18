@@ -1,7 +1,6 @@
 import { IReplayGrenade } from "../../../services/dem-manager/replayInterfaces";
 import { buildNavMesh } from "../floor/navMesh";
-import { IEffect } from "../playback/grenadeMoment";
-import { effectLook, holeOpening } from "./drawEffects";
+import { holeOpening } from "./drawEffects";
 import { circleSpread, FloorShapes } from "./floorShapes";
 
 const grenade = (extra: Partial<IReplayGrenade>): IReplayGrenade => ({
@@ -79,16 +78,4 @@ describe("floorShapes", () => {
     expect(holeOpening(he, 1192, 64)).toBe(0);
   });
 
-  it("a smoke grows over a second, stays, fades from 18.5 s to its end shrinking a little; a fire fades in its last half second", () => {
-    const smoke = (elapsed: number): IEffect => ({ grenade: grenade({}), at: { x: 0, y: 0 }, elapsed, duration: 22 * 64 });
-    expect(effectLook(smoke(0), 64, true)).toEqual({ grown: 0, opacity: 0 });
-    expect(effectLook(smoke(32), 64, true).grown).toBeCloseTo(0.875);
-    expect(effectLook(smoke(640), 64, true)).toEqual({ grown: 1, opacity: 1 });
-    const fading = effectLook(smoke(Math.round(20.25 * 64)), 64, true);
-    expect(fading.opacity).toBeCloseTo(0.5);
-    expect(fading.grown).toBeCloseTo(0.94);
-    const fire = (elapsed: number): IEffect => ({ grenade: grenade({ type: "molotov" }), at: { x: 0, y: 0 }, elapsed, duration: 448 });
-    expect(effectLook(fire(300), 64, false)).toEqual({ grown: 1, opacity: 1 });
-    expect(effectLook(fire(432), 64, false).opacity).toBeCloseTo(0.5);
-  });
 });

@@ -27,6 +27,21 @@ export interface IRecordedOp {
   dy?: number
   dw?: number
   dh?: number
+  /** A picture's own pixels as a grid of cells (the probe's `pixels` on): mean opacity and brightness. */
+  grid?: IPixelGrid
+}
+
+/**
+ * A picture's pixels as n by n cells, row by row: mean opacity (0 to 1), mean brightness of what is covered
+ * (0 to 255), the number of near white pixels (a brightness of 245 or more, mostly opaque) and of grey ones
+ * (no more than 16 levels between their channels, a brightness from 50 to 140, an opacity of 0.05 or more).
+ */
+export interface IPixelGrid {
+  n: number
+  alpha: number[]
+  light: number[]
+  bright: number[]
+  grey: number[]
 }
 
 export interface IRecordedFrame {
@@ -114,6 +129,17 @@ export interface IIcon {
   dy: number
   dw: number
   dh: number
+  /** The opacity it was drawn at, and its pixels when the probe read them. */
+  alpha?: number
+  grid?: IPixelGrid
+}
+
+/** A ray of a flashbang's burst: a triangle filled with a gradient, from its foot's middle to its tip. */
+export interface IRay {
+  x: number
+  y: number
+  tipX: number
+  tipY: number
 }
 
 export interface IFrameContent {
@@ -124,7 +150,7 @@ export interface IFrameContent {
   crosses: ICross[]
   texts: IText[]
   icons: IIcon[]
-  /** White rings stroked around a point: headshots (and flash bursts' rims). */
+  /** White rings stroked around a point: headshots. */
   whiteRings: { x: number; y: number; r: number }[]
   /** Red rings around a player hit. */
   hitRings: { x: number; y: number; r: number }[]
@@ -138,17 +164,19 @@ export interface IFrameContent {
   glows: { x: number; y: number; r: number }[]
   /** Pictures drawn that are no icon (the smokes' and fires' layers, sprites of other kinds). */
   layers: IIcon[]
-  /** Other discs filled in one colour: a grenade in flight is one in its type's colour. */
-  discs: { x: number; y: number; r: number; style: string }[]
+  /** Other discs filled in one colour, with the opacity they were drawn at: a grenade in flight is one in its type's colour, a flashbang's hot core one in near white. */
+  discs: { x: number; y: number; r: number; style: string; alpha: number }[]
   /** Every full circle stroked, whatever its colour: an HE burst is one in the HE's colour. */
   rings: { x: number; y: number; r: number; style: string }[]
+  /** A flashbang's rays. */
+  rays: IRay[]
 }
 
 const isArcOnly = (path: PathOp[] | undefined): path is [['A', number, number, number, number, number]] => path?.length === 1 && path[0][0] === 'A'
 
 /** Sorts a redraw's operations into what they draw. */
 export function readFrame(frame: IRecordedFrame): IFrameContent {
-  const content: IFrameContent = { tick: frame.tick, map: frame.map ?? null, dots: [], crosses: [], texts: [], icons: [], whiteRings: [], hitRings: [], tracers: [], killLines: [], progressArcs: [], glows: [], layers: [], discs: [], rings: [] }
+  const content: IFrameContent = { tick: frame.tick, map: frame.map ?? null, dots: [], crosses: [], texts: [], icons: [], whiteRings: [], hitRings: [], tracers: [], killLines: [], progressArcs: [], glows: [], layers: [], discs: [], rings: [], rays: [] }
   const ops = frame.ops
   ops.forEach((op, i) => {
     const previous = i > 0 ? ops.at(i - 1) : undefined
@@ -159,11 +187,14 @@ export function readFrame(frame: IRecordedFrame): IFrameContent {
     const team = TEAM_OF_STYLE.get(op.style ?? '')
     if (op.k === 'text') content.texts.push({ text: op.text ?? '', x: op.x ?? 0, y: op.y ?? 0, box: textBox(op) })
     else if (op.k === 'img') {
-      const picture = { d: op.d ?? null, fill: op.fill ?? null, dx: op.dx ?? 0, dy: op.dy ?? 0, dw: op.dw ?? 0, dh: op.dh ?? 0 }
+      const picture = { d: op.d ?? null, fill: op.fill ?? null, dx: op.dx ?? 0, dy: op.dy ?? 0, dw: op.dw ?? 0, dh: op.dh ?? 0, alpha: op.alpha, grid: op.grid }
       ;(picture.d ? content.icons : content.layers).push(picture)
     } else if (op.k === 'fill' && (op.style ?? '').includes('Gradient') && isArcOnly(op.path)) {
       const [, x, y, r] = op.path[0]
       content.glows.push({ x, y, r })
+    } else if (op.k === 'fill' && (op.style ?? '').includes('Gradient') && op.path?.length === 3 && op.path.every((p) => p[0] !== 'A')) {
+      const [a, tip, b] = op.path as ['M' | 'L', number, number][]
+      content.rays.push({ x: (a[1] + b[1]) / 2, y: (a[2] + b[2]) / 2, tipX: tip[1], tipY: tip[2] })
     } else if (op.k === 'stroke' && isArcOnly(op.path) && Math.abs(op.path[0][5] - op.path[0][4]) < Math.PI * 2 - 1e-6) {
       const [, x, y, r, start, end] = op.path[0]
       content.progressArcs.push({ x, y, r, fraction: (end - start) / (Math.PI * 2), style: op.style ?? '', dashed: (op.dash ?? []).length > 0, lw: op.lw ?? 0 })
@@ -176,7 +207,7 @@ export function readFrame(frame: IRecordedFrame): IFrameContent {
       content.dots.push({ x, y, r, team, facing: tip })
     } else if (op.k === 'fill' && isArcOnly(op.path)) {
       const [, x, y, r] = op.path[0]
-      content.discs.push({ x, y, r, style: op.style ?? '' })
+      content.discs.push({ x, y, r, style: op.style ?? '', alpha: op.alpha ?? 1 })
     } else if (op.k === 'stroke' && team && op.path?.length === 4 && op.path.every((p) => p[0] !== 'A')) {
       const [a, b] = op.path as ['M' | 'L', number, number][]
       content.crosses.push({ x: (a[1] + b[1]) / 2, y: (a[2] + b[2]) / 2, team })

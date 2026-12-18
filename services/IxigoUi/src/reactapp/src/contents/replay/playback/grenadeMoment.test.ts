@@ -87,6 +87,21 @@ describe("grenadeMomentAt", () => {
     expect(grenadeMomentAt(index, 1499, 1, false).fires).toHaveLength(1);
   });
 
+  it("a fire's scorch mark stays 4 s after the fire, never past its round's end", () => {
+    const early = grenade({ type: "molotov", landTick: 1110, detonateTick: 1111, endTick: 1200 });
+    const late = grenade({ type: "incendiary", throwTick: 1300, landTick: 1310, detonateTick: 1311, endTick: 1400 });
+    const index = new ReplayIndex(replayWith([early, late]));
+    expect(grenadeMomentAt(index, 1199, 1, false).scorches).toEqual([]);
+    const after = grenadeMomentAt(index, 1200, 1, false);
+    expect(after.fires).toEqual([]);
+    expect(after.scorches.map((s) => [s.elapsed, s.duration])).toEqual([[89, 89]]);
+    // 4 s at 64 ticks a second
+    expect(grenadeMomentAt(index, 1455, 1, false).scorches.map((s) => s.grenade)).toEqual([early, late]);
+    expect(grenadeMomentAt(index, 1456, 1, false).scorches.map((s) => s.grenade)).toEqual([late]);
+    expect(grenadeMomentAt(index, 1499, 1, false).scorches.map((s) => s.grenade)).toEqual([late]);
+    expect(grenadeMomentAt(index, 1500, 1, false).scorches).toEqual([]);
+  });
+
   it("the blinded players for as long as their blindness lasts, nothing of the round before", () => {
     const index = new ReplayIndex(replayWith([], [
       { tick: 1100, player: 2, thrower: 0, duration: 1 },

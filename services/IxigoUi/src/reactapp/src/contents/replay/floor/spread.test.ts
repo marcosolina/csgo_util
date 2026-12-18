@@ -1,6 +1,6 @@
 import { INCENDIARY_SPREAD, MOLOTOV_SPREAD, SMOKE_SPREAD } from "./floorConstants";
 import { buildNavMesh, INavMesh, INavMeshFile } from "./navMesh";
-import { cellsWithin, growthShare, IFloorSpread, spreadOverFloor, touchesCells } from "./spread";
+import { growthShare, IFloorSpread, spreadOverFloor, touchesCells } from "./spread";
 
 /** A floor rectangle from (x0, y0) to (x1, y1) at height z */
 interface IRect {
@@ -60,17 +60,10 @@ describe("spreadOverFloor", () => {
     for (const c of all) expect(Math.hypot(c.x - 3, c.y + 2)).toBeLessThan(144);
   });
 
-  it("sorts the cells by walking distance, so the growth takes a prefix", () => {
+  it("sorts the cells by walking distance, the farthest at the reach", () => {
     const s = spread(flat, 0, 0, 0);
     for (let i = 1; i < s.count; i++) expect(s.distance[i]).toBeGreaterThanOrEqual(s.distance[i - 1]);
     expect(s.reach).toBe(s.distance[s.count - 1]);
-    expect(cellsWithin(s, s.reach)).toBe(s.count);
-    expect(cellsWithin(s, -1)).toBe(0);
-    const half = cellsWithin(s, s.reach / 2);
-    expect(half).toBeGreaterThan(0);
-    expect(half).toBeLessThan(s.count);
-    expect(s.distance[half - 1]).toBeLessThanOrEqual(s.reach / 2);
-    expect(s.distance[half]).toBeGreaterThan(s.reach / 2);
   });
 
   it("in a corridor makes a longer shape of the same area, never beyond the walking cap", () => {

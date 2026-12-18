@@ -1,6 +1,6 @@
 # Iteration 8: getting to and from a replay
 
-**Status:** Release · **Started:** 2026-12-17
+**Status:** Review: live since 2026-12-18 · **Started:** 2026-12-17
 
 ## Goal
 
@@ -275,3 +275,5 @@ Written on 2026-12-18, at the release, while Marco slept: he asked for the merge
 - 2026-12-18, Evaluate. Task 06 round 7: fail on four breakages of the map test (a pale picture turned grey moves no block past its tolerance); the rounds tab caught all 38, the map test 29 of 33, the saved pictures are right, the suite passed twice (342 tests each). Fixed for round 8 with Claude's recommendation (Marco's instruction of the night); the run time in the docs corrected; the empty bands of a phone's header to the backlog (IX-075). Round 8 started.
 - 2026-12-18, Evaluate. At Marco's request, the realistic smokes, fires and flashbang bursts (IX-044) become the next iteration, 9; the phone held sideways (IX-062) moves to 10 and the Stats tables kept as left (IX-073) to 11; the later iterations stay as they were.
 - 2026-12-18, Evaluate. Task 06 round 8: pass (35 of 35 of round 7's map breakages and 53 new ones caught, each on its project; the suite passed twice in a row, 342 tests each, after a first run that lost one request of the stack). Its notes outside the contract kept as notes; the map pictures' strictness said in the suite's README. Release started, at Marco's word of the night.
+- 2026-12-18, Release. Commit 03ec4c55 pushed (iteration 9's plan, research and ADR-008 with it, its code kept out); [PR #210](https://github.com/marcosolina/csgo_util/pull/210) merged by Claude in Marco's Chrome (bypass rules) at 03:20, merge commit 159b0563. Jenkins IxiGoDeploy #19: SUCCESS in 32 minutes, deployed 159b0563, the reparse at 1,432 parsed and 21 failed. Live: the served bundle is `main.c724b6c3.js` (the one the evaluator checked), a link with `?round=2&t=23` opens the long Inferno there, the Share button is on the page.
+- 2026-12-18, Review. Waiting for Marco's checklist and the iPhone check (above).

@@ -1,6 +1,6 @@
 # ADR-008 · Smokes, fires and flashbang bursts drawn from noise textures, moved by the replay's time
 
-**Status:** Accepted (2026-12-18, under Marco's instruction of that night to apply Claude's recommendations)
+**Status:** Accepted (2026-12-18, under Marco's instruction of that night to apply Claude's recommendations); amended the same day for the smokes (below)
 
 ## Context
 
@@ -22,6 +22,10 @@ Option 1. Each smoke or fire has a picture of its floor shape at 4 units per pix
 - The cost: at the busiest moment of the suite's games a frame's own work goes from 0.4 to 1.1 ms at full speed on the development PC, and from 4.4 to 15.0 ms with the CPU slowed 4 times (iteration 9, task 01). Many more effects at once cost more (37.8 ms slowed 4 times with 15); the number of compositions a second is the first thing to lower if a phone struggles.
 - No `ctx.filter` (Safari has none on a canvas) and no WebGL: a softer edge or a blur is made by scaling a picture down and up.
 - Changing the look is a matter of numbers in one file, but each change of look on purpose may need the suite's thresholds looked at again.
+
+## Amendment (2026-12-18): smokes as puffs
+
+Task 06's first evaluation found the textured smokes dark and see-through (mean opacity 0.57 against 0.87 before), the shadow showing through their gaps, and no wisps at their end. Marco showed a reference (the 2D smokes of cs2.cam) and chose solid, light smokes. Smokes are now a cluster of round puffs laid once per shape over its floor cells (`canvas/effects/smokePuffs.ts`): about one every 32 units, larger deep inside, each small enough to end at the shape's drawn edge, so ADR-005's walls still hold; each a sprite lit from the top left, drawn from the top of the screen down, over its shadow as one layer seen only around them. The replay's time alone swells and sways them, the uneven front grows them, the thinning shrinks them at an even pace by their depth (as a share of the shape's deepest, so a wide disc and a narrow corridor thin alike) plus a ridged noise, each puff growing smaller as the smoke thins (strands and separate puffs are left), and an HE going off inside blows them away until its hole closes. The rest of this decision holds: one picture per effect at 4 units a pixel, recomposed at steps of the replay's time, no `ctx.filter`, no WebGL; fires keep the textures. Measured by the second evaluation, the puffs cost about what the textures did (a frame's work 5.9 to 8.2 ms at the median with the CPU slowed 4 times, against 5.8 to 7.7).
 
 ## References
 

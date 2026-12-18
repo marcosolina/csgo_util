@@ -9,7 +9,7 @@ import { PlaybackClock } from "../playback/PlaybackClock";
 import { ReplayIndex } from "../playback/replayIndex";
 import { drawBombOnMap, drawBombOnPlayers } from "./drawBomb";
 import { INavMesh } from "../floor/navMesh";
-import { drawEffects, EffectLayers } from "./drawEffects";
+import { drawEffects, EffectPictures } from "./drawEffects";
 import { drawHits, drawShotsAndKills } from "./drawEvents";
 import { drawBurstsAndBlinded, drawGrenadeFlights } from "./drawGrenades";
 import { drawRadar, drawWalkedArea } from "./drawMap";
@@ -59,22 +59,26 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
   // Each smoke's and fire's shape is worked out once, the first time it shows
   const shapes = useMemo(() => new FloorShapes(navMesh, index.replay.grenades), [navMesh, index]);
   // Their pictures are keyed by shape: those of a mesh or replay left behind are let go at the next frame
-  const layers = useMemo(() => new EffectLayers(), []);
+  const pictures = useMemo(() => new EffectPictures(), []);
 
-  // The shapes are worked out ahead, a few milliseconds at a time, so that a smoke's first draw does not
-  // cost a frame (on a slow phone a spread takes several milliseconds)
+  // The shapes and their looks (and the textures) are worked out ahead, a few milliseconds at a time, so
+  // that a smoke's first draw does not cost a frame (on a slow phone a spread takes several milliseconds)
   useEffect(() => {
     const pending = index.replay.grenades.filter((g) => g.detonateTick !== null && (g.type === "smoke" || g.type === "molotov" || g.type === "incendiary"));
     let next = 0;
     let timer = 0;
     const work = () => {
       const until = performance.now() + PREPARE_SLICE_MS;
-      while (next < pending.length && performance.now() < until) shapes.shapeOf(pending[next++]);
+      while (next < pending.length && performance.now() < until) {
+        const grenade = pending[next++];
+        const shape = shapes.shapeOf(grenade);
+        if (shape) pictures.prepare(shape, grenade);
+      }
       if (next < pending.length) timer = window.setTimeout(work, PREPARE_PAUSE_MS);
     };
     timer = window.setTimeout(work, PREPARE_PAUSE_MS);
     return () => window.clearTimeout(timer);
-  }, [shapes, index]);
+  }, [shapes, index, pictures]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -127,8 +131,8 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
           const samples = index.samplesAt(tick);
           const tickRate = index.replay.demo.tickRate;
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          // Under the players: smokes and fires, deaths, the bomb on the ground, grenades in the air, bullets and kills
-          drawEffects(ctx, grenades, projection, tickRate, shapes, layers);
+          // Under the players: scorch marks, fires and smokes, deaths, the bomb on the ground, grenades in the air, bullets and kills
+          drawEffects(ctx, grenades, projection, tickRate, shapes, pictures);
           drawDeaths(ctx, index.deathsAt(tick), projection, canvas);
           drawBombOnMap(ctx, bomb, icons, projection, canvas);
           drawGrenadeFlights(ctx, grenades, projection, canvas);
@@ -146,7 +150,7 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [canvas, projection, clock, index, icons, ratio, shapes, layers]);
+  }, [canvas, projection, clock, index, icons, ratio, shapes, pictures]);
 
   return (
     <Box ref={containerRef} data-testid="replay-canvas" sx={{ position: "relative", width: "100%", flex: 1, minHeight: 0 }}>

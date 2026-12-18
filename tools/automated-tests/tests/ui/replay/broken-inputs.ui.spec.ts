@@ -12,6 +12,8 @@ import type { ReplayPage } from '../../../pages/ReplayPage'
 const demo = DEMOS.longInferno
 /** The grid a smoke's or a fire's cells lie on, in game units (the page's FLOOR_CELL). */
 const CELL_UNITS = 8
+// A fire's scorch mark stays this long after it
+const SCORCH_SECONDS = 4
 
 async function playersDrawn(replayPage: ReplayPage, replay: IReplay) {
   const f = framesInPlay(replay, 3)[1]
@@ -51,8 +53,9 @@ test.describe('with a broken file', () => {
       expect(state.radar).toBe(demo.map)
       await playersDrawn(replayPage, replay)
 
-      // Two seconds into each of the first three smokes that last: every smoke and fire on screen is a
-      // disc, a square picture centred where it burst (to a cell of the grid), not spread over the floor.
+      // Two seconds into each of the first three smokes that last: every smoke and fire on screen (and a
+      // fire's scorch mark) is a disc, a square picture centred where it burst (to a cell of the grid), not
+      // spread over the floor.
       const rate = replay.demo.tickRate
       const smokes = replay.grenades.filter((g) => g.type === 'smoke' && g.detonateTick !== null && g.endTick !== null && g.x !== null && g.endTick - g.detonateTick > 3 * rate).slice(0, 3)
       expect(smokes.length, `smokes that last in ${demo.file}`).toBeGreaterThan(0)
@@ -61,7 +64,9 @@ test.describe('with a broken file', () => {
         const drawn = readFrame(await replayPage.frameAt(tick))
         const toCanvas = radarToCanvas(numbers, drawn.map!)
         const cell = (CELL_UNITS * drawn.map!.dw) / (drawn.map!.natural[0] - 2) / numbers.scale
-        const up = replay.grenades.filter((g) => g.x !== null && g.y !== null && g.detonateTick !== null && g.endTick !== null && g.detonateTick <= tick && tick <= g.endTick && ['smoke', 'molotov', 'incendiary'].includes(g.type))
+        // A fire's scorch mark stays 4 s after it (contents/replay/canvas/effects/effectLook.ts)
+        const lasts = (g: { type: string }) => (g.type === 'smoke' ? 0 : SCORCH_SECONDS * rate)
+        const up = replay.grenades.filter((g) => g.x !== null && g.y !== null && g.detonateTick !== null && g.endTick !== null && g.detonateTick <= tick && tick <= g.endTick + lasts(g) && ['smoke', 'molotov', 'incendiary'].includes(g.type))
         expect(drawn.layers.length, `smokes and fires drawn at ${tick}`).toBeGreaterThan(0)
         for (const layer of drawn.layers) {
           const where = `a smoke or fire drawn at ${tick} (${layer.dw.toFixed(1)} by ${layer.dh.toFixed(1)} px)`

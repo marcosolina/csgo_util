@@ -6,7 +6,13 @@
  * - The players canvas (`replay-players`): every redraw, from the `clearRect` that starts it, with
  *   its fills and strokes (each with its path), its texts (with their measured width, font size,
  *   alignment and baseline) and its pictures (a weapon icon's sprite is told by the SVG path its Path2D
- *   was made from), the tick the page's hook showed then and the canvas's size in device pixels.
+ *   was made from), the tick the page's hook showed then and the canvas's size in device pixels. With
+ *   `window.__probe.pixels` set, each picture that is no icon (a smoke's or fire's) also gets a summary
+ *   of its own pixels: a grid of GRID by GRID cells, each with its mean opacity, the mean brightness
+ *   of what it covers, how many of its pixels are near white (BRIGHT or more, mostly opaque: brighter
+ *   than any flame, so a fire's sparks) and how many are grey (a fire's thin smoke: no colour to speak
+ *   of, neither dark nor light, at least faintly there), read from the picture before it is drawn, so
+ *   nothing drawn around it counts.
  * - The map canvas (`replay-map`): every picture drawn on it, with where it landed, the size of the
  *   radar picture behind it (the page draws the picture less its outermost ring of pixels), the file it
  *   came from and the canvas's size then.
@@ -33,6 +39,7 @@ export function installCanvasProbe(): void {
     dy?: number
     dw?: number
     dh?: number
+    grid?: { n: number; alpha: number[]; light: number[]; bright: number[]; grey: number[] }
   }
   interface IFrame {
     tick: number | null
@@ -50,7 +57,40 @@ export function installCanvasProbe(): void {
     cw: number
     ch: number
   }
-  const probe = { frames: [] as IFrame[], keep: 4, current: null as IFrame | null, map: [] as IMapDraw[], errors: [] as string[] }
+  const probe = { frames: [] as IFrame[], keep: 4, current: null as IFrame | null, map: [] as IMapDraw[], errors: [] as string[], pixels: false }
+  const GRID = 24
+  const BRIGHT = 245
+  /** The picture's source rectangle as GRID by GRID cells: mean opacity (0 to 1) and mean brightness (0 to 255) of what is covered */
+  /* eslint-disable security/detect-object-injection -- numeric indexes into arrays of its own, computed below */
+  const gridOf = (source: HTMLCanvasElement, sx: number, sy: number, sw: number, sh: number) => {
+    const data = source.getContext('2d')?.getImageData(sx, sy, sw, sh).data
+    const alpha = new Array<number>(GRID * GRID).fill(0)
+    const light = new Array<number>(GRID * GRID).fill(0)
+    const count = new Array<number>(GRID * GRID).fill(0)
+    const bright = new Array<number>(GRID * GRID).fill(0)
+    const grey = new Array<number>(GRID * GRID).fill(0)
+    if (!data) return { n: GRID, alpha, light, bright, grey }
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const i = (y * sw + x) * 4
+        const cell = Math.min(GRID - 1, Math.floor((y * GRID) / sh)) * GRID + Math.min(GRID - 1, Math.floor((x * GRID) / sw))
+        const a = data[i + 3] / 255
+        count[cell] += 1
+        alpha[cell] += a
+        const luminance = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+        light[cell] += a * luminance
+        if (a >= 0.5 && luminance >= BRIGHT) bright[cell] += 1
+        const colour = Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2])
+        if (a >= 0.05 && colour <= 16 && luminance >= 50 && luminance <= 140) grey[cell] += 1
+      }
+    }
+    for (let c = 0; c < GRID * GRID; c++) {
+      light[c] = alpha[c] > 0 ? light[c] / alpha[c] : 0
+      alpha[c] = count[c] > 0 ? alpha[c] / count[c] : 0
+    }
+    return { n: GRID, alpha, light, bright, grey }
+  }
+  /* eslint-enable security/detect-object-injection */
   ;(window as unknown as { __probe: typeof probe }).__probe = probe
 
   const hookTick = (): number | null => {
@@ -141,6 +181,12 @@ export function installCanvasProbe(): void {
       return
     }
     const sprite = spriteSvg.get(source)
-    if (onPlayers(ctx)) push({ k: 'img', d: sprite?.d ?? null, fill: sprite?.fill ?? null, dx, dy, dw: dw ?? source.width, dh: dh ?? source.height })
+    if (!onPlayers(ctx)) return
+    const op: IOp = { k: 'img', d: sprite?.d ?? null, fill: sprite?.fill ?? null, alpha: ctx.globalAlpha, dx, dy, dw: dw ?? source.width, dh: dh ?? source.height }
+    if (probe.pixels && !sprite && source instanceof HTMLCanvasElement) {
+      const [sx, sy, sw, sh] = (a.length >= 9 ? a.slice(1, 5) : [0, 0, source.width, source.height]) as number[]
+      op.grid = gridOf(source, Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
+    }
+    push(op)
   })
 }

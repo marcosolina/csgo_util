@@ -68,15 +68,15 @@ export const INCENDIARY_SPREAD: ISpreadParams = { ...COMMON, radius: 137, maxWal
 
 /** A smoke's life from its burst (IX-037 section 4) */
 export const SMOKE_TIMING = {
-  /** The cloud pours along the floor: cells up to reach times easeOutCubic(t / growSeconds) */
-  growSeconds: 1,
+  /** The cloud pours along the floor: cells up to reach times easeOutCubic(t / growSeconds) (1 s until IX-044) */
+  growSeconds: 1.5,
   /** Opacity from 0 to full */
   fadeInSeconds: 0.25,
-  /** Full until then, then fading to nothing at endSeconds (or at smokegrenade_expired, or the round's end) */
+  /** Full until then, then thinning from its edges to nothing at endSeconds (or at smokegrenade_expired, or the round's end) */
   fullSeconds: 18.5,
   endSeconds: 22,
-  /** The reach shrinks by this share over the fade */
-  fadeShrink: 0.12,
+  /** While it thins it fades out over its last this many seconds */
+  lastSeconds: 1,
 };
 
 /** An HE grenade going off inside a smoke opens a hole in it (IX-037 section 4) */
@@ -101,4 +101,7 @@ export const FIRE_TIMING = {
   /** Its usual length when the replay has no end for it */
   molotovSeconds: 7,
   incendiarySeconds: 5.5,
+  /** Its scorch mark comes in under the flames over this time, and stays this long after the fire ends, fading (IX-044) */
+  scorchComeInSeconds: 1,
+  scorchSeconds: 4,
 };

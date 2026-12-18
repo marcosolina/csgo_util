@@ -2,6 +2,8 @@ import { GrenadeType } from "../../../services/dem-manager/replayInterfaces";
 import { IGrenadeMoment } from "../playback/grenadeMoment";
 import { IPlayerSample } from "../playback/replayIndex";
 import { dotRadius } from "./drawPlayers";
+import { FLASH_LOOK } from "./effects/effectLook";
+import { hash01 } from "./effects/noise";
 import { ICanvasSize, IProjection } from "./projection";
 
 /** A colour per grenade type, for its marker and trail */
@@ -13,9 +15,8 @@ export const GRENADE_COLORS: Record<GrenadeType, string> = {
   incendiary: "#ffb74d",
   decoy: "#81c784",
 };
-/** How far an HE's and a flash's burst rings reach, in world units */
+/** How far an HE's burst ring reaches, in world units */
 const HE_BURST_UNITS = 200;
-const FLASH_BURST_UNITS = 140;
 
 /** Under the players: each grenade in the air as a small marker of its colour with a fading trail, and the decoys at work */
 export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrenadeMoment, projection: IProjection, canvas: ICanvasSize) => {
@@ -59,7 +60,7 @@ export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrena
   ctx.restore();
 };
 
-/** Over the players: the HE and flash bursts, and a white halo on every player still blinded, fading as the blindness ends */
+/** Over the players: the HE bursts, the flashbangs going off, and a white halo on every player still blinded, fading as the blindness ends */
 export const drawBurstsAndBlinded = (
   ctx: CanvasRenderingContext2D,
   moment: IGrenadeMoment,
@@ -72,20 +73,14 @@ export const drawBurstsAndBlinded = (
   ctx.save();
   for (const burst of moment.bursts) {
     const [x, y] = projection.toCanvas(burst.at.x, burst.at.y);
-    const he = burst.grenade.type === "he";
-    const reach = (he ? HE_BURST_UNITS : FLASH_BURST_UNITS) * scale;
+    if (burst.grenade.type === "flash") {
+      drawFlash(ctx, x, y, burst.age, scale, burst.grenade.throwTick);
+      continue;
+    }
+    const reach = HE_BURST_UNITS * scale;
     const eased = 1 - (1 - burst.age) ** 3;
     ctx.globalAlpha = 1 - burst.age;
-    if (!he) {
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, Math.max(4, reach * eased));
-      glow.addColorStop(0, "rgba(255, 255, 255, 0.9)");
-      glow.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(4, reach * eased), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = he ? GRENADE_COLORS.he : "#fff";
+    ctx.strokeStyle = GRENADE_COLORS.he;
     ctx.lineWidth = Math.max(2, r / 2);
     ctx.beginPath();
     ctx.arc(x, y, Math.max(r, reach * eased), 0, Math.PI * 2);
@@ -107,3 +102,50 @@ export const drawBurstsAndBlinded = (
   }
   ctx.restore();
 };
+
+/**
+ * A flashbang going off (IX-044): a white to pale blue glare that blooms quickly, eight rays (four long,
+ * four short) at an angle of the grenade's own and a hot core, all fading out over the burst's time
+ * (`age` from 0 to 1). No ring: the game has none.
+ */
+function drawFlash(ctx: CanvasRenderingContext2D, x: number, y: number, age: number, scale: number, seed: number) {
+  const fade = (1 - age) ** 1.6;
+  const bloom = Math.min(1, age / FLASH_LOOK.bloomShare);
+  const glare = Math.max(4, FLASH_LOOK.glareUnits * scale * (0.4 + 0.6 * (1 - (1 - bloom) ** 3)));
+  ctx.globalAlpha = fade;
+  const light = ctx.createRadialGradient(x, y, 0, x, y, glare);
+  light.addColorStop(0, "rgba(255, 255, 255, 1)");
+  light.addColorStop(0.2, "rgba(246, 249, 255, 0.85)");
+  light.addColorStop(0.55, "rgba(215, 230, 255, 0.35)");
+  light.addColorStop(1, "rgba(200, 220, 255, 0)");
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.arc(x, y, glare, 0, Math.PI * 2);
+  ctx.fill();
+
+  const turn = (hash01(seed, 5, 9) * Math.PI) / 4;
+  for (let k = 0; k < 8; k++) {
+    const length = (k % 2 === 0 ? FLASH_LOOK.longRayUnits : FLASH_LOOK.shortRayUnits) * scale * (0.7 + 0.3 * bloom);
+    const half = (length * FLASH_LOOK.rayWidth) / 2;
+    const angle = turn + (k * Math.PI) / 4;
+    const tipX = x + Math.cos(angle) * length;
+    const tipY = y + Math.sin(angle) * length;
+    const ray = ctx.createLinearGradient(x, y, tipX, tipY);
+    ray.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    ray.addColorStop(1, "rgba(220, 235, 255, 0)");
+    ctx.fillStyle = ray;
+    ctx.beginPath();
+    ctx.moveTo(x - Math.sin(angle) * half, y + Math.cos(angle) * half);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(x + Math.sin(angle) * half, y - Math.cos(angle) * half);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const core = Math.max(1.5, FLASH_LOOK.coreShare * FLASH_LOOK.glareUnits * scale * (1 - age));
+  ctx.globalAlpha = Math.min(1, fade * 1.2);
+  ctx.fillStyle = "rgb(255, 253, 245)";
+  ctx.beginPath();
+  ctx.arc(x, y, core, 0, Math.PI * 2);
+  ctx.fill();
+}

@@ -32,7 +32,6 @@ export class FloorShapes {
     const shape: IShape = {
       spread: spread && spread.count > 0 ? spread : circleSpread(grenade.x, grenade.y, z, params.radius),
       onFloor: spread !== null && spread.count > 0,
-      colours: null,
       holes: null,
     };
     this.shapes.set(grenade, shape);
@@ -63,8 +62,6 @@ export interface IShape {
   spread: IFloorSpread;
   /** False for the disc drawn without a mesh or without floor under the burst */
   onFloor: boolean;
-  /** Each cell's colour, made on the first draw */
-  colours: string[] | null;
   /** The HE grenades that open a hole in it (smokes only), found on the first draw */
   holes: IReplayGrenade[] | null;
 }

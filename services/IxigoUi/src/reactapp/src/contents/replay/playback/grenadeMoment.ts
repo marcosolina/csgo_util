@@ -51,6 +51,8 @@ export interface IGrenadeMoment {
   bursts: IBurst[];
   smokes: IEffect[];
   fires: IEffect[];
+  /** Fires that have ended, while their scorch mark stays (FIRE_TIMING.scorchSeconds, never past their round's end): `elapsed` past `duration` */
+  scorches: IEffect[];
   decoys: IEffect[];
   blinded: IBlinded[];
 }
@@ -80,7 +82,7 @@ export function grenadeMomentAt(index: ReplayIndex, tick: number, speed: number,
   const replay = index.replay;
   const roundStart = index.roundStartAt(tick);
   const burstTicks = visibleTicks(BURST_MIN_TICKS, BURST_REAL_MS, speed, replay.demo.tickRate, playing);
-  const moment: IGrenadeMoment = { flights: [], bursts: [], smokes: [], fires: [], decoys: [], blinded: [] };
+  const moment: IGrenadeMoment = { flights: [], bursts: [], smokes: [], fires: [], scorches: [], decoys: [], blinded: [] };
 
   for (const grenade of replay.grenades) {
     if (grenade.throwTick > tick) break;
@@ -109,9 +111,15 @@ export function grenadeMomentAt(index: ReplayIndex, tick: number, speed: number,
       continue;
     }
     // Without an end event (the round ended first): the round's end, never past the effect's usual length
-    const end = grenade.endTick ?? Math.min(roundEndOf(index, burst), burst + Math.round(usualSeconds(grenade) * replay.demo.tickRate));
-    if (tick >= end) continue;
+    const roundEnd = roundEndOf(index, burst);
+    const end = grenade.endTick ?? Math.min(roundEnd, burst + Math.round(usualSeconds(grenade) * replay.demo.tickRate));
     const effect = { grenade, at, elapsed: tick - burst, duration: end - burst };
+    if (tick >= end) {
+      // A fire's scorch mark stays a few seconds after it, within its round
+      const fire = grenade.type === "molotov" || grenade.type === "incendiary";
+      if (fire && tick < Math.min(roundEnd, end + Math.round(FIRE_TIMING.scorchSeconds * replay.demo.tickRate))) moment.scorches.push(effect);
+      continue;
+    }
     if (grenade.type === "smoke") moment.smokes.push(effect);
     else if (grenade.type === "decoy") moment.decoys.push(effect);
     else moment.fires.push(effect);

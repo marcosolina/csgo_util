@@ -2,7 +2,7 @@
 
 All work items, grouped by epic. Types and states are defined in [process.md](process.md#work-items); the current iteration is on the [board](board.md). Items without an iteration are not planned yet.
 
-**Next free ID: IX-076**
+**Next free ID: IX-077**
 
 ## Epics
 
@@ -42,6 +42,7 @@ Marco's wish list (2026-12-13): the 2D map and later a 3D map, like his screensh
 | IX-043 | Story | As a player I want the replay to start playing as soon as I open it, at 1x from the start of round 1, rather than waiting for me to press play (Marco's wish of 2026-12-16), and to pause while I am on another tab (his choice after the evaluation of round 2) | Closed | 5 |
 | IX-044 | Story | As a player I want smokes, fires and flashbang bursts that look like the game's (Marco's wish of 2026-12-16, all the options he was offered): smokes that roll out from where they land along the floor over about 1.5 s, billow (slowly moving puffs, soft wavering edges), thin from the edges inward with wisps at the end, and are shaded as a volume (lighter centre, darker rims, a faint shadow); fires that spread from where the bottle broke over about a second, with moving flickering flame tongues and a few sparks, a dark scorch mark that stays a few seconds after, and a thin smoke rising from them; a flashbang burst that looks like the game's | Active | 9 |
 | IX-074 | Spike | How to draw moving, shaded smokes, fires and flashbang bursts on the replay's 2D canvas within a phone's budget, and what the suite reads of them ([research](research/IX-074-realistic-effects.md)): ready-made noise textures composed per effect into one picture, moved by the replay's time | Resolved | 9 |
+| IX-076 | Task | The suite's effect checks, notes of iteration 9's last evaluation outside its contract (task 06 round 4): the faint shadow check catches a shadow drawn at about 0.6 only, exactly at its bound, and one at 0.5 passes it (the floor test alone catches that one; a bound of 0.3 would leave the page's 0.19 clear); the wisp check on the long Inferno smoke it reads sits at its threshold (10 pieces over six moments against at least 10; deterministic, so it does not flicker, but a small change to the look can fail it), and a more stable measure or more smokes would give it room; specks put back around the Chalice discs (1 to 4 under 64 square units each) pass the whole spec | New | |
 | IX-013 | Story | As a player I want, for each team, the players' health, armor and helmet, defuse kit, money, weapon and grenades, and their kills and deaths so far, at the moment I am watching | New | 12 |
 | IX-014 | Story | As a player I want the round's clock (and the bomb's once planted), the score, a kill feed, and markers for kills and the plant on the round's timeline | New | 12 |
 | IX-015 | Story | As a player I want every map we play to show its real radar where one exists, both floors on two-floor maps (Nuke, Vertigo; Palais has three floor pictures, and on its main one, the only one drawn until then, the upper rooms are nearly black on the black background, 13% of its positions, seen by the evaluator of iteration 5's task 04b), and the walked area elsewhere (`extract-radars.js` already writes the floors' heights; the viewer's `IRadar` does not read them yet, and the replay keeps each player's height to pick the floor) | New | 13 |

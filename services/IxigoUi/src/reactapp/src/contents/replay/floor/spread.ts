@@ -25,9 +25,10 @@ import { areasNear, INavArea, INavMesh, NAV_GRID_SIZE } from "./navMesh";
  *    down), the rest spills onto the nearest floor below within `spillSearch`.
  *
  * How the drawing uses the result (all from the cells and their walking distances, nothing to recompute):
- * - Growth: t seconds after the burst, draw the first cellsWithin(spread, spread.reach * growthShare(t, grow))
- *   cells (they are sorted by walking distance), so the cloud pours along corridors.
- * - Fade: the same with a reach shrinking by SMOKE_TIMING.fadeShrink while the opacity goes to 0.
+ * - Growth: t seconds after the burst, draw the cells within spread.reach * growthShare(t, grow) of walking
+ *   distance (they are sorted by it), so the cloud pours along corridors; the drawing moves each cell's
+ *   distance a little by a noise, so that the front rolls out in lobes (canvas/effects/shapeFeatures.ts).
+ * - Fade: a smoke thins from its edges inward, by each cell's depth from the shape's edge (the same file).
  * - Each cell is the square of side `cell` centred on (x, y), drawn grown by `margin` (and softened): the
  *   mesh keeps a player's radius from the walls, the drawing gives it back.
  * - An HE hole: when touchesCells(spread, x, y, z, HE_HOLE.touch + cell / 2 + margin, HE_HOLE.height)
@@ -68,18 +69,6 @@ export const growthShare = (seconds: number, growSeconds: number): number => {
   if (!(seconds > 0)) return 0;
   const left = 1 - seconds / growSeconds;
   return 1 - left * left * left;
-};
-
-/** How many cells, from the first, lie within `walk` units of walking distance */
-export const cellsWithin = (spread: IFloorSpread, walk: number): number => {
-  let lo = 0;
-  let hi = spread.count;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (spread.distance[mid] <= walk) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 };
 
 /** True when (x, y, z) lies within `near` units (flat) of a cell and at most `height` above or below it */
@@ -543,7 +532,7 @@ const toResult = (parts: IPart[], params: ISpreadParams, floorZ: number, drawnAr
     result.distance[k] = p.distance[i];
     result.area[k] = p.area[i];
   }
-  // The farthest cell's distance as stored, so that cellsWithin(result, result.reach) is every cell
+  // The farthest cell's distance as stored: the growth reaches every cell at the reach
   result.reach = count ? result.distance[count - 1] : 0;
   return result;
 };

@@ -2,7 +2,7 @@
 
 ## :warning: **This project is still in development.** :warning:
 
-This project was created 4 years ago for CSGO servers. With CS2 few things have changed, so I'm updating the project to work with the new version of the game.
+This project was created in January 2021 for CSGO servers. With CS2 few things have changed, so I'm updating the project to work with the new version of the game.
 
 ![Rcon UI](./docs/pictures/ixigo-logo.png)
 

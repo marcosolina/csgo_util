@@ -42,6 +42,8 @@ Below, `CS2` and `S2V` stand for the first and the third.
 
    It refuses a bad item and writes nothing. Look at the new picture with the Read tool; to use another, put it in `services/IxigoUi/src/reactapp/public/maps/cs2/` under the same name and run the tool again.
 
+   The Stats pages (a match's page, a map's page) take a map's picture from elsewhere: `services/IxigoUi/src/reactapp/public/maps/<map>.jpg`, by the name the demos give (a Workshop map named `workshop_<id>_<map>` reads `workshop-<id>-<map>.jpg`). When that file is missing, copy the picker's picture there under that name (Dogtown, the Cobblestone of CS:GO and Rush were added so in iteration 8); the automated tests' `tests/ui/stats/maps.ui.spec.ts` checks every match of the local statistics.
+
 3. **Subscribe.** For a Workshop item, open `https://steamcommunity.com/sharedfiles/filedetails/?id=<id>` in Marco's Chrome and ask him to subscribe; Steam downloads it when it runs. Wait until `E:/SteamLibrary/steamapps/workshop/content/730/<id>/` has a `.vpk`.
 
 4. **Radar and mesh.**

@@ -80,7 +80,7 @@ Option 1, with the guard. Extract every radar with an all-maps mode like the mes
 
 ## Open points
 
-- The two-floor maps (de_nuke, de_train, de_vertigo, cs_militia, ar_baggage) get both pictures now; using the lower floor stays with IX-015 (iteration 11).
+- The two-floor maps (de_nuke, de_train, de_vertigo, cs_militia, ar_baggage) get both pictures now; using the lower floor stays with IX-015 (iteration 12).
 - 13 Workshop items of our demos are not on the PC (bunker 3085200029, de_cbble_csgo 3070293560, pertormancer_test_coastline 3181655247, cs_assault 3070594412, cs_agency 3070584943, de_maginot 3195399109, de_mission 3084661017, de_thera 3121217565, de_highland 3150246494, de_biome 3075706807, de_codewise_cs2 3100864853, de_dust_hr 3127729110, de_sevirno_prefab 3157804628): 59 games. Marco can subscribe to them in Steam, then the same run extracts them.
 - de_palais (12 games), de_edin, de_mills, de_whistle and the community maps named by name in `addons` (de_rooftop, de_jura, de_palacio, de_golden, cs_shelter, de_dogtown, cs_alpine, de_fachwerk, de_debris) are not in the install: walked area.
 

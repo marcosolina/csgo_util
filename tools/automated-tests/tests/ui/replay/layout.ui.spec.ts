@@ -16,7 +16,7 @@ test('the page fits the screen: no scrolling either way, every control on screen
   expect(scroll.width, `the page's width against the screen's ${viewport.width} px`).toBeLessThanOrEqual(viewport.width)
   expect(scroll.height, `the page's height against the screen's ${viewport.height} px`).toBeLessThanOrEqual(viewport.height)
 
-  const controls = [replayPage.play, replayPage.timeline, replayPage.speed(8), replayPage.rounds.getByRole('button').first(), replayPage.rounds.getByRole('button').last()]
+  const controls = [replayPage.play, replayPage.timeline, replayPage.speed(8), replayPage.share, replayPage.rounds.getByRole('button').first(), replayPage.rounds.getByRole('button').last()]
   for (const control of controls) {
     const box = await control.boundingBox()
     expect(box, String(control)).not.toBeNull()

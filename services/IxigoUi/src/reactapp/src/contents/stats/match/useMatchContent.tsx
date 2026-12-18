@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next";
 import { IMatchContent } from "./interfaces";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MRT_Cell, MRT_ColumnDef } from "material-react-table";
-import { useGetStats, IMatchResults, MATCH_RESULTS_REQUEST } from "../../../services";
+import { useGetStats, IMatchResults, MATCH_RESULTS_REQUEST, useMatchDemoFiles } from "../../../services";
+import { WatchReplayButton } from "../../replay";
+import { isCs2DemFileName } from "../../replay/WatchReplayButton";
 import { QueryStatus } from "../../../lib/http-requests";
 import { Box } from "@mui/material";
 import { TFunction } from "i18next";
@@ -97,6 +99,32 @@ function createColumnDefinition(
   return cell;
 }
 
+/**
+ * The Watch column, right after the date (IX-038): the match's replay, on a CS2 match only; nothing on a group's row.
+ */
+function createWatchColumn(t: TFunction<"translation", undefined, "translation">, demoFiles: Map<number, string>): MRT_ColumnDef<IMatchResults> {
+  return {
+    id: "watch",
+    // The table keeps each row's values until its data changes, and the matches' demos (MATCH_STATS) may answer after
+    // the matches: the cell looks the demo up as it draws instead, so a later answer still brings the buttons
+    accessorFn: (row) => row.match_id,
+    header: t(`${COL_HEADERS_BASE_TRANSLATION_KEY}.watch.header`),
+    size: SMALL_COL_SIZE,
+    enableSorting: false,
+    enableColumnFilter: false,
+    // Nothing of it is text on the screen: the search box must not match it
+    enableGlobalFilter: false,
+    enableGrouping: false,
+    enableColumnActions: false,
+    Header: customHeader<IMatchResults>(t(`${COL_HEADERS_BASE_TRANSLATION_KEY}.watch.tooltip`)),
+    Cell: ({ cell }: { cell: MRT_Cell<IMatchResults> }) => {
+      const file = demoFiles.get(cell.row.original.match_id) ?? "";
+      return !cell.row.getIsGrouped() && isCs2DemFileName(file) ? <WatchReplayButton fileName={file} from="stats" /> : null;
+    },
+    AggregatedCell: () => null,
+  };
+}
+
 export const useMatchContent = (): IMatchContent => {
   const { t } = useTranslation();
   const [data, setData] = useState<IMatchResults[]>([]);
@@ -111,19 +139,23 @@ export const useMatchContent = (): IMatchContent => {
 
   // Get the data
   const qMatchRequest = useGetStats(MATCH_RESULTS_REQUEST);
+  const { files: demoFiles, refetch: refetchDemoFiles } = useMatchDemoFiles();
 
   // Create the columns
   const columns = useMemo<MRT_ColumnDef<IMatchResults>[]>(() => {
     const cols: MRT_ColumnDef<IMatchResults>[] = [];
     COLUMNS_ORDER.forEach((key) => {
       cols.push(createColumnDefinition(key, t, mapNamePathUpdater, matchPathUpdater));
+      if (key === "match_date") cols.push(createWatchColumn(t, demoFiles));
     });
     return cols;
-  }, [t, mapNamePathUpdater, matchPathUpdater]);
+  }, [t, mapNamePathUpdater, matchPathUpdater, demoFiles]);
 
   const refetch = useCallback(() => {
     qMatchRequest.refetch();
-  }, [qMatchRequest]);
+    // A match parsed since the page opened gets its Watch button too
+    refetchDemoFiles();
+  }, [qMatchRequest, refetchDemoFiles]);
 
   // Create the data
   useEffect(() => {

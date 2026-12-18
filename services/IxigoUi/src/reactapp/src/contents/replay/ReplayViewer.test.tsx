@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { SnackbarProvider } from "notistack";
 import { IReplay } from "../../services/dem-manager";
 import { PlaybackClock } from "./playback/PlaybackClock";
 import { IReplayTestHook } from "./playback/testHook";
@@ -34,13 +35,16 @@ const replay: IReplay = {
   bombEvents: [],
 };
 
+// The page's providers that the viewer uses: the toasts
+const inPage = (viewer: React.ReactElement) => <SnackbarProvider>{viewer}</SnackbarProvider>;
+
 describe("ReplayViewer", () => {
   beforeEach(() => {
     mockClocks.length = 0;
   });
 
   it("plays the replay as soon as it shows, from its first tick at 1x", () => {
-    render(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} />);
+    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" />));
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     expect(clock.isPlaying()).toBe(true);
     expect(clock.getSpeed()).toBe(1);
@@ -49,16 +53,14 @@ describe("ReplayViewer", () => {
   });
 
   it("pauses the replay when it goes away", () => {
-    const { unmount } = render(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} />);
+    const { unmount } = render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" />));
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     unmount();
     expect(clock.isPlaying()).toBe(false);
   });
 
   it("tells a test what it shows on window.__ixigoReplay, and takes it off when it goes away", () => {
-    const { unmount } = render(
-      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={true} radarLoading={false} navMesh={null} />
-    );
+    const { unmount } = render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={true} radarLoading={false} navMesh={null} search="" />));
     const hook = (window as unknown as { __ixigoReplay?: IReplayTestHook }).__ixigoReplay;
     expect(hook?.file).toBe("auto-test.dem");
     expect(hook?.radar).toBeNull();
@@ -68,5 +70,21 @@ describe("ReplayViewer", () => {
     expect(hook?.tick()).toBeGreaterThanOrEqual(1008);
     unmount();
     expect("__ixigoReplay" in window).toBe(false);
+  });
+
+  it("opens at the round and time its address names, and plays from there", () => {
+    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="?round=1&t=0.125" />));
+    const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
+    expect(clock.isPlaying()).toBe(true);
+    expect(clock.getTick()).toBeGreaterThanOrEqual(1008);
+    expect(clock.getTick()).toBeLessThan(1016);
+    expect(screen.queryByText(/page\.replay\.address/)).toBeNull();
+  });
+
+  it("warns in a toast when the address names a round the replay does not have, and opens at round 1", async () => {
+    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="?round=4" />));
+    const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
+    expect(clock.getTick()).toBeLessThan(1008);
+    expect(await screen.findByText("page.replay.address.badRound")).toBeTruthy();
   });
 });

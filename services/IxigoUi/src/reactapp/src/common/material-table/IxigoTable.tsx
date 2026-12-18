@@ -73,7 +73,8 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
         data={data}
         initialState={{
           showColumnFilters: false,
-          columnVisibility,
+          // Never undefined: the column menu reads it, and without it the page went blank as the menu opened
+          columnVisibility: columnVisibility || {},
           density: "compact",
           expanded: expanded || {},
           pagination: pagination || { pageIndex: 0, pageSize: 10 },

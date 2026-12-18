@@ -1,6 +1,7 @@
 import { IReplay } from "../../services/dem-manager";
 import { IRadar } from "../../services/radars";
 import { INavMesh } from "./floor/navMesh";
+import { ReplayOrigin } from "./navigation";
 
 /** What the replay page shows: one message per state, the viewer when ready */
 export type ReplayPageState = "loading" | "building" | "ready" | "notFound" | "notCs2" | "buildFailed" | "failed" | "outdated";
@@ -24,4 +25,14 @@ export interface IUseReplayContentResult {
 
 export interface IWatchReplayButtonProps {
   fileName: string;
+  /** The page the button is on: the replay's back button goes back there */
+  from: ReplayOrigin;
+  /** The replay address's query string, `?round=7` to open a round */
+  query?: string;
+  /** The tooltip and the accessible name; "Watch the replay" when not given */
+  label?: string;
+  /** `watch-replay` when not given */
+  testId?: string;
+  /** Called with the button before the replay opens: the page can remember where it was */
+  onOpen?: (button: HTMLElement) => void;
 }

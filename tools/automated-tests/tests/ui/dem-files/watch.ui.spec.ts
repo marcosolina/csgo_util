@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect } from '../../../fixtures/test'
 import { DEMOS } from '../../../lib/demos'
 import { readDemo } from '../../../lib/scratchDemos'
+import { settings } from '../../../lib/settings'
 import { listDemFiles } from '../../../services/dem-manager/files'
 
 // The Dem files page's way into a replay: a Watch button on each CS2 demo, none on a CSGO one; and its
@@ -40,7 +41,8 @@ test('Watch opens the replay at its address; a reload keeps it; the back button 
   expect(again.file).toBe(first.file)
 
   await page.locator('header').getByRole('button').first().click()
-  await expect(page).toHaveURL(/\/demfiles$/)
+  // Back to the page as it was left, its night in the address (IX-047; the whole check in back.ui.spec.ts)
+  await expect(page).toHaveURL(`${settings().ui}/demfiles?night=${demo.night}`)
 })
 
 test('the download button gives the demo byte for byte', async ({ page, demFilesPage }) => {

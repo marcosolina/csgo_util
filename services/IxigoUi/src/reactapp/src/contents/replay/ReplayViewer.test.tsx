@@ -5,11 +5,17 @@ import { PlaybackClock } from "./playback/PlaybackClock";
 import { IReplayTestHook } from "./playback/testHook";
 import ReplayViewer from "./ReplayViewer";
 
-// The canvas draws nothing in jsdom: keep the clock it is given, to see what the viewer did with it
+// The canvas draws nothing in jsdom: keep the clock it is given, to see what the viewer did with it, and count
+// its mounts, to see whether the phone turning made a new one
 const mockClocks: unknown[] = [];
+const mockMounts = { count: 0 };
 jest.mock("./canvas/ReplayCanvas", () => ({
   __esModule: true,
-  default: (props: { clock: unknown }) => {
+  default: function MockReplayCanvas(props: { clock: unknown }) {
+    const { useEffect } = jest.requireActual("react");
+    useEffect(() => {
+      mockMounts.count += 1;
+    }, []);
     mockClocks.push(props.clock);
     return null;
   },
@@ -79,6 +85,21 @@ describe("ReplayViewer", () => {
     expect(clock.getTick()).toBeGreaterThanOrEqual(1008);
     expect(clock.getTick()).toBeLessThan(1016);
     expect(screen.queryByText(/page\.replay\.address/)).toBeNull();
+  });
+
+  it("keeps the map and its clock when the phone turns: the canvas is not made again", () => {
+    const viewer = (sideways: boolean) => (
+      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={true} radarLoading={false} navMesh={null} search="" sideways={sideways} />
+    );
+    const { rerender } = render(inPage(viewer(false)));
+    expect(screen.getByTestId("replay-walked-area")).toBeTruthy();
+    const mounts = mockMounts.count;
+    rerender(inPage(viewer(true)));
+    // Sideways the note goes in the controls' column (mocked here), not above the map
+    expect(screen.queryByTestId("replay-walked-area")).toBeNull();
+    rerender(inPage(viewer(false)));
+    expect(mockMounts.count).toBe(mounts);
+    expect(new Set(mockClocks).size).toBe(1);
   });
 
   it("warns in a toast when the address names a round the replay does not have, and opens at round 1", async () => {

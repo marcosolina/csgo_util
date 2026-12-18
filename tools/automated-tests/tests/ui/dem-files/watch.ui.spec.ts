@@ -40,7 +40,7 @@ test('Watch opens the replay at its address; a reload keeps it; the back button 
   const again = await replayPage.ready()
   expect(again.file).toBe(first.file)
 
-  await page.locator('header').getByRole('button').first().click()
+  await page.getByTestId('replay-back').click()
   // Back to the page as it was left, its night in the address (IX-047; the whole check in back.ui.spec.ts)
   await expect(page).toHaveURL(`${settings().ui}/demfiles?night=${demo.night}`)
 })

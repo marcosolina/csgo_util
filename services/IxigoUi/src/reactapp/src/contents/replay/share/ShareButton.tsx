@@ -9,23 +9,25 @@ import { ReplayIndex } from "../playback/replayIndex";
 import ShareDialog, { IShareLink } from "./ShareDialog";
 import { momentLink, momentOf, replayLink } from "./shareLinks";
 
-interface IShareButtonProps {
-  index: ReplayIndex;
-  clock: PlaybackClock;
+interface IShare {
+  /** Pauses the replay, so the map shows the moment shared, and opens the dialog */
+  open: () => void;
+  /** The dialog, to render where it stays mounted when the controls are arranged anew (a phone turned, IX-062) */
+  dialog: JSX.Element;
 }
 
 /**
- * Share, beside the speeds (IX-048): pauses the replay, so the map shows the moment shared, and opens the dialog
- * with the replay's link and the moment's (5 seconds before the tick shown, not before its round's start)
+ * Share (IX-048): the dialog with the replay's link and the moment's (5 seconds before the tick shown, not before its
+ * round's start). Kept apart from its button, so the dialog stays open while the button moves to another arrangement
  */
-const ShareButton: React.FC<IShareButtonProps> = ({ index, clock }) => {
+export const useShare = (index: ReplayIndex, clock: PlaybackClock): IShare => {
   const { t } = useTranslation();
   // Kept while the dialog closes, so its content does not empty during the animation
   const [links, setLinks] = useState<IShareLink[]>([]);
   const [shown, setShown] = useState(false);
   const { file, map } = index.replay.demo;
 
-  const openDialog = () => {
+  const open = () => {
     clock.pause();
     const origin = window.location.origin;
     const found: IShareLink[] = [{ key: "replay", label: t(`${LANG_BASE_PATH}.share.replay`), url: replayLink(origin, file) }];
@@ -39,16 +41,18 @@ const ShareButton: React.FC<IShareButtonProps> = ({ index, clock }) => {
     setShown(true);
   };
 
-  return (
-    <>
-      <Tooltip title={t(`${LANG_BASE_PATH}.share.button`) as string}>
-        <IconButton data-testid="replay-share" color="primary" aria-label={t(`${LANG_BASE_PATH}.share.button`) as string} onClick={openDialog}>
-          <ShareIcon />
-        </IconButton>
-      </Tooltip>
-      <ShareDialog open={shown} onClose={() => setShown(false)} title={`${map} · ${file}`} links={links} />
-    </>
-  );
+  return { open, dialog: <ShareDialog open={shown} onClose={() => setShown(false)} title={`${map} · ${file}`} links={links} /> };
 };
 
-export default ShareButton;
+/** Share's button, beside the speeds, or at the top of the column on a phone held sideways */
+export const ShareButton: React.FC<{ onClick: () => void; size?: "small" | "medium" }> = ({ onClick, size }) => {
+  const { t } = useTranslation();
+  return (
+    // Not interactive, as play's: an open tooltip would sit over the round and the clock in the column
+    <Tooltip title={t(`${LANG_BASE_PATH}.share.button`) as string} disableInteractive>
+      <IconButton data-testid="replay-share" color="primary" size={size} aria-label={t(`${LANG_BASE_PATH}.share.button`) as string} onClick={onClick}>
+        <ShareIcon />
+      </IconButton>
+    </Tooltip>
+  );
+};

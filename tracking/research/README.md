@@ -19,6 +19,7 @@ One file per research topic, named after the spike that produced it: `IX-NNN-sho
 | IX-059 | The Playwright suite: the evaluators' checks worth keeping and the bugs they caught, 15 of the 17 old Cucumber scenarios still worth having (two need event-dispatcher and players-manager in the local stack), the layout to copy, about 15 named local demos, the test ids and hook the pages lack | [IX-059-automated-tests.md](IX-059-automated-tests.md) | Done |
 | IX-067 | Getting to and from a replay: deep links already work, a statistics round N is the replay's round N on all 14 CS2 demos, the Dem files page lost on every replay, the Stats pages' demo from `MATCH_STATS`, the replay's start, copy and share | [IX-067-replay-navigation.md](IX-067-replay-navigation.md) | Done |
 | IX-074 | Realistic smokes, fires and flashbang bursts: today's drawing, at most 4 at once in the named games, ready-made noise textures composed per effect into one picture, moved by the replay's time, what the suite reads | [IX-074-realistic-effects.md](IX-074-realistic-effects.md) | Done |
+| IX-077 | The replay page on a phone held sideways: the map limited by the height (the header and the controls take 47% of an 844 by 390 screen), a column of controls beside it doubles it, no full screen on an iPhone, the light bands not reproduced | [IX-077-phone-sideways.md](IX-077-phone-sideways.md) | Done |
 
 ## Format of a research file
 

@@ -38,7 +38,7 @@ test("each round's button opens the replay at that round, and the replay's butto
     expect(state.round, `round ${n}`).toBe(n)
     expect(state.tick, `round ${n}'s start`).toBe(replay.rounds[n - 1].startTick)
     await expect(replayPage.roundLabel, `round ${n}'s label`).toHaveText(`Round ${n}`)
-    const back = page.locator('header').getByRole('button').first()
+    const back = page.getByTestId('replay-back')
     await expect(back).toHaveAccessibleName('Rounds')
     await back.click()
     await expect(page).toHaveURL(`${settings().ui}/stats/match/${id}/rounds`)

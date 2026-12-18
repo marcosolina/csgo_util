@@ -1,6 +1,6 @@
 # Iteration 9: realistic smokes, fires and flashbang bursts
 
-**Status:** Release · **Started:** 2026-12-18 (plan approved under Marco's instruction of that night)
+**Status:** Review: live since 2026-12-18 · **Started:** 2026-12-18 (plan approved under Marco's instruction of that night)
 
 ## Goal
 
@@ -195,6 +195,8 @@ A fresh agent reviews the change, reading only; its findings fixed or put to the
 | 11 | Dead code and stale text: `cellsWithin` used only by tests, `maxDepth` unused, the paint's rule repeated instead of `isShown`, the white rings' comment, `layers` for the pictures, the scorch's seconds among the looks, a fire passing the smoke's wisps, three numbers of the plan unlike the code | Fixed: `cellsWithin` and `maxDepth` gone, `isShown` used, the comments and names, `FIRE_TIMING.scorchSeconds`, no wisps for a fire, the plan's numbers corrected |
 | 12 | The suite's README and `CLAUDE.md` not yet updated | Done in task 07 |
 
+**Released (2026-12-18).** Pull request #211 (commit 98c18872) merged at 13:12 with the bypass, after round 4 passed and under Marco's choice of round 3; Jenkins #20 deployed `a19a3d4f` (SUCCESS in 27 minutes). Checked on the live site: the page serves `main.87ad33b3.js`, the build the evaluator passed, and the Mirage 2024 replay's round 9 shows the puff smoke and the HE going off inside it. Links for Marco's checklist: Mirage 2024 (`auto-20240805-1910-de_mirage-Counter-Strike_2.dem`) round 1 at 29 s (a smoke), 49 s (it thins), 32 s (a fire), round 2 at 51 s (a flashbang), round 9 at 30 s (an HE in a smoke); Inferno 2025-11-03 round 2 at 23 s and 44 s, round 3 at 70 s, round 1 at 22 s; Dogtown 2025-05-12 round 10 at 25 s and 45 s, round 11 at 24 s, round 4 at 20 s.
+
 ## Test checklist (Marco)
 
 On the live site, from the links Claude leaves, in Chrome on the PC and on the iPhone:
@@ -203,6 +205,14 @@ On the live site, from the links Claude leaves, in Chrome on the PC and on the i
 2. A fire: flames that move with sparks, a thin smoke, a scorch mark that stays a few seconds after.
 3. A flashbang: a bright glare with rays, gone at once.
 4. On the iPhone, the replay plays as smoothly as before during those moments.
+
+## Retrospective
+
+Written on 2026-12-18, at the release.
+
+- **What went well.** Measuring the cost first (task 01) and keeping the drawing deterministic per tick made every look checkable: the suite reads a smoke's or a fire's own picture, and 30 breakages each failed the check that names them. Marco's reference (cs2.cam's 2D smokes) settled the smokes' look in one step once it came, and he liked the result in his Chrome before the evaluator saw it.
+- **What did not.** Four rounds of task 06 where three are the rule: round 1 found the smokes dark and see-through and the cost measured on the development server instead of the built page, rounds 2 and 3 found wisps that a disc did not leave and checks at their thresholds. A look's measure should be taken on the built page and across every kind of shape (mesh and disc) before the first evaluation, with its threshold set by the breakage that should fail it, not by the page that passes.
+- **Carried forward.** Marco's checklist and the iPhone's smoothness, after the release; the three notes of round 4 outside its contract (IX-076); the cost with the CPU slowed 6 times (14 to 18 ms a frame at the median), which the iPhone check decides.
 
 ## Research
 
@@ -220,3 +230,4 @@ On the live site, from the links Claude leaves, in Chrome on the PC and on the i
 - 2026-12-18, Evaluate. Task 06 round 2: fail (no wisps on the discs; three breakages through: unlit puffs, puffs past the walls, the thinning by its noise alone; the smokes short of their walls, specks). Fixed for round 3 with Claude's recommendations (see task 06): the thinning by the depth's share, stronger wisps, the puffs reaching the edge, no speck; the suite's checks for each; the whole default suite: 360 passed. Round 3 started.
 - 2026-12-18, Evaluate. Task 06 round 3: fail on small points (2 of 25 smokes left as one piece; no check for the scorch fading or the shadow's strength; thinning checks at their thresholds). Marco chose to fix and run a fourth round: the puffs shrink as the smoke thins, the checks added and given margin (see task 05); the whole default suite: 360 passed. Round 4 started.
 - 2026-12-18, Evaluate. Task 06 round 4: pass (every criterion held; 36 of 38 breakages caught by their own check; the suite passed twice, 360 tests each; three notes outside the contract put to the backlog as IX-076). Release: the commit, the pull request and its merge, under Marco's choice of round 3 ("Fix + round 4", the release after it).
+- 2026-12-18, Release. Pull request #211 merged (commit 98c18872, merge a19a3d4f); Jenkins #20 deployed it in 27 minutes; checked on the live site. Review: the retrospective written; Marco's checklist left for after the release.

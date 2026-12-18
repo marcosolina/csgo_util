@@ -139,6 +139,15 @@ export interface IMatchResults {
   team2_total_wins: number;
 }
 
+/** A row of the MATCH_STATS table: the match's demo, as the server stores it */
+export interface IMatchStats {
+  match_id: number;
+  /** The demo's full path on the server, for example /var/www/html/cstrike/demfiles/2025-06-30/auto-…dem */
+  match_filename: string;
+  mapname: string;
+  match_date: string;
+}
+
 export interface ITeamMatchResults {
   usernames: string;
   steamid: string;

@@ -17,6 +17,7 @@ import { PlaybackClock } from "./playback/PlaybackClock";
 import { ReplayIndex } from "./playback/replayIndex";
 import { clockLabelAt } from "./playback/clockLabel";
 import { usePlaybackState } from "./playback/usePlaybackState";
+import ShareButton from "./share/ShareButton";
 
 interface IPlaybackControlsProps {
   index: ReplayIndex;
@@ -118,7 +119,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
         item
         xs={XS_FULL}
         sm={SM_FIT}
-        sx={{ display: "flex", justifyContent: "center" }}
+        sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 1 }}
       >
         <ToggleButtonGroup
           size="small"
@@ -135,6 +136,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+        <ShareButton index={index} clock={clock} />
       </Grid>
       <Grid item xs={XS_FULL}>
         <Box

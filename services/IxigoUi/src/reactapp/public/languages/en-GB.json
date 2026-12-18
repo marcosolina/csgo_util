@@ -9,6 +9,8 @@
     "replay": {
       "watch": "Watch the replay",
       "back": "Dem files",
+      "backStats": "Stats",
+      "backRounds": "Rounds",
       "loading": "Loading the replay",
       "preparing": "Preparing the replay: the first time a game is opened this takes a few seconds",
       "walkedArea": "No radar for {{map}} yet: the map is drawn from where the players walked",
@@ -16,6 +18,24 @@
       "radarLoading": "The radar of {{map}} is still loading: the map is drawn from where the players walked until it comes",
       "retry": "Try again",
       "reload": "Reload the page",
+      "share": {
+        "button": "Share this replay or this moment",
+        "title": "Share",
+        "replay": "This replay, from round 1",
+        "moment": "This moment: round {{round}} from {{clock}}",
+        "freezeTime": "freeze time {{time}}",
+        "copy": "Copy",
+        "copied": "Copied",
+        "send": "Share",
+        "close": "Close",
+        "copyFailed": "The link could not be copied: it is selected in its field, copy it by hand.",
+        "shareFailed": "The link could not be shared."
+      },
+      "address": {
+        "badRound": "This replay has no round \"{{round}}\" (it has {{count}}): playing from round 1.",
+        "badTime": "Round {{round}} lasts {{length}}, so \"{{time}}\" seconds is not in it: playing from the round's start.",
+        "noRounds": "This replay has no rounds: playing from its start."
+      },
       "errors": {
         "notFound": "This demo does not exist.",
         "notCs2": "This is a CSGO demo: the replay viewer plays CS2 demos only.",
@@ -613,6 +633,7 @@
         "header": "Match",
         "column-headers": {
           "match_date": { "tooltip": "Match Date", "header": "Date" },
+          "watch": { "tooltip": "Watch the match's replay (CS2 matches)", "header": "Replay" },
           "mapname": { "tooltip": "Map Name", "header": "Map" },
           "team1_total_wins": { "tooltip": "Team 1 Round Wins", "header": "" },
           "team2_total_wins": { "tooltip": "Team 2 Round Wins", "header": "" },
@@ -630,6 +651,7 @@
           "duels": "Duels"
         },
         "roundscorecard": {
+          "watch": "Watch round {{number}} in the replay",
           "column-headers": {
             "team1.total_equipment_value": {
               "tooltip": "Starting equipment value/cash spent for Team 1",

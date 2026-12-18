@@ -14,6 +14,7 @@ import {
   IWeaponMatchData,
   IPlayerMatch,
   IWeaponMapData,
+  IMatchStats,
 } from "./interfaces";
 
 /**
@@ -35,6 +36,13 @@ export const PLAYERS_STATS__REQUEST: IGetStatsRequest<IPlayerMatch> = {
  */
 export const MATCH_RESULTS_REQUEST: IGetStatsRequest<IMatchResults> = {
   viewName: "MATCH_RESULTS",
+};
+
+/**
+ * Each match's demo file (IX-038, IX-039): all matches, or one with `queryParams: { match_id }`.
+ */
+export const MATCH_STATS_REQUEST: IGetStatsRequest<IMatchStats> = {
+  viewName: "MATCH_STATS",
 };
 
 export const MATCH_TEAM_RESULT_REQUEST: IGetStatsRequest<ITeamMatchResults> = {

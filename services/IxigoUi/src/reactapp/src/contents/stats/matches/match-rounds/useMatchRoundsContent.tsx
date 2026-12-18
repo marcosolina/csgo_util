@@ -8,7 +8,12 @@ import {
   ROUND_KILL_EVENTS_REQUEST,
   ROUND_EVENTS_REQUEST,
   useGetStats,
+  useMatchDemoFiles,
 } from "../../../../services";
+import { Box } from "@mui/material";
+import { WatchReplayButton } from "../../../replay";
+import { isCs2DemFileName } from "../../../replay/WatchReplayButton";
+import { ROUND_PARAM } from "../../../replay/playback/addressStart";
 import { MRT_ColumnDef } from "material-react-table";
 import { QueryStatus } from "../../../../lib/http-requests";
 import customHeader from "../../../../common/material-table/custom-header/customHeader";
@@ -42,7 +47,8 @@ const COLUMNS_ORDER: string[] = [
 function createColumnDefinition(
   key: string,
   maxValue: number,
-  t: TFunction<"translation", undefined, "translation">
+  t: TFunction<"translation", undefined, "translation">,
+  demoFile: string | undefined
 ): MRT_ColumnDef<ITableRound> {
   const cell: MRT_ColumnDef<ITableRound> = {
     id: key,
@@ -75,6 +81,28 @@ function createColumnDefinition(
     );
   }
 
+  // The round's number, and a button opening the replay at that round on a CS2 match (IX-039): the statistics'
+  // round N is the replay's round N (IX-067)
+  if (key === "round") {
+    cell.Cell = ({ cell }: { cell: any }) => {
+      const round = cell.getValue() as number;
+      return (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          {round}
+          {demoFile && isCs2DemFileName(demoFile) && (
+            <WatchReplayButton
+              fileName={demoFile}
+              from="rounds"
+              query={`?${ROUND_PARAM}=${round}`}
+              label={t("page.stats.match.roundscorecard.watch", { number: round }) as string}
+              testId="watch-round"
+            />
+          )}
+        </Box>
+      );
+    };
+  }
+
   if (key === "team1.round_end_reason") {
     cell.Cell = (props: { cell: any; row: { index: number } }) => (
       <RoundEndReasonCell {...props} team={key.startsWith("team1") ? "team1" : "team2"} />
@@ -91,6 +119,7 @@ export const useMatchRoundsContent = (request: IMatchRoundContentRequest): IUseM
     maxValue: 0,
   });
   const [playerStats, setPlayerStats] = useState<ITeamMatchResults[] | null>(null);
+  const demoFile = useMatchDemoFiles(request.match_id).files.get(request.match_id);
 
   // Define the requests
   const qRoundScorecardRequest = useGetStats<IMatchRound>({
@@ -124,14 +153,17 @@ export const useMatchRoundsContent = (request: IMatchRoundContentRequest): IUseM
     qRoundKillEventsRequest,
   ]);
 
+  // The answers themselves: the query results are new objects on every render, and an effect that depended on them
+  // set the table's data again after every render, without end, which also kept the app from leaving the page
+  const matchRounds = qRoundScorecardRequest.data?.data?.view_data;
+  const killEvents = qRoundKillEventsRequest.data?.data?.view_data;
+  const roundEvents = qRoundEventsRequest.data?.data?.view_data;
+  const playerStatsRows = qPlayerStatsRequest.data?.data?.view_data;
+
   // Process the data
   useEffect(() => {
     if (overallQueriesState === QueryStatus.success) {
-      // Extract the data
-      const matchRounds = qRoundScorecardRequest.data?.data?.view_data;
-      const killEvents = qRoundKillEventsRequest.data?.data?.view_data;
-      const roundEvents = qRoundEventsRequest.data?.data?.view_data;
-      const playerStats = qPlayerStatsRequest.data?.data?.view_data;
+      const playerStats = playerStatsRows;
 
       const groupedData: ITableRound[] = (matchRounds || []).reduce((acc: ITableRound[], round: IMatchRound) => {
         let foundRound = acc.find((r) => r.round === round.round);
@@ -174,14 +206,7 @@ export const useMatchRoundsContent = (request: IMatchRoundContentRequest): IUseM
       setMaxValues(calculatedMaxValues);
       setPlayerStats(playerStats ?? null);
     }
-  }, [
-    overallQueriesState,
-    qRoundScorecardRequest,
-    qRoundKillEventsRequest,
-    qRoundEventsRequest,
-    qPlayerStatsRequest,
-    request,
-  ]);
+  }, [overallQueriesState, matchRounds, killEvents, roundEvents, playerStatsRows]);
 
   const getUsernameAndTeam = (steamid: string) => {
     if (playerStats) {
@@ -205,10 +230,10 @@ export const useMatchRoundsContent = (request: IMatchRoundContentRequest): IUseM
   const columns = useMemo<MRT_ColumnDef<ITableRound>[]>(() => {
     const cols: MRT_ColumnDef<ITableRound>[] = [];
     COLUMNS_ORDER.forEach((key) => {
-      cols.push(createColumnDefinition(key, maxValues.maxValue, t));
+      cols.push(createColumnDefinition(key, maxValues.maxValue, t, demoFile));
     });
     return cols;
-  }, [t, maxValues.maxValue]);
+  }, [t, maxValues.maxValue, demoFile]);
 
   return {
     columns,

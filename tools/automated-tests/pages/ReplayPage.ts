@@ -14,6 +14,13 @@ export interface IWorldBox {
 /** The note over a map drawn as the walked area (`data-note`), by its text's key. */
 export type ReplayNote = 'walkedArea' | 'radarLoading' | 'radarMismatch'
 
+/** A round as the page's hook tells it: its timeline, from its start to the next round's first tick. */
+export interface IHookRound {
+  number: number
+  startTick: number
+  endTick: number
+}
+
 /**
  * What the page's test hook (`window.__ixigoReplay`, contents/replay/playback/testHook.ts) tells,
  * read at one moment.
@@ -25,7 +32,10 @@ export interface IReplayHookState {
   /** The radars.json entry drawn, null for the walked area. */
   radar: string | null
   note: ReplayNote | null
+  rounds: IHookRound[]
   tick: number
+  /** The round shown, 0 before the first. */
+  round: number
   playing: boolean
   speed: number
 }
@@ -37,7 +47,9 @@ interface IPageHook {
   lastTick: number
   radar: string | null
   note: ReplayNote | null
+  rounds: IHookRound[]
   tick(): number
+  round(): number
   playing(): boolean
   speed(): number
   seek(tick: number): void
@@ -71,6 +83,9 @@ export class ReplayPage {
   readonly rounds: Locator
   /** The note shown over a map drawn as the walked area. */
   readonly walkedAreaNote: Locator
+  /** Share, beside the speeds, and the dialog it opens. */
+  readonly share: Locator
+  readonly shareDialog: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -87,16 +102,18 @@ export class ReplayPage {
     this.timeline = page.getByTestId('replay-timeline').locator('input')
     this.rounds = page.getByTestId('replay-rounds')
     this.walkedAreaNote = page.getByTestId('replay-walked-area')
+    this.share = page.getByTestId('replay-share')
+    this.shareDialog = page.getByTestId('replay-share-dialog')
   }
 
-  /** The page's address for a demo file. */
-  static url(file: string): string {
-    return `${settings().ui}/replay/${encodeURIComponent(file)}`
+  /** The page's address for a demo file, with a query string (`?round=7&t=83`) when given. */
+  static url(file: string, query = ''): string {
+    return `${settings().ui}/replay/${encodeURIComponent(file)}${query}`
   }
 
-  /** Opens the replay of a demo by its address (a deep link). */
-  async goto(file: string): Promise<void> {
-    await this.page.goto(ReplayPage.url(file))
+  /** Opens the replay of a demo by its address (a deep link), with a query string when given. */
+  async goto(file: string, query = ''): Promise<void> {
+    await this.page.goto(ReplayPage.url(file, query))
   }
 
   /** The error state shown, by its test id `replay-error-<state>`. */
@@ -115,7 +132,9 @@ export class ReplayPage {
         lastTick: hook.lastTick,
         radar: hook.radar,
         note: hook.note,
+        rounds: hook.rounds,
         tick: hook.tick(),
+        round: hook.round(),
         playing: hook.playing(),
         speed: hook.speed(),
       }
@@ -213,6 +232,19 @@ export class ReplayPage {
     const box = await this.players.boundingBox()
     if (!box) throw new Error('no players canvas')
     return { width: box.width, height: box.height }
+  }
+
+  /** In the Share dialog, a link's field, its Copy button and its Share button: `replay` or `moment`. */
+  shareLink(key: 'replay' | 'moment'): Locator {
+    return this.page.getByTestId(`share-link-${key}`)
+  }
+
+  shareCopy(key: 'replay' | 'moment'): Locator {
+    return this.page.getByTestId(`share-copy-${key}`)
+  }
+
+  shareSend(key: 'replay' | 'moment'): Locator {
+    return this.page.getByTestId(`share-send-${key}`)
   }
 
   /** A speed button, by its factor (0.5, 1, 2, 4, 8). */

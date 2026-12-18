@@ -1,7 +1,15 @@
 import { PlaybackClock } from "./PlaybackClock";
+import { ReplayIndex } from "./replayIndex";
 
 /** The note over a map drawn as the walked area, by its text's key; null with a radar */
 export type ReplayNote = "walkedArea" | "radarLoading" | "radarMismatch";
+
+/** A round of the replay, with its timeline: from its start (freeze time included) to the next round's first tick */
+export interface IHookRound {
+  number: number;
+  startTick: number;
+  endTick: number;
+}
 
 /** The name of the hook on `window` */
 export const TEST_HOOK = "__ixigoReplay";
@@ -21,8 +29,12 @@ export interface IReplayTestHook {
   readonly radar: string | null;
   /** The note shown over the walked area, null with a radar */
   readonly note: ReplayNote | null;
+  /** The replay's rounds and their timelines, as the round buttons and the timeline use them */
+  readonly rounds: IHookRound[];
   /** The tick shown now */
   tick(): number;
+  /** The number of the round shown now, 0 before the first (the warmup) */
+  round(): number;
   playing(): boolean;
   speed(): number;
   /** Shows a tick, as dragging the timeline there does */
@@ -33,19 +45,25 @@ export interface IReplayTestHook {
 
 export interface ITestHookInputs {
   file: string;
+  index: ReplayIndex;
   clock: PlaybackClock;
   radar: string | null;
   note: ReplayNote | null;
 }
 
 /** The hook for a shown replay */
-export const createTestHook = ({ file, clock, radar, note }: ITestHookInputs): IReplayTestHook => ({
+export const createTestHook = ({ file, index, clock, radar, note }: ITestHookInputs): IReplayTestHook => ({
   file,
   firstTick: clock.minTick,
   lastTick: clock.maxTick,
   radar,
   note,
+  rounds: index.rounds.map((round, i) => {
+    const span = index.roundSpan(i);
+    return { number: round.number, startTick: span.start, endTick: span.end };
+  }),
   tick: () => clock.getTick(),
+  round: () => index.roundIndexAt(clock.getTick()) + 1,
   playing: () => clock.isPlaying(),
   speed: () => clock.getSpeed(),
   seek: (tick) => clock.seek(tick),

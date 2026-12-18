@@ -1,10 +1,11 @@
 import { Alert, AppBar, Box, Button, CircularProgress, Stack, Toolbar, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { UI_CONTEXT_PATH } from "../../lib/constants/paths";
 import { MAIN_TABS } from "../../lib/constants/parameters";
 import { LANG_BASE_PATH } from "./constants";
+import { BACK_LABEL, originOf } from "./navigation";
 import ReplayViewer from "./ReplayViewer";
 import { useReplayContent } from "./useReplayContent";
 
@@ -13,6 +14,10 @@ const ReplayContent = () => {
   const { t, ready } = useTranslation();
   const navigate = useNavigate();
   const { fileName } = useParams();
+  const location = useLocation();
+  // The page the replay was opened from: back there through the history, else (a link, a new tab) to the Dem files
+  const from = originOf(location.state);
+  const back = t(`${LANG_BASE_PATH}.${BACK_LABEL[from ?? "demFiles"]}`) as string;
   const { state, replay, radar, radarKey, radarImage, radarMismatch, radarLoading, navMesh, retry } = useReplayContent(fileName);
 
   if (!ready) {
@@ -32,13 +37,13 @@ const ReplayContent = () => {
         <Toolbar variant="dense">
           <Button
             startIcon={<ArrowBackIcon />}
-            aria-label={t(`${LANG_BASE_PATH}.back`) as string}
-            onClick={() => navigate(`${UI_CONTEXT_PATH}/${MAIN_TABS.DEMFILES}`)}
+            aria-label={back}
+            onClick={() => (from ? navigate(-1) : navigate(`${UI_CONTEXT_PATH}/${MAIN_TABS.DEMFILES}`))}
             sx={{ minWidth: 0, flexShrink: 0 }}
           >
             {/* On a phone the arrow alone, so the title keeps the line */}
             <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-              {t(`${LANG_BASE_PATH}.back`)}
+              {back}
             </Box>
           </Button>
           <Typography data-testid="replay-title" sx={{ ml: { xs: 0, sm: 2 } }} noWrap>
@@ -53,7 +58,7 @@ const ReplayContent = () => {
             <Typography>{t(`${LANG_BASE_PATH}.${state === "building" ? "preparing" : "loading"}`)}</Typography>
           </Stack>
         )}
-        {state === "ready" && replay && <ReplayViewer replay={replay} radar={radar} radarKey={radarKey} radarImage={radarImage} radarMismatch={radarMismatch} radarLoading={radarLoading} navMesh={navMesh} />}
+        {state === "ready" && replay && <ReplayViewer replay={replay} radar={radar} radarKey={radarKey} radarImage={radarImage} radarMismatch={radarMismatch} radarLoading={radarLoading} navMesh={navMesh} search={location.search} />}
         {(state === "notFound" || state === "notCs2" || state === "buildFailed" || state === "failed" || state === "outdated") && (
           <Alert
             data-testid={`replay-error-${state}`}

@@ -8,7 +8,7 @@ import { waitForReplay } from '../../../services/dem-manager/replays'
 // player's and a match's statistics included (the player's page was once 559 px wide on a phone). The
 // replay page has its own layout spec (tests/ui/replay/layout.ui.spec.ts).
 const demo = DEMOS.quickInferno
-const PAGES = ['demfiles', 'teams', 'stats', 'stats/player', 'stats/player/{player}', 'stats/match', 'stats/match/{match}', 'rcon', 'discordbot', 'joinus', 'cs2server']
+const PAGES = ['demfiles', 'teams', 'stats', 'stats/player', 'stats/player/{player}', 'stats/match', 'stats/match/{match}', 'discordbot', 'joinus', 'cs2server']
 
 for (const path of PAGES) {
   test(`the ${path} page is no wider than the screen`, async ({ page: browser, request }) => {

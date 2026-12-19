@@ -2,7 +2,6 @@ export const MAIN_TABS = {
   DEMFILES: "demfiles",
   TEAMS: "teams",
   STATS: "stats",
-  RCON: "rcon",
   DISCORDBOT: "discordbot",
   JOINUS: "joinus",
   CS2SERVER: "cs2server",

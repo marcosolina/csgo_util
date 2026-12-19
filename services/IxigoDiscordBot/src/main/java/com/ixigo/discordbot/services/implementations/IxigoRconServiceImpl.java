@@ -16,7 +16,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.google.common.base.Strings;
-import com.ixigo.discordbot.config.properties.CsgoServerProps;
 import com.ixigo.discordbot.config.properties.RconApiEndPoints;
 import com.ixigo.discordbot.config.properties.ServerHelperEndPoints;
 import com.ixigo.discordbot.constants.ErrorCodes;
@@ -38,8 +37,6 @@ public class IxigoRconServiceImpl implements IxigoRconService {
 	private IxigoWebClientUtils webClient;
 	@Autowired
 	private RconApiEndPoints endPoints;
-	@Autowired
-	private CsgoServerProps csgoSrvProps;
 	@Autowired
 	private ServerHelperEndPoints serverHelperEndPoints;
 
@@ -93,7 +90,8 @@ public class IxigoRconServiceImpl implements IxigoRconService {
 	@Override
 	public Mono<Boolean> restartIxiGoMatch() throws IxigoException {
 		_LOGGER.trace("Inside IxigoRconServiceImpl.restartIxiGoRound");
-		return sendRconCommand("mp_restartgame 5").map(resp -> resp.getStatusCode().is2xxSuccessful());
+		// A 200 without an answer is the gateway's, when rcon-api is not registered: not a restart
+		return sendRconCommand("mp_restartgame 5").map(resp -> resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null && resp.getBody().getRconResponse() != null);
 	}
 
 	@Override
@@ -125,11 +123,9 @@ public class IxigoRconServiceImpl implements IxigoRconService {
 		}
 	}
 
+	/** Only the command: rcon-api sends it to the game server and with the password of its own settings. */
 	private RestRconRequest getRconRequest(String cmd) {
 		RestRconRequest rcon = new RestRconRequest();
-		rcon.setRconHost(csgoSrvProps.getHostName());
-		rcon.setRconPort(csgoSrvProps.getPort());
-		rcon.setRconPass(csgoSrvProps.getRconPassword());
 		rcon.setRconCmd(cmd);
 		return rcon;
 	}

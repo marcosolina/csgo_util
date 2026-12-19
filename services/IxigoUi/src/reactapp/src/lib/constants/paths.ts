@@ -35,10 +35,6 @@ export const SERVICES_URLS = {
     "get-teams": PROXY_BASE_PATH + "/ixigo-players-manager/playersmanager/teams",
     "get-scores-type": PROXY_BASE_PATH + "/ixigo-players-manager/playersmanager/teams/scorestype",
   },
-  "server-helper": {
-    "get-maps": PROXY_BASE_PATH + "/ixigo-server-helper/ixigohelper/maps",
-    "send-rcon": PROXY_BASE_PATH + "/ixigo-server-helper/ixigohelper/cs2input",
-  },
   "rcon-api": {
     "gateway-path": "ixigo-rcon-api",
     "base-url": PROXY_BASE_PATH + "/ixigo-rcon-api/rcon",
@@ -56,9 +52,5 @@ export const SERVICES_URLS = {
       PROXY_BASE_PATH + "/ixigo-discord-bot/discordbot/users/makeTeamsWithUsersInVoiceChannelAndMove",
     "post-move-to-general-voice-channel":
       PROXY_BASE_PATH + "/ixigo-discord-bot/discordbot/users/moveToGeneralVoiceChannel",
-  },
-  "ixigo-server": {
-    "gateway-path": "ixigo-server-helper",
-    "get-csgo-config": PROXY_BASE_PATH + "/ixigo-server-helper/ixigohelper/config/csgo",
   },
 };

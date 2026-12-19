@@ -18,6 +18,7 @@ import { useRconContentProvider } from "../rcon/useRconContentProvider";
 import { useTranslation } from "react-i18next";
 import IxigoFloatingButton from "../../common/floating-button/IxigoFloatingButton";
 import { usePlayersContentProvider } from "./usePlayersContetProvider";
+import { moveCommand } from "./moveCommand";
 
 const XS = 12;
 const SM = 12;
@@ -38,8 +39,8 @@ const PlayersContent = () => {
   const { request, queryState, sendCommand } = useRconContentProvider();
 
   const setPlayersHandler = () => {
-    const ids = getTeamsResp?.data?.teams[0].team_members.map((t) => t.steam_id).join('" "');
-    const cmd = `sm_move_players "${ids}" dummy`;
+    // Our CS2 plugin's command: the listed players to T, every other human to CT, then the game restarts
+    const cmd = moveCommand(getTeamsResp?.data?.teams[0].team_members.map((t) => t.steam_id) ?? []);
     const newReq = { ...request };
     newReq.rcon_command = cmd;
     sendCommand(newReq);

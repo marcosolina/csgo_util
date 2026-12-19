@@ -133,7 +133,8 @@ services:
     ports: ["8083:8083"]
     environment:
       <<: *spring-env
-      IXIGO_CSGO_PASSW: ${IXIGO_CSGO_PASSW}
+      # RCON password of the game server (the game server's address is in csgo_props)
+      IXIGO_RCON_PASSW: ${IXIGO_RCON_PASSW}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8083/rcon/actuator/health"]

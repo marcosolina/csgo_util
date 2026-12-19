@@ -1,6 +1,6 @@
 logging:
   file:
-    name: ./logs/ixigo-dem-manager.log
+    name: ./logs/ixigo-discord-bot.log
   level:
     com:
       ixigo:

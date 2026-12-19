@@ -25,7 +25,7 @@ const SnackbarCloseButton: React.FC<{ snackbarKey: SnackbarKey }> = ({ snackbarK
   const { closeSnackbar } = useSnackbar();
 
   return (
-    <IconButton onClick={() => closeSnackbar(snackbarKey)}>
+    <IconButton aria-label="Close" onClick={() => closeSnackbar(snackbarKey)}>
       <CloseIcon />
     </IconButton>
   );

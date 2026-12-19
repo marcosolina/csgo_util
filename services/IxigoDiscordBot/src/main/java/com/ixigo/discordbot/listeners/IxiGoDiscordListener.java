@@ -90,7 +90,8 @@ public class IxiGoDiscordListener extends ListenerAdapter {
 			break;
 		case RESTART_MATCH:
 			channel.sendMessage("On it").queue();
-			ixigoBot.restartCsgoMatch().subscribe(b -> channel.sendMessage(b ? "Done" : "Sorry, I was not able to do that").queue());
+			ixigoBot.restartCsgoMatch().subscribe(b -> channel.sendMessage(b ? "Done" : "Sorry, I was not able to do that").queue(),
+					e -> channel.sendMessage("Sorry, I was not able to do that").queue());
 			break;
 		case MOVE_TO_CHANNEL:
 			channel.sendMessage("On it").queue();

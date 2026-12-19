@@ -1,6 +1,6 @@
 logging:
   file:
-    name: ./logs/ixigo-rcon-api.log
+    name: ./logs/ixigo-ui.log
   level:
     com:
       ixigo:

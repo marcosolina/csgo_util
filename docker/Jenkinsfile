@@ -22,7 +22,7 @@ pipeline {
         string(name: 'COMMIT', defaultValue: '',
                description: 'Commit to deploy. Empty: the main commit this build checked out. An older commit rolls back (its images are rebuilt).')
         booleanParam(name: 'FORCE', defaultValue: false,
-                     description: 'Deploy even if only documentation changed or server-helper is running (a game may be on).')
+                     description: 'Deploy even if only documentation changed or on game night (a Monday, or human players on the CS2 server).')
         booleanParam(name: 'BUILD_ONLY', defaultValue: false,
                      description: 'Only build and push the images tagged with the commit; :latest and the running stack stay as they are.')
     }

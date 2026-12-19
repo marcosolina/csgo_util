@@ -60,10 +60,9 @@
         "demfiles": "Dem Files",
         "teams": "Teams",
         "stats": "Stats",
-        "rcon": "Rcon",
         "discordbot": "Discord Bot",
         "joinus": "Join us",
-        "cs2server": "CS 2 Server"
+        "cs2server": "CS2 Server"
       }
     },
     "discord": {
@@ -124,7 +123,7 @@
           "subtitle": "You can ask for the password in the discord channel"
         },
         "ixigo-logo": {
-          "title": "CSGO Server",
+          "title": "CS2 Server",
           "subtitle": "Click here to play with us on our dedicated server"
         },
         "discord-logo": {
@@ -138,6 +137,23 @@
       },
       "modalPopup": {
         "title": "Please allow the popups"
+      },
+      "cs2Steps": {
+        "title": "How to join the CS2 server",
+        "console": {
+          "title": "Turn on the game's console (once)",
+          "subtitle": "In the game's settings: Game, Enable Developer Console, Yes. The video shows how.",
+          "play": "Play the video",
+          "onYoutube": "Watch it on YouTube"
+        },
+        "password": {
+          "title": "Open the console and type: password <the password>",
+          "subtitle": "The console opens with \\ (the key left of 1; ` on an English keyboard). Ask for the password in the Discord channel."
+        },
+        "connect": {
+          "title": "Then type: connect ixigo.selfip.net and press Enter",
+          "subtitle": "The game remembers the password: next time this step alone is enough."
+        }
       }
     },
     "players": {
@@ -154,22 +170,16 @@
       }
     },
     "rcon": {
-      "cs2": {
-        "sendingCommand": "Command sent, please wait..."
-      },
-      "successRcon": "Command sent",
+      "successRcon": "The game server ran the command",
+      "sendingCommand": "Sending the command to the game server...",
+      "noAnswer": "rcon-api did not answer: it is not running",
       "dialog": {
         "title": "Rcon response"
       },
       "inputs": {
         "labels": {
-          "serverAddr": "RCON Server Address",
-          "serverPort": "RCON Server Port",
-          "serverPassw": "RCON Server Password",
-          "serverCmd": "RCON Command to Send",
           "serverResp": "RCON Server Response"
-        },
-        "btnSendCmd": "Send the command to the server"
+        }
       },
       "commands": {
         "groups": {
@@ -189,7 +199,7 @@
           "game": {
             "title": "Game",
             "buttons": {
-              "sm_list_players": "List active players",
+              "status": "List active players",
               "mp_restartgame": "Restart the game",
               "pause": "Pause the game",
               "unpause": "Resume the game",

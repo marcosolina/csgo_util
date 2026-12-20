@@ -529,6 +529,16 @@
       }
     ]
   },
+  "de_guard_s2": {
+    "image": "de_guard_s2.png",
+    "pos_x": -1788,
+    "pos_y": 1659,
+    "scale": 8.111328,
+    "width": 512,
+    "height": 512,
+    "source": "workshop",
+    "workshop_id": "3078980631"
+  },
   "de_highland": {
     "image": "de_highland.png",
     "pos_x": -4481,

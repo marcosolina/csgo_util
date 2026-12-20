@@ -178,6 +178,12 @@
       "picture": "3286163323.jpeg"
     },
     {
+      "name": "Guard",
+      "map": "de_guard_s2",
+      "workshop_id": "3078980631",
+      "picture": "3078980631.jpeg"
+    },
+    {
       "name": "Highland",
       "map": "de_highland",
       "workshop_id": "3150246494",

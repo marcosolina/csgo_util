@@ -27,6 +27,7 @@
   { "id": "3442040035", "map": "de_fachwerk" },
   { "id": "3132854332", "map": "de_foroglio" },
   { "id": "3286163323", "map": "de_golden" },
+  { "id": "3078980631", "map": "de_guard_s2", "name": "Guard" },
   { "id": "3150246494", "map": "de_highland", "name": "Highland" },
   { "id": "3261289969", "map": "de_jura" },
   { "id": "3219506727", "map": "de_lake" },

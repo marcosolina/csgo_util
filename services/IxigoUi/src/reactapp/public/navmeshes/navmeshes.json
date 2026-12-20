@@ -344,6 +344,14 @@
     "nav_version": 35,
     "areas": 2476
   },
+  "de_guard_s2": {
+    "file": "de_guard_s2.json.gz",
+    "source": "workshop",
+    "workshop_id": "3078980631",
+    "nav_format": "cs2",
+    "nav_version": 35,
+    "areas": 1073
+  },
   "de_highland": {
     "file": "de_highland.json.gz",
     "source": "workshop",

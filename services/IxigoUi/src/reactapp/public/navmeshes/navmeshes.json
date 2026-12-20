@@ -176,6 +176,14 @@
     "nav_version": 36,
     "areas": 1144
   },
+  "de_aztec_hr": {
+    "file": "de_aztec_hr.json.gz",
+    "source": "workshop",
+    "workshop_id": "3079692971",
+    "nav_format": "cs2",
+    "nav_version": 36,
+    "areas": 3146
+  },
   "de_bank": {
     "file": "de_bank.json.gz",
     "source": "workshop",

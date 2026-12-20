@@ -264,6 +264,16 @@
     "source": "workshop",
     "workshop_id": "3071005299"
   },
+  "de_aztec_hr": {
+    "image": "de_aztec_hr.png",
+    "pos_x": -3232,
+    "pos_y": 2928,
+    "scale": 6.16,
+    "width": 1024,
+    "height": 1024,
+    "source": "workshop",
+    "workshop_id": "3079692971"
+  },
   "de_bank": {
     "image": "de_bank.png",
     "pos_x": -2000,

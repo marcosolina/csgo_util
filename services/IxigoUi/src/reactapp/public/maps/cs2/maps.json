@@ -40,6 +40,12 @@
       "picture": "3071005299.jpeg"
     },
     {
+      "name": "Aztec",
+      "map": "de_aztec_hr",
+      "workshop_id": "3079692971",
+      "picture": "3079692971.jpeg"
+    },
+    {
       "name": "Baggage",
       "map": "ar_baggage",
       "picture": "ar_baggage.jpeg"

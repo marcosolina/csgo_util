@@ -4,19 +4,19 @@ export const RCON_GAME: IRconCmdsGroup = {
   languagePrefix: "page.rcon.commands.groups.game",
   cmds: [
     {
-      cmd: "sm_list_players",
-      cmdKey: "sm_list_players",
+      cmd: "status",
+      cmdKey: "status",
     },
     {
       cmd: "mp_restartgame 5",
       cmdKey: "mp_restartgame",
     },
     {
-      cmd: "pause",
+      cmd: "mp_pause_match",
       cmdKey: "pause",
     },
     {
-      cmd: "unpause",
+      cmd: "mp_unpause_match",
       cmdKey: "unpause",
     },
     {

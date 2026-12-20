@@ -6,9 +6,10 @@
 #   bash ci-deploy.sh [--force] [--build-only] [<commit>]       (default commit: origin/main)
 #
 #   --build-only  build and push the images tagged with the commit, nothing else
-#   --force       deploy even when only documentation changed or server-helper is running
+#   --force       deploy even when only documentation changed or on game night
 #
-# Steps: skip documentation-only changes; refuse while server-helper is up (game night); build the
+# Steps: skip documentation-only changes; refuse on game night (all Monday, or human players on the CS2
+# server); build the
 # amd64 images and push them as :<commit>, then move :latest to them; copy compose.yml and deploy.sh
 # into the deploy folder; remove every container with its anonymous volumes (the Postgres data; the
 # named demfiles volume with the .dem files on the NAS is never touched); deploy.sh --reparse with
@@ -19,7 +20,7 @@ set -euo pipefail
 SRC=${IXIGO_SRC:-$HOME/ixigo-src}            # clone used for the build
 DEPLOY_DIR=${IXIGO_DIR:-$HOME/ixigo}          # compose.yml, deploy.sh and .env of this host
 REPO_URL=https://github.com/marcosolina/csgo_util.git
-EUREKA_URL=${EUREKA_URL:-http://localhost:8765/discovery/eureka}
+RCON_API_URL=${RCON_API_URL:-http://localhost:8083/rcon}  # rcon-api on this host, which asks CS2 for its status
 HEALTH_TIMEOUT=300                            # seconds for every container to become healthy
 PARSE_TIMEOUT=3600                            # seconds for dem-manager to parse every .dem file
 # Changes under these paths do not touch the images or the deploy files
@@ -69,18 +70,38 @@ fi
 
 if ! $build_only && ! $force; then
     step "Game night check"
-    instances=$(curl -fs -m 10 -H 'Accept: application/json' "$EUREKA_URL/apps/IXIGO-SERVER-HELPER" 2>/dev/null \
-        | python3 -c 'import sys, json
-for i in json.load(sys.stdin)["application"]["instance"]:
-    print("%s:%s" % (i["ipAddr"], i["port"]["$"]))' 2>/dev/null || true)
-    for instance in $instances; do
-        health=$(curl -fs -m 5 "http://$instance/ixigohelper/actuator/health" 2>/dev/null || true)
-        if [[ "$health" == *'"UP"'* ]]; then
-            fail "server-helper is running on $instance, so a game may be on. Deploy after the game (rerun the job) or use --force."
-        fi
-        echo "server-helper $instance is registered in Eureka but does not answer: not running"
-    done
-    [ -n "$instances" ] || echo "server-helper is not registered: no game running"
+    # Marco's rule of 2026-12-18 (iteration 11): no deploy all Monday, the game night, in this host's local time; and on
+    # any other day none while the CS2 server has human players. server-helper runs all week beside the CS2 server in
+    # Docker, so that it answers says nothing about a game.
+    if [ "$(date +%u)" = 1 ]; then
+        fail "It is Monday, game night: no deploy today. Deploy tomorrow (rerun the job) or use --force."
+    fi
+    # rcon-api runs only the commands of callers who give its RCON password (iteration 11): from this host's .env, passed
+    # to the JSON through the environment and to curl through its input, never on a command line
+    rcon_passw=$(grep -E '^IXIGO_RCON_PASSW=' "$DEPLOY_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r' \
+        | sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/" || true)
+    reply=$(RCON_PASSW="$rcon_passw" python3 -c 'import json, os; print(json.dumps({"rcon_command": "status", "rcon_passw": os.environ.get("RCON_PASSW", "")}))' \
+        | curl -s -m 20 -w '\n%{http_code}' -H 'Content-Type: application/json' -d @- "$RCON_API_URL/cmd" 2>/dev/null || true)
+    code=${reply##*$'\n'}
+    answer=${reply%$'\n'*}
+    if [ "$code" = 401 ]; then
+        fail "rcon-api refused IXIGO_RCON_PASSW of $DEPLOY_DIR/.env (401), so CS2's status cannot be read and a game may be on. Fix the password or use --force."
+    fi
+    [ "$code" = 200 ] || answer=""
+    humans=$(printf '%s' "$answer" | python3 -c 'import sys, json, re
+try:
+    text = json.load(sys.stdin).get("rcon_response") or ""
+except Exception:
+    text = ""
+found = re.search(r"players\s*:\s*(\d+) humans?", text)
+print(found.group(1) if found else "")' 2>/dev/null || true)
+    if [ -z "$humans" ]; then
+        echo "CS2's status could not be read through rcon-api (the server off, rcon-api older than iteration 11, or IXIGO_RCON_PASSW refused): no game seen"
+    elif [ "$humans" -gt 0 ]; then
+        fail "$humans human player(s) on the CS2 server, so a game is on. Deploy after the game (rerun the job) or use --force."
+    else
+        echo "No human player on the CS2 server: no game on"
+    fi
 fi
 
 step "Build and push the images as :$short (amd64)"

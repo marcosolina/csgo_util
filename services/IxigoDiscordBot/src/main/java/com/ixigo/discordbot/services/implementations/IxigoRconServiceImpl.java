@@ -16,9 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.google.common.base.Strings;
-import com.ixigo.discordbot.config.properties.CsgoServerProps;
 import com.ixigo.discordbot.config.properties.RconApiEndPoints;
-import com.ixigo.discordbot.config.properties.ServerHelperEndPoints;
+import com.ixigo.discordbot.config.properties.RconApiProps;
 import com.ixigo.discordbot.constants.ErrorCodes;
 import com.ixigo.discordbot.enums.TeamType;
 import com.ixigo.discordbot.services.interfaces.IxigoRconService;
@@ -28,7 +27,6 @@ import com.ixigo.models.rest.RestUser;
 import com.ixigo.playersmanagercontract.models.rest.RestTeams;
 import com.ixigo.rconapi.models.rest.RestRconRequest;
 import com.ixigo.rconapi.models.rest.RestRconResponse;
-import com.ixigo.serverhelper.models.rest.Cs2InputModel;
 
 import reactor.core.publisher.Mono;
 
@@ -39,9 +37,7 @@ public class IxigoRconServiceImpl implements IxigoRconService {
 	@Autowired
 	private RconApiEndPoints endPoints;
 	@Autowired
-	private CsgoServerProps csgoSrvProps;
-	@Autowired
-	private ServerHelperEndPoints serverHelperEndPoints;
+	private RconApiProps rconApiProps;
 
 	@Override
 	public Mono<Map<TeamType, List<RestUser>>> getCurrentActivePlayersOnTheIxiGoServer() throws IxigoException {
@@ -93,7 +89,12 @@ public class IxigoRconServiceImpl implements IxigoRconService {
 	@Override
 	public Mono<Boolean> restartIxiGoMatch() throws IxigoException {
 		_LOGGER.trace("Inside IxigoRconServiceImpl.restartIxiGoRound");
-		return sendRconCommand("mp_restartgame 5").map(resp -> resp.getStatusCode().is2xxSuccessful());
+		return sendRconCommand("mp_restartgame 5").map(IxigoRconServiceImpl::ran);
+	}
+
+	/** A 200 without an answer is the gateway's, when rcon-api is not registered: not a command that ran. */
+	private static boolean ran(ResponseEntity<RestRconResponse> resp) {
+		return resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null && resp.getBody().getRconResponse() != null;
 	}
 
 	@Override
@@ -125,29 +126,28 @@ public class IxigoRconServiceImpl implements IxigoRconService {
 		}
 	}
 
+	/** The command and the password rcon-api asks of every caller; it sends the command to the game server of its own settings. */
 	private RestRconRequest getRconRequest(String cmd) {
 		RestRconRequest rcon = new RestRconRequest();
-		rcon.setRconHost(csgoSrvProps.getHostName());
-		rcon.setRconPort(csgoSrvProps.getPort());
-		rcon.setRconPass(csgoSrvProps.getRconPassword());
 		rcon.setRconCmd(cmd);
+		if (rconApiProps.getPassword() == null || rconApiProps.getPassword().isBlank()) {
+			_LOGGER.warn("No RCON password for rcon-api (ixigo.discord-bot.rcon-api.password, IXIGO_RCON_PASSW): it will refuse the command");
+		}
+		rcon.setRconPassw(rconApiProps.getPassword());
 		return rcon;
 	}
 
+	/**
+	 * The game night's commands on CS2 (ixigo_move, bot_kick, the restart), by RCON through rcon-api since iteration 11
+	 * (server-helper's console route, which typed them into the game's screen session, is gone). A command that fails
+	 * answers false rather than an error, so that the rest of the game night's flow (the Discord voice channels) goes on.
+	 */
 	@Override
-	public Mono<Boolean> sendCs2Rcon(Cs2InputModel cmd) throws IxigoException {
-		_LOGGER.debug("Inside IxigoRconServiceImpl.sendCs2Rcon");
-		_LOGGER.debug("Sending CS2 command: " + cmd.toString());
-		
-		try {
-			URL url = new URL(serverHelperEndPoints.getPostCs2input());
-			_LOGGER.debug("Sending CS2 command to url: " + url.toString());
-			var resp = webClient.performPostRequest(Void.class, url, Optional.of(cmd));
-			return resp.map(r -> r.getStatusCode().is2xxSuccessful());
-		} catch (MalformedURLException e) {
-			_LOGGER.error(e.getMessage());
-			e.printStackTrace();
-			throw new IxigoException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage(), ErrorCodes.GENERIC_ERROR);
-		}
+	public Mono<Boolean> sendCs2Command(String cmd) {
+		_LOGGER.debug("Sending a CS2 command of {} characters to rcon-api", cmd.length());
+		return sendRconCommand(cmd).map(IxigoRconServiceImpl::ran).onErrorResume(e -> {
+			_LOGGER.error("The CS2 command failed: {}", e.getMessage());
+			return Mono.just(false);
+		});
 	}
 }

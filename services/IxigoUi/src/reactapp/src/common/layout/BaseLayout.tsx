@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import DemFilesContent from "../../contents/dem-files/DemFilesContent";
 import DiscordBotContent from "../../contents/discord-bot/DiscordBotContent";
 import PlayersContent from "../../contents/players/PlayersContent";
-import RconContent from "../../contents/rcon/RconContent";
 import StatsContent from "../../contents/stats/StatsContent";
 import ServerInfoContent from "../../contents/server-info/ServerInfoContent";
 import Case from "../switch-case/Case";
@@ -51,7 +50,6 @@ const BaseLayout = () => {
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.DEMFILES}`)} value={MAIN_TABS.DEMFILES} />
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.TEAMS}`)} value={MAIN_TABS.TEAMS} />
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.STATS}`)} value={MAIN_TABS.STATS} />
-          <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.RCON}`)} value={MAIN_TABS.RCON} />
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.DISCORDBOT}`)} value={MAIN_TABS.DISCORDBOT} />
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.JOINUS}`)} value={MAIN_TABS.JOINUS} />
           <Tab label={t(`${LANG_BASE_PATH}.tabs.${MAIN_TABS.CS2SERVER}`)} value={MAIN_TABS.CS2SERVER} />
@@ -69,9 +67,6 @@ const BaseLayout = () => {
           </Case>
           <Case case={MAIN_TABS.STATS}>
             <StatsContent />
-          </Case>
-          <Case case={MAIN_TABS.RCON}>
-            <RconContent />
           </Case>
           <Case case={MAIN_TABS.DISCORDBOT}>
             <DiscordBotContent />

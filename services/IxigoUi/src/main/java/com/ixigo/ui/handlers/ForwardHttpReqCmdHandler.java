@@ -2,6 +2,7 @@ package com.ixigo.ui.handlers;
 
 import java.io.Serializable;
 import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.net.http.HttpRequest;
@@ -26,8 +27,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ixigo.library.errors.IxigoException;
 import com.ixigo.library.mediators.web.interfaces.WebCommandHandler;
 import com.ixigo.library.messages.IxigoMessageResource;
@@ -54,6 +53,7 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 	private final static WebClient.Builder builderForFileDownload = WebClient.builder().clientConnector(new ReactorClientHttpConnector(HttpClient.create().followRedirect(true)));
 	private static final Set<String> HOP_BY_HOP_HEADERS = Set.of("connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "content-length");
 	private static final String REPLAYS_PATH = "/demmanager/replays/";
+	private static final String RCON_COMMAND_PATH = "/ixigo-rcon-api/rcon/cmd";
 	private final int size = 100 * 1024 * 1024; // 100MB
 	private final ExchangeStrategies strategies = ExchangeStrategies.builder().codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(size)).build();
 	/**
@@ -76,15 +76,8 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 			_LOGGER.debug(cmd.getRequestedUri());
 			_LOGGER.debug(cmd.getContextPath());
 			_LOGGER.debug(stringUri);
+			// The request bodies are never logged: rcon-api's commands carry the RCON password (iteration 11)
 			var tmpBody = Serializable.class.cast(cmd.getBody());
-			if (tmpBody != null) {
-				var objectMapper = new ObjectMapper();
-				try {
-					_LOGGER.debug(objectMapper.writeValueAsString(tmpBody));
-				} catch (JsonProcessingException e) {
-
-				}
-			}
 			var url = new URL(stringUri);
 
 			Mono<ResponseEntity<Object>> resp = null;
@@ -97,6 +90,11 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 				// Replays are read only: another method must not reach the .dem download branch below, which
 				// sends a GET whatever the method
 				resp = cmd.getHttpMethod() == HttpMethod.GET ? forwardReplay(url) : Mono.just(methodNotAllowed());
+			} else if (isRconCommand(url, stringUri)) {
+				// rcon-api's answers pass through as they are, its errors included: they say what failed (the game
+				// server off, the password refused, no answer in time), where the shared client below would put its
+				// own 502 naming the gateway in place of any error but a 400
+				resp = forwardAsItIs(url, cmd.getHttpMethod(), tmpBody);
 			} else if (stringUri.endsWith(".dem") && cmd.getHttpMethod() == HttpMethod.GET) {
 				// A download: GET only, so that no other method is ever sent on as a GET
 				resp = forwardDownload(url);
@@ -121,6 +119,50 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 	private static boolean isReplay(URL url) {
 		String path = URLDecoder.decode(url.getPath().replace("+", "%2B"), StandardCharsets.UTF_8);
 		return path.replaceAll(";[^/]*", "").replaceAll("/{2,}", "/").contains(REPLAYS_PATH);
+	}
+
+	/**
+	 * Whether the request goes to rcon-api's command route: the gateway's own path followed by exactly
+	 * /ixigo-rcon-api/rcon/cmd, read as the gateway will route it.
+	 */
+	private boolean isRconCommand(URL url, String stringUri) {
+		String gatewayPath;
+		try {
+			gatewayPath = new URL(endPoints.getEndPoints().get("gateway").get("base-url")).getPath().replaceAll("/+$", "");
+		} catch (MalformedURLException e) {
+			return false;
+		}
+		String path = URLDecoder.decode(url.getPath().replace("+", "%2B"), StandardCharsets.UTF_8);
+		return path.replaceAll(";[^/]*", "").replaceAll("/{2,}", "/").replaceAll("/+$", "").equals(gatewayPath + RCON_COMMAND_PATH);
+	}
+
+	/**
+	 * Sends the request on and gives back the answer's status, headers and body unchanged, whatever its status; but an
+	 * empty 2xx is the gateway's answer for a service that is not registered (Zuul answers 200 to a path without a
+	 * route), not rcon-api's, which always has a body: that becomes a 503 saying so.
+	 */
+	private Mono<ResponseEntity<Object>> forwardAsItIs(URL url, HttpMethod method, Serializable body) {
+		try {
+			// @formatter:off
+			WebClient.RequestBodySpec request = builderForFileDownload
+					.exchangeStrategies(strategies)
+					.build()
+					.method(method)
+					.uri(url.toURI())
+					.contentType(MediaType.APPLICATION_JSON);
+			WebClient.RequestHeadersSpec<?> withBody = body == null ? request : request.bodyValue(body);
+			return withBody
+					.exchangeToMono(response -> response.toEntity(byte[].class))
+					.map(r -> {
+						if (r.getStatusCode().is2xxSuccessful() && (r.getBody() == null || r.getBody().length == 0)) {
+							throw new IxigoException(HttpStatus.SERVICE_UNAVAILABLE, msgSource.getMessage(ErrorCodes.RCON_API_ABSENT), ErrorCodes.RCON_API_ABSENT);
+						}
+						return new ResponseEntity<Object>(r.getBody(), endToEndHeaders(r.getHeaders()), r.getStatusCode());
+					});
+			// @formatter:on
+		} catch (URISyntaxException e) {
+			throw new IxigoException(HttpStatus.BAD_REQUEST, msgSource.getMessage(ErrorCodes.MALFORMAT_URI), ErrorCodes.MALFORMAT_URI);
+		}
 	}
 
 	private static ResponseEntity<Object> methodNotAllowed() {

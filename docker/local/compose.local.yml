@@ -1,5 +1,5 @@
 # Local stack on the development PC: the services the 2D replay viewer and the automated tests need
-# (tools/automated-tests; event-dispatcher and players-manager for them), built from the working
+# (tools/automated-tests; event-dispatcher, players-manager and rcon-api for them), built from the working
 # tree and run next to nothing in production. Used by local-stack.ps1 on top of docker/compose.yml:
 #
 #   docker compose -p ixigo-local --env-file local/.env -f compose.yml -f local/compose.local.yml up -d
@@ -20,6 +20,14 @@ services:
     volumes:
       - ${CSGO_PROPS_FOLDER}:/props:ro
       - ./local/config:/local-props:ro
+
+  # The game server rcon-api sends commands to: by default the automated tests' stand-in RCON server on this PC
+  # (tools/automated-tests), else a CS2 server in Docker (see local/README.md); never the live game server.
+  rcon-api:
+    environment:
+      IXIGO_RCON_HOST: ${IXIGO_RCON_HOST}
+      IXIGO_RCON_PORT: ${IXIGO_RCON_PORT:-27115}
+      IXIGO_RCON_COMMAND_PASSW: ${IXIGO_RCON_COMMAND_PASSW:-}
 
   dem-manager:
     volumes:

@@ -28,6 +28,8 @@ export interface ISettings {
   eventDispatcher: string
   /** players-manager, direct: http://localhost:8082/playersmanager */
   playersManager: string
+  /** rcon-api, direct: http://localhost:8083/rcon */
+  rconApi: string
   /** The folder of .dem files dem-manager reads (one subfolder per night), on this PC. */
   demFolder: string
   /**
@@ -145,6 +147,7 @@ export function settings(): ISettings {
       'IXIGO_TESTS_PLAYERS_MANAGER',
       env.IXIGO_TESTS_PLAYERS_MANAGER ?? 'http://localhost:8082/playersmanager',
     ),
+    rconApi: assertLocal('IXIGO_TESTS_RCON_API', env.IXIGO_TESTS_RCON_API ?? 'http://localhost:8083/rcon'),
     demFolder: assertLocalFolder('LOCAL_DEM_FOLDER', expandVariables('LOCAL_DEM_FOLDER', fromLocalEnv('LOCAL_DEM_FOLDER'), env)),
     demSource: assertWebAddress('IXIGO_TESTS_DEM_SOURCE', env.IXIGO_TESTS_DEM_SOURCE ?? LIVE_DEM_SOURCE),
     database: {
@@ -155,4 +158,19 @@ export function settings(): ISettings {
     },
   }
   return cached
+}
+
+/**
+ * The game server the local stack's rcon-api sends commands to, as docker/local/.env names it (IXIGO_RCON_HOST,
+ * IXIGO_RCON_PORT, IXIGO_RCON_PASSW; empty when missing), and the password rcon-api asks of its callers when it is not
+ * the RCON password (IXIGO_RCON_COMMAND_PASSW). The suite sends commands only to its own stand-in.
+ */
+export function rconTarget(): { host: string; port: string; password: string; commandPassword: string } {
+  const env = new Map(Object.entries(localEnv()))
+  return {
+    host: env.get('IXIGO_RCON_HOST') ?? '',
+    port: env.get('IXIGO_RCON_PORT') ?? '',
+    password: env.get('IXIGO_RCON_PASSW') ?? '',
+    commandPassword: env.get('IXIGO_RCON_COMMAND_PASSW') ?? '',
+  }
 }

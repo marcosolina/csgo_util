@@ -31,8 +31,6 @@ public class MainController {
 		"/teams/**",
 		"/stats", 
 		"/stats/**",
-		"/rcon",
-		"/rcon/**",
 		"/discordbot",
 		"/discordbot/**",
 		"/joinus",

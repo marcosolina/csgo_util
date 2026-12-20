@@ -77,7 +77,7 @@ sequenceDiagram
     J->>H: SSH: copy docker/ci-deploy.sh to ~/ixigo
     J->>H: SSH: bash ixigo/ci-deploy.sh with the commit
     H->>GH: fetch, check out the commit in ~/ixigo-src
-    H->>S: ask Eureka if server-helper is up (game night check)
+    H->>S: game night check: is it Monday, or does CS2's status (through rcon-api) show human players?
     H->>R: build the 12 images, push them as :commit
     H->>R: move :latest to :commit
     H->>S: stop and remove every container, drop the Postgres data
@@ -106,7 +106,7 @@ flowchart TD
     lock -- "yes" --> source["Source: check out the commit in ~/ixigo-src"]
     source --> skip{"Anything outside the skip list changed<br/>since .deployed-commit?<br/>(not checked with force or build-only)"}
     skip -- "no" --> s1(["SUCCESS: not deploying"])
-    skip -- "yes" --> game{"Does server-helper answer its health check?<br/>(not checked with force or build-only)"}
+    skip -- "yes" --> game{"Monday, or human players on the CS2 server?<br/>(not checked with force or build-only)"}
     game -- "yes" --> f2["FAIL: a game may be on"]
     game -- "no" --> build["Build the 12 images for amd64,<br/>push them as :commit and check them"]
     build -- "build error" --> f3["FAIL: production unchanged"]
@@ -138,8 +138,8 @@ Each step prints a line `=== hh:mm:ss <step>` in the Jenkins console. That time 
 
 | Step in the log | What it does | When it fails |
 | --- | --- | --- |
-| `Source: <commit>` | Fetches this repository in `~/ixigo-src`, checks out the commit and prints it. Then, without a line of its own, compares it with `~/ixigo/.deployed-commit`: if every changed file is on the skip list, it prints them and "Not deploying", and the build ends with SUCCESS. Skip list: `*.md`, `docs/`, `legacy/`, `tools/`, `plugins/` (the plugin is built on the Azure VM), `docker/test/`, `docker/Jenkinsfile`, `docker/ci-deploy.sh`, `docker/build-and-push.ps1`. | A `COMMIT` that does not exist. |
-| `Game night check` | Asks Eureka for `IXIGO-SERVER-HELPER`. If an instance answers its health check, the Azure VM is up and a game may be on. | The build fails before anything is touched. Rerun it after the game, or use `FORCE`. |
+| `Source: <commit>` | Fetches this repository in `~/ixigo-src`, checks out the commit and prints it. Then, without a line of its own, compares it with `~/ixigo/.deployed-commit`: if every changed file is on the skip list, it prints them and "Not deploying", and the build ends with SUCCESS. Skip list: `*.md`, `docs/`, `legacy/`, `tools/`, `plugins/` (the plugin is built by the CS2 server's image in `ixi_go`, or on the Azure VM fallback), `docker/test/`, `docker/Jenkinsfile`, `docker/ci-deploy.sh`, `docker/build-and-push.ps1`. | A `COMMIT` that does not exist. |
+| `Game night check` | Refuses all Monday (the game night, in the mini PC's local time). Any other day, asks rcon-api on the host (`localhost:8083`) for CS2's `status`, with the RCON password read from `~/ixigo/.env` (`IXIGO_RCON_PASSW`, which rcon-api asks of every caller since iteration 11), and refuses while it counts human players, or when rcon-api refuses that password (401); when the status cannot be read otherwise (the server off, or an rcon-api older than iteration 11) it goes on. server-helper runs all week beside the CS2 server in Docker since 2026-12-18, so whether it answers no longer counts. | The build fails before anything is touched. Rerun it after the game, or use `FORCE`. |
 | `Build and push the images as :<commit> (amd64)` | `docker buildx bake -f compose.build.yml --push` from `~/ixigo-src/docker`, amd64 only; checks that every image is in the registry, then moves `:latest` to the new images (no rebuild). About 1.5 minutes from the cache, 3 minutes from an empty one. | Production is unchanged. Fix it with a new PR. |
 | `Update the deploy files in /home/marco/ixigo` | Copies `compose.yml` and `deploy.sh` into `~/ixigo` and checks that `.env` has every variable of `docker/.env.example`. | Add the missing variable to `~/ixigo/.env` by hand and rerun. `:latest` already points at the new images, but the containers still run the old ones. |
 | `Stop every container and drop the Postgres data` | `docker compose rm --stop --force --volumes`: removes the containers and their anonymous volumes, which hold the Postgres data. The named `demfiles` volume (the `.dem` files on the NAS) is never removed. | |

@@ -2,11 +2,6 @@ import { SvgIconTypeMap } from "@mui/material";
 import { OverridableComponent } from "@mui/material/OverridableComponent";
 import { QueryStatus } from "react-query";
 import { IRconRequest, IRconResponse } from "../../services";
-import { IIxigoServerConfig } from "../../services/ixigo-server";
-
-export interface IDefaultCommandsProps {
-  isCs2?: boolean;
-}
 
 export interface IUseRconContentResult {
   sendCommand: (request: IRconRequest) => void;
@@ -15,7 +10,9 @@ export interface IUseRconContentResult {
   setRequest: (request: IRconRequest) => void;
   rconResponse?: IRconResponse;
   queryState: QueryStatus;
-  csgoConfig?: IIxigoServerConfig;
+  /** The RCON password typed on the page, kept for this tab only; sent with every command */
+  password: string;
+  setPassword: (password: string) => void;
 }
 
 export interface IRconCommand {
@@ -30,5 +27,4 @@ export interface IRconCommandProps {
   label: string;
   image?: string;
   icon?: OverridableComponent<SvgIconTypeMap<{}, "svg">> & { muiName: string };
-  isCs2?: boolean;
 }

@@ -133,7 +133,8 @@ services:
     ports: ["8083:8083"]
     environment:
       <<: *spring-env
-      IXIGO_CSGO_PASSW: ${IXIGO_CSGO_PASSW}
+      # RCON password of the game server (the game server's address is in csgo_props)
+      IXIGO_RCON_PASSW: ${IXIGO_RCON_PASSW}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8083/rcon/actuator/health"]
@@ -148,6 +149,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN}
+      IXIGO_RCON_PASSW: ${IXIGO_RCON_PASSW}   # rcon-api asks it of every caller (iteration 11)
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8085/discordbot/actuator/health"]

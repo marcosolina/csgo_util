@@ -1,21 +1,13 @@
 import { QueryStatus } from "react-query";
 import { IxigoResponse } from "../../lib/http-requests";
 
+/**
+ * A console command for the game server, with the RCON password rcon-api asks of every caller (401 RCON00012 without
+ * the right one); rcon-api sends it to the game server of its own settings.
+ */
 export interface IRconRequest {
-  rcon_host: string;
-  rcon_port: number;
-  rcon_passw: string;
   rcon_command: string;
-}
-
-export interface ICs2RconRequest {
-  cs2Input: string;
-}
-
-export interface ISendCs2RconCommand {
-  sendCommand: (request: ICs2RconRequest) => void;
-  status: QueryStatus;
-  response?: IxigoResponse<IRconResponse>;
+  rcon_passw?: string;
 }
 
 export interface ISendRconCommand {
@@ -26,15 +18,4 @@ export interface ISendRconCommand {
 
 export interface IRconResponse {
   rcon_response: string;
-}
-
-export interface IGetMapsResponse {
-  server_maps: IMapResponse[];
-}
-
-export interface IMapResponse {
-  map_name: string;
-  is_workshop_map: boolean;
-  workshop_id?: string;
-  isCs2Map?: boolean;
 }

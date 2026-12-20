@@ -29,7 +29,7 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet("build", "up", "down", "status", "logs")]
     [string]$Action = "up",
-    [string[]]$Images = @("config-server", "discovery", "proxy", "postgres", "dem-manager", "ui", "event-dispatcher", "players-manager"),
+    [string[]]$Images = @("config-server", "discovery", "proxy", "postgres", "dem-manager", "ui", "event-dispatcher", "players-manager", "rcon-api"),
     [string]$Service = "dem-manager",
     [int]$TimeoutMinutes = 10,
     [int]$DockerTimeoutSeconds = 240

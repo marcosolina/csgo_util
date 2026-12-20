@@ -23,6 +23,8 @@ test('the local stack answers', async ({ request }) => {
     ['the UI forwarder, to dem-manager', `${s.ui}/services/ixigo-dem-manager/demmanager/actuator/health`],
     ['event-dispatcher', `${s.eventDispatcher}/actuator/health`],
     ['players-manager', `${s.playersManager}/actuator/health`],
+    ['rcon-api', `${s.rconApi}/actuator/health`],
+    ['the UI forwarder, to rcon-api', `${s.ui}/services/ixigo-rcon-api/rcon/actuator/health`],
   ]
   const down: string[] = []
   for (const [name, url] of checks) {

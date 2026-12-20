@@ -1,6 +1,6 @@
 # Iteration 10: the replay page on a phone held sideways
 
-**Status:** Release · **Started:** 2026-12-18 (at Marco's word, "start the next iteration", after iteration 9's merge)
+**Status:** Review: live since 2026-12-18 · **Started:** 2026-12-18 (at Marco's word, "start the next iteration", after iteration 9's merge)
 
 ## Goal
 
@@ -120,6 +120,8 @@ A fresh agent reviews the change, reading only; its findings fixed or put to the
 | 12 | Stale comments ("today's page", the note's place, "fill what is left"); `share/ShareButton.tsx` now mostly a hook; the map and file string built in three places | Comments fixed; the file's name and the string to backlog IX-084 |
 | 13 | Numbers in the spec without a stated source | Fixed: each with its source or reason |
 
+**Released (2026-12-18).** Pull request #212 (commit 59636ce9) merged at 17:10 with the bypass, under Marco's choice after round 3 ("Fix, then release"); Jenkins #21 deployed `88bab843` (SUCCESS in 27 minutes). Checked on the live site: the page serves `main.01f8689a.js`, the build the suite and the 30 breakages were run against, and the Nuke replay of 2026-12-14 in an 844 by 390 window shows no header, a 610 by 374 map, the controls in a 210 pixel column with its 15 rounds, and no scroll of the page. Links for Marco's checklist, on the iPhone held sideways: Nuke (`https://marco.selfip.net/ixigoui/replay/auto-20261214-2023-de_nuke-Counter-Strike_2.dem`), and Mirage 2024 (`auto-20240805-1910-de_mirage-Counter-Strike_2.dem`).
+
 ## Test checklist (Marco)
 
 On the live site, on the iPhone:
@@ -128,6 +130,14 @@ On the live site, on the iPhone:
 2. Every control at hand in the column: play and pause, the timeline, the speeds, the rounds (scrolled in a long game), Share, back.
 3. Turning the phone upright and sideways again while it plays: the layout follows, the replay goes on.
 4. No light band around the page.
+
+## Retrospective
+
+Written on 2026-12-18, at the release.
+
+- **What went well.** The research measured the map's share at seven sizes before any code, so the plan's choice (the column) came with its gain in numbers, and the page itself held every criterion in all three rounds. Keeping the canvas and the Share dialog in fixed slots across the two layouts kept the replay playing and the dialog open through a turn without any state moved.
+- **What did not.** Three rounds failed on the suite alone: each evaluator broke the page in ways the new spec let through (22 broken builds in all), because the spec checked the layout's numbers and not each control's working, nor its order, nor the map's fill after a turn. Criterion 1's factor came from the research's model instead of a measure on the built page. A spec for a layout should be broken on purpose against every control and every turn before the first round, and a target written from what the built page measures.
+- **Carried forward.** Marco's checklist on the iPhone and the light bands' screenshot; the code review's three leftovers (IX-084); the broken IX-062 and IX-077 rows of the backlog fixed after the merge.
 
 ## Research
 
@@ -146,3 +156,4 @@ On the live site, on the iPhone:
 - 2026-12-18, Evaluate. Task 03 round 3: fail on the suite only (five breakages through the spec; the page holds every criterion). Marco chose to fix the spec and release without a fourth round. The gaps closed (see task 03); task 05's code review started meanwhile.
 - 2026-12-18, Evaluate. Round 3's gaps closed and checked against all 22 bundles. Task 05's code review: 13 findings, 10 fixed (the UI's title tooltip, Share's tooltip and two Jest points among them; the local stack's UI rebuilt), 3 to backlog IX-084.
 - 2026-12-18, Release. On the rebuilt page `main.01f8689a.js`: the 30 breakages (Claude's 8, the evaluators' 22) each caught, the controls passing; the spec 60 of 60 over three runs; the whole default suite: 380 passed in 5.5 minutes; UI Jest 205; every gate clean. Commit, pull request and merge at Marco's choice of round 3.
+- 2026-12-18, Release. Pull request #212 merged (commit 59636ce9, merge 88bab843); Jenkins #21 deployed it in 27 minutes; checked on the live site. Review: the retrospective written; Marco's checklist left for after the release. Iteration 11 (RCON, moved up from 17 at Marco's word) started meanwhile.

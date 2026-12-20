@@ -48,6 +48,8 @@ const phone = {
 export default defineConfig({
   testDir: 'tests',
   outputDir: 'test-results/',
+  // The RCON stand-in rcon-api sends the tests' commands to, for the whole run (lib/rcon/standIn.ts)
+  globalSetup: './lib/rcon/globalSetup.ts',
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,

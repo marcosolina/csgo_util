@@ -4,6 +4,14 @@
 ixigo:
   postgres:
     host: host.docker.internal
+  # rcon-api's game server: only what docker/local/.env names, never the live one of csgo_props
+  rcon-api:
+    game-server:
+      host: ${IXIGO_RCON_HOST:}
+      port: ${IXIGO_RCON_PORT:27115}
+      password: ${IXIGO_RCON_PASSW:}
+      # the password callers must give, when it is not the RCON password (an evaluator's, against a real CS2 server)
+      command-password: ${IXIGO_RCON_COMMAND_PASSW:}
   end-points:
     gateway:
       domain: "host.docker.internal"

@@ -3,10 +3,8 @@ import { useRconContentProvider } from "./useRconContentProvider";
 import { styled } from "@mui/material/styles";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
-import { NotistackVariant, UI_CONTEXT_PATH } from "../../lib/constants";
-import { useSendCs2RconCommand } from "../../services/rcon/useRconCs2";
-import { useSnackbar } from "notistack";
-import { useTranslation } from "react-i18next";
+import { UI_CONTEXT_PATH } from "../../lib/constants";
+import { QueryStatus } from "../../lib/http-requests";
 
 const ImageButton = styled(ButtonBase)(({ theme }) => ({
   position: "relative",
@@ -73,19 +71,15 @@ const ImageMarked = styled("span")(({ theme }) => ({
 }));
 
 const RconCommand: React.FC<IRconCommandProps> = (props) => {
-  const { t } = useTranslation();
-  const { request, setRequest, sendCommand } = useRconContentProvider();
-  const { enqueueSnackbar } = useSnackbar();
-  const { sendCommand: sendCs2Command } = useSendCs2RconCommand();
+  const { setRequest, sendCommand, queryState, password } = useRconContentProvider();
+  // One command at a time: the tiles wait while the game server answers (up to 15 s when it is off), and until the
+  // RCON password is typed (rcon-api refuses a command without it)
+  const waiting = queryState === QueryStatus.loading;
+  const off = waiting || !password;
 
+  // Every tile goes to rcon-api; the request stays in the provider, so the page knows which command answered
   const clickHandler = () => {
-    if (props.isCs2) {
-      enqueueSnackbar(t("page.rcon.cs2.sendingCommand"), { variant: NotistackVariant.info });
-      sendCs2Command({ cs2Input: props.cmd });
-      return;
-    }
-    const newRequest = { ...request };
-    newRequest.rcon_command = props.cmd;
+    const newRequest = { rcon_command: props.cmd };
     setRequest(newRequest);
     sendCommand(newRequest);
   };
@@ -93,11 +87,15 @@ const RconCommand: React.FC<IRconCommandProps> = (props) => {
   return (
     <ImageButton
       focusRipple
+      disabled={off}
+      aria-busy={waiting}
       onClick={clickHandler}
       data-testid="rcon-command"
       data-command={props.cmd}
       style={{
         width: "100%",
+        opacity: off ? 0.5 : 1, // dimmed while a command waits or the password is missing, so a tap that does nothing says why
+        transition: "opacity 150ms",
       }}
     >
       {props.image && <ImageSrc style={{ backgroundImage: `url(${UI_CONTEXT_PATH}${props.image})` }} />}

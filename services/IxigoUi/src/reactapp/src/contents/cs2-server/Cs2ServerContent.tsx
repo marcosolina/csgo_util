@@ -13,6 +13,7 @@ import { IxigoTextState, IxigoTextType } from "../../common/input";
 import { NotistackVariant } from "../../lib/constants";
 import { QueryStatus } from "../../lib/http-requests";
 import { useRconContentProvider } from "../rcon/useRconContentProvider";
+import RconPassword from "../rcon/RconPassword";
 
 const LNG_PREFIX = "page.rcon.commands.groups.maps";
 
@@ -50,6 +51,9 @@ const Cs2ServerContent = () => {
 
   return (
     <>
+      <Box px={RESPONSIVE_SPACING} pt={RESPONSIVE_SPACING} maxWidth={480} data-testid="cs2-password">
+        <RconPassword />
+      </Box>
       <DefaultCommands />
       <Grid container spacing={RESPONSIVE_SPACING} padding={RESPONSIVE_SPACING} data-testid="cs2-maps">
         <Grid item xs={12} textAlign={"center"}>

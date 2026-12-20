@@ -1,6 +1,6 @@
 import { test, expect } from '../../../fixtures/test'
 import { settings } from '../../../lib/settings'
-import { assertRconOnStandIn, letRconThrough } from '../../../services/rcon-api/commands'
+import { assertRconOnStandIn, letRconThrough, rconPassword, withRconPassword } from '../../../services/rcon-api/commands'
 
 interface ICs2Map {
   name: string
@@ -11,6 +11,7 @@ interface ICs2Map {
 
 test('every map of maps.json is a tile that carries the command loading it', async ({ page, request }) => {
   const { maps } = (await (await request.get(`${settings().ui}/maps/cs2/maps.json`)).json()) as { maps: ICs2Map[] }
+  await withRconPassword(page)
   await page.goto(`${settings().ui}/cs2server`)
 
   const tiles = page.getByTestId('cs2-maps').getByTestId('rcon-command')
@@ -26,6 +27,7 @@ test('the tiles are in name order, each with its picture, under 4 MB of pictures
   page.on('response', async (response) => {
     if (/\/maps\/cs2\/[^/]+\.(jpe?g|png)$/.test(response.url())) pictures.push((await response.body()).length)
   })
+  await withRconPassword(page)
   await page.goto(`${settings().ui}/cs2server`)
   const tiles = page.getByTestId('cs2-maps').getByTestId('rcon-command')
   await expect(tiles).toHaveCount(maps.length)
@@ -43,6 +45,7 @@ test('a click on each tile asks the game server for its own map, through rcon-ap
   await assertRconOnStandIn(request)
   const { maps } = (await (await request.get(`${settings().ui}/maps/cs2/maps.json`)).json()) as { maps: ICs2Map[] }
   const rcon = await letRconThrough(page)
+  await withRconPassword(page)
   await page.goto(`${settings().ui}/cs2server`)
   const tiles = page.getByTestId('cs2-maps').getByTestId('rcon-command')
   await expect(tiles).toHaveCount(maps.length)
@@ -50,7 +53,7 @@ test('a click on each tile asks the game server for its own map, through rcon-ap
     const command = map.workshop_id ? `host_workshop_map ${map.workshop_id}` : `map ${map.map}`
     await tiles.nth(i).click()
     await expect.poll(() => rcon.posted.length, `the request of the tile ${map.name}`).toBe(i + 1)
-    expect(rcon.posted.at(i), `the request of the tile ${map.name}: the command alone`).toEqual({ rcon_command: command })
+    expect(rcon.posted.at(i), `the request of the tile ${map.name}: its command, with the password typed in the tab`).toEqual({ rcon_command: command, rcon_passw: rconPassword() })
   }
   expect(rcon.toConsoleRoute, "nothing typed into the game's console through server-helper").toEqual([])
   await expect(page.getByText('The game server ran the command').first()).toBeVisible()
@@ -66,6 +69,7 @@ test('while a command waits for the game server, the tiles wait and say so, and 
     await held
     await route.fulfill({ status: 200, json: { rcon_response: '' } })
   })
+  await withRconPassword(page)
   await page.goto(`${settings().ui}/cs2server`)
   const tiles = page.getByTestId('cs2-maps').getByTestId('rcon-command')
   await tiles.first().click()
@@ -93,6 +97,7 @@ test.describe('a tile whose command fails', () => {
     await page.route('**/ixigo-rcon-api/rcon/cmd', (route) =>
       route.fulfill({ status: 502, json: { http_status: 'BAD_GATEWAY', error_msg: 'The game server cannot be reached: is it on? (ixigo.selfip.net:27015: ConnectException)', error_code: 'RCON00005' } }),
     )
+    await withRconPassword(page)
     await page.goto(`${settings().ui}/cs2server`)
     await page.getByTestId('cs2-maps').getByTestId('rcon-command').first().click()
     await expect(page.getByText(/^RCON00005 - The game server cannot be reached: is it on\?/)).toBeVisible()
@@ -110,6 +115,7 @@ test.describe('the list failing', () => {
     await held
     await route.fulfill({ status: 500, body: 'no list' })
   })
+  await withRconPassword(page)
   await page.goto(`${settings().ui}/cs2server`)
   await expect(page.getByTestId('cs2-maps').getByRole('progressbar')).toBeVisible()
   release()

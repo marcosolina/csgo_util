@@ -10,12 +10,22 @@ const DEFAULT_STATE: IRconRequest = {
   rcon_command: "",
 };
 
+/** The tab's own storage: the password goes when the tab closes, and no other tab or visit sees it */
+const PASSWORD_KEY = "ixigo.rcon.password";
+const storedPassword = (): string => {
+  try {
+    return window.sessionStorage.getItem(PASSWORD_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+
 /**
  * The game server's console, shared by the pages that send it commands (the CS2 server page, the Teams page): every
- * command goes to rcon-api, which sends it to the game server by RCON with the address and the password of its own
- * settings. Sending shows a message and clears the previous answer; a command that ran shows a message, a failure
- * shows rcon-api's error; the CS2 server page also shows an answer with text. A 200 with no answer is
- * not rcon-api's (it always answers one): a failure too.
+ * command goes to rcon-api with the RCON password typed on the page (rcon-api refuses a command without the right one,
+ * RCON00012), and rcon-api sends it to the game server of its own settings. Sending shows a message and clears the
+ * previous answer; a command that ran shows a message, a failure shows rcon-api's error; the CS2 server page also
+ * shows an answer with text. A 200 with no answer is not rcon-api's (it always answers one): a failure too.
  */
 export const useRconContent = (): IUseRconContentResult => {
   const { t } = useTranslation();
@@ -29,6 +39,19 @@ export const useRconContent = (): IUseRconContentResult => {
   const [rconResponse, setRconResponse] = useState<IRconResponse>();
 
   const [request, setRequest] = useState<IRconRequest>(DEFAULT_STATE);
+  const [password, setPasswordState] = useState<string>(storedPassword);
+  const setPassword = useCallback((value: string) => {
+    setPasswordState(value);
+    try {
+      if (value) {
+        window.sessionStorage.setItem(PASSWORD_KEY, value);
+      } else {
+        window.sessionStorage.removeItem(PASSWORD_KEY);
+      }
+    } catch {
+      // a browser without storage keeps it in the page only
+    }
+  }, []);
 
   // "Sending..." stays until the answer comes, then gives way to the outcome: one message per command
   const sending = useRef<SnackbarKey>();
@@ -44,9 +67,9 @@ export const useRconContent = (): IUseRconContentResult => {
       setRconResponse(undefined);
       stopSending();
       sending.current = enqueueSnackbar(t("page.rcon.sendingCommand"), { variant: NotistackVariant.info, persist: true });
-      send(command);
+      send({ ...command, rcon_passw: password });
     },
-    [send, enqueueSnackbar, stopSending, t]
+    [send, enqueueSnackbar, stopSending, t, password]
   );
 
   useEffect(() => {
@@ -85,5 +108,7 @@ export const useRconContent = (): IUseRconContentResult => {
     setRequest,
     rconResponse,
     queryState: rconHook.status,
+    password,
+    setPassword,
   };
 };

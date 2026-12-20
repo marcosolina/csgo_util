@@ -170,6 +170,11 @@
       }
     },
     "rcon": {
+      "password": {
+        "label": "RCON password",
+        "helper": "Sent with every command; kept in this browser tab only",
+        "needed": "Type the RCON password to send commands to the game server"
+      },
       "successRcon": "The game server ran the command",
       "sendingCommand": "Sending the command to the game server...",
       "noAnswer": "rcon-api did not answer: it is not running",

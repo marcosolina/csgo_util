@@ -10,6 +10,9 @@ export interface IUseRconContentResult {
   setRequest: (request: IRconRequest) => void;
   rconResponse?: IRconResponse;
   queryState: QueryStatus;
+  /** The RCON password typed on the page, kept for this tab only; sent with every command */
+  password: string;
+  setPassword: (password: string) => void;
 }
 
 export interface IRconCommand {

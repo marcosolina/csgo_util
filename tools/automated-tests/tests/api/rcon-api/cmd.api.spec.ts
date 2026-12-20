@@ -1,9 +1,10 @@
 import { test, expect } from '../../../fixtures/test'
 import { longText, STAND_IN } from '../../../lib/rcon/standIn'
-import { assertRconOnStandIn, nonce, receivedCommand, sendRcon } from '../../../services/rcon-api/commands'
+import { assertRconOnStandIn, nonce, rconPassword, receivedCommand, sendRcon } from '../../../services/rcon-api/commands'
 
 // rcon-api's command route, through the UI host as the browser reaches it, against the suite's stand-in server,
-// which answers as a CS2 server was measured to (lib/rcon/standIn.ts). A wrong password and a closed port are in
+// which answers as a CS2 server was measured to (lib/rcon/standIn.ts); every command with rcon-api's password but those
+// that check its refusal. A wrong password and a closed port are in
 // rcon-api's own JUnit tests (SourceRconClientTest): the stand-in serves every test of the run at once.
 test.beforeAll(async ({ request }) => {
   await assertRconOnStandIn(request)
@@ -18,13 +19,41 @@ test('a command reaches the game server with the configured password, and its an
   expect(seen.login?.body, 'the login, with the password of rcon-api settings').toBe(STAND_IN.password)
 })
 
-test('the request names only the command: an address, port or password in it change nothing', async ({ request }) => {
+test('the request names the command and the password: an address or port in it change nothing', async ({ request }) => {
   const text = nonce('routed')
-  const answer = await sendRcon(request, { rcon_command: `echo ${text}`, rcon_host: '10.255.255.1', rcon_port: 1, rcon_passw: 'not-this-one' })
+  const answer = await sendRcon(request, { rcon_command: `echo ${text}`, rcon_host: '10.255.255.1', rcon_port: 1 })
   expect(answer.status).toBe(200)
   expect(answer.body.rcon_response).toBe(`${text}\n`)
   const seen = await receivedCommand(request, `echo ${text}`)
-  expect(seen.login?.body, 'the password of rcon-api settings, not the request').toBe(STAND_IN.password)
+  expect(seen.login?.body, 'the game server of rcon-api settings, logged in with their password').toBe(STAND_IN.password)
+})
+
+test.describe("a caller without rcon-api's password", () => {
+  // Marco, 2026-12-20: only people who know the RCON password may send commands. Refused before any connection, so a
+  // guess never reaches the game server (CS2 shuts out an address after a few wrong logins).
+  const cases = [
+    ['no password', undefined],
+    ['an empty one', ''],
+    ['a wrong one', 'not-the-password'],
+    ['the right one with a space after it', `${rconPassword()} `],
+  ] as const
+  for (const [name, password] of cases) {
+    test(`${name}: 401 RCON00012, nothing sent to the game server`, async ({ request }) => {
+      const command = `echo ${nonce('refused')}`
+      const answer = await sendRcon(request, { rcon_command: command, rcon_passw: password })
+      expect(answer.status).toBe(401)
+      expect(answer.body.error_code).toBe('RCON00012')
+      expect(answer.body.error_msg).toBe('The RCON password is missing or wrong')
+      expect(JSON.stringify(answer.body), 'the password given is not echoed').not.toContain('not-the-password')
+      expect((await receivedCommand(request, command)).command, 'the command never reached the game server').toBeUndefined()
+    })
+  }
+
+  test('a command that is not valid either: the password is checked first (401, not 400)', async ({ request }) => {
+    const answer = await sendRcon(request, { rcon_command: '', rcon_passw: 'not-the-password' })
+    expect(answer.status).toBe(401)
+    expect(answer.body.error_code).toBe('RCON00012')
+  })
 })
 
 test("status answers with the server's players, their addresses masked", async ({ request }) => {

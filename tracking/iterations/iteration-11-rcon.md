@@ -1,6 +1,6 @@
 # Iteration 11: RCON back for the CS2 server
 
-**Status:** Evaluate, the pull request open and not merged: task 06 failed its three rounds, each fixed, and Marco decides on the merge (see task 06) · **Started:** 2026-12-18 (at Marco's word, "if this iteration is over, I would like to bring in the RCON as next one", after iteration 10's merge)
+**Status:** Release: merged on 2026-12-20 with task 09 (the RCON password asked again), which passed its round; task 06's three failed rounds, each fixed, were shown to Marco first · **Started:** 2026-12-18 (at Marco's word, "if this iteration is over, I would like to bring in the RCON as next one", after iteration 10's merge)
 
 ## Goal
 
@@ -37,7 +37,7 @@ Changed by Marco on 2026-12-19, during task 06: the RCON tab is removed altogeth
 1. On the CS2 server page, a tile reaches the CS2 server by RCON, and an answer with text shows (`status` lists the players), with no address, port or password asked anywhere (the RCON tab is gone, Marco's change of 2026-12-19).
 2. The CS2 server page's map tiles change the map by RCON, and say so when the server cannot be reached or refuses.
 3. A server that is off, a wrong password, a command too long and a server that does not answer each get their own message within 11 seconds; a wrong password is tried once, never again by itself.
-4. The RCON password is in the services' settings only (`IXIGO_RCON_PASSW`): never in the browser, a request, a response or a log.
+4. The RCON password is in the services' settings only (`IXIGO_RCON_PASSW`): never in the browser, a request, a response or a log. (Superseded on 2026-12-20 by task 09, at Marco's word: callers give the password with each command, typed in the page and kept in the tab; it stays out of every log and answer.)
 5. Discord's `!restart` works on CS2 by RCON.
 6. The suite checks rcon-api and both pages against a stand-in server that behaves as CS2 was measured; the evaluator checks them against a real CS2 server.
 
@@ -53,6 +53,7 @@ Changed by Marco on 2026-12-19, during task 06: the RCON tab is removed altogeth
 | 06 | End to end against the real CS2 server in Docker | yes | Three rounds failed, each fixed; with Marco |
 | 07 | Docs and settings | no | Done |
 | 08 | Code review; the merge; Marco's checklist on the live site | no | Review done; pull request open, not merged |
+| 09 | The RCON password asked again (Marco, 2026-12-20) | yes | Done: round 1 passed |
 
 ### 01 · The RCON client and rcon-api's new request
 
@@ -149,11 +150,43 @@ The evaluator, with the local stack's rcon-api pointed at the CS2 container (the
 
 **Done (2026-12-19).** `CLAUDE.md` (rcon-api, its masks, the CS2 server page, the deploy's game night check, the CS2 server in Docker on the mini PC), `docker/local/README.md`, the suite's README, `docs/jenkins-pipeline.md`, `docs/roadmap.md`, IX-082's research, the backlog (IX-079 resolved, IX-081 partly done, IX-084 to IX-086 added) and the board. Every changed file scanned for the RCON password, the join password and the Steam token (none), for public addresses (two real-looking sample addresses in a test replaced with documentation ones) and for spaced dashes (none but the page's own messages quoted in the evaluators' reports).
 
+### 09 · The RCON password asked again
+
+Marco on 2026-12-20, reading round 3: "why you decided to remove the input field for the password in the RCON UI? If we keep it there we can be sure that only people that actually know the password can send RCON commands to the server and not everybody. And at the same time the cvarlist is not a problem anymore." Then, to Claude's proposal (the check in rcon-api, not in the page, since rcon-api's route is reachable without the UI; the bot's game night commands moved to rcon-api; server-helper's console route closed): "yes, do everything". This replaces decisions 2 (a request carries only the command) and 5 (access as today), and settles IX-085 for the routes that reach the game server's console.
+
+rcon-api refuses every command without the right password (`rcon_passw`) with 401 `RCON00012`, before any connection, so guesses never reach CS2 (which shuts an address out after a few wrong logins); the password it expects is its RCON password, or `ixigo.rcon-api.game-server.command-password` when set (in the local stack only, so that an evaluator can use a real CS2 server without knowing its RCON password). The UI asks for it on the CS2 server page and the Teams page, keeps it in the tab's sessionStorage only and sends it with each command; the tiles and the Teams page's button wait for it. The bot sends its own setting's (`ixigo.discord-bot.rcon-api.password`, from `IXIGO_RCON_PASSW`) with every command, and its game night commands (`ixigo_move`, `bot_kick`, the restart) go through rcon-api, a failure no longer stopping the rest of the flow; server-helper's console route `POST /ixigohelper/cs2input` is removed. The deploy's game night check sends the password from `~/ixigo/.env`. The UI host no longer logs request bodies. The masks stay.
+
+**Done when:**
+1. A command with no password, an empty one or a wrong one answers 401 `RCON00012` and reaches no game server (no login seen); with the right one every command runs as before; the password is checked before the command (a wrong password and an empty command: 401).
+2. On the CS2 server page nothing can be sent until the password is typed (the tiles disabled and dimmed, a note says why); typed, every tile's post carries it; a wrong one shows `RCON00012`'s message and nothing reaches the game server; the Teams page asks for it too and shares the tab's.
+3. The password is kept for the tab only: through a reload, not in another tab, not in localStorage or a cookie.
+4. Neither the typed password nor rcon-api's RCON password is in any log of rcon-api, the UI host or the gateway, nor in any answer or error.
+5. Server-helper has no console route left and nothing in the repository calls it; the bot's commands carry its password (read: no Discord in the local stack); the deploy's game night check reads `status` with the password from `.env` (its block run against the local rcon-api).
+
+**Built (2026-12-20).** rcon-api: `rcon_passw` in the request, `command-password` in `GameServerProps`, the check in `RconServiceSourceRcon` (constant time, the password before the command), `RCON00012`. UI: `RconPassword.tsx` on the CS2 server page and the Teams page, the provider's password in sessionStorage, the tiles disabled and dimmed without it. Bot: `RconApiProps`, every command with the password, the game night commands by `sendCs2Command` through rcon-api. Server-helper: the console route, its command, handler and screen service removed, and `Cs2InputModel` from its contract. `docker/compose.yml` (the bot's `IXIGO_RCON_PASSW`), `ci-deploy.sh`, the UI host's body logging removed, `csgo_props` (the bot's password, rcon-api's command password). The suite: the API spec's refusals (no password, empty, wrong, a space after it, checked before the command), the CS2 server page's password tests (nothing sent before it, a wrong one, kept for the tab only, shared with the Teams page), every other command test with the password; the stand-in unchanged. The whole default suite before the review's fixes: 430 passed, 2 failed, both in the Stats rounds tab's picture of a round where two players died at the same moment, listed in the other order after tonight's Postgres was parsed again (events of the same time have no fixed order: IX-089, not this change). After the fixes, the changed specs (the API spec, the CS2 server page's two) passed, and each new check was seen failing on a breakage of its own: the tiles not waiting for the password, the password not sent, kept in localStorage, the Teams page without its field, the right password added to every request by a proxy (5 of 5 caught, the control passing). Docker Desktop's engine hung that evening and came back from a forced restart with its image list empty: the stack's nine images were built again from the build cache; the CS2 server's image is gone from this PC, so task 09 is evaluated against the stand-in, its check being made before any connection.
+
+**The code review and what became of it:**
+
+| # | Finding | What becomes of it |
+|---|---|---|
+| 1 | The CS2 server's container on the mini PC keeps server-helper's old jar, console route included, until it is rebuilt: Jenkins does not touch that Compose project | For Marco after the merge (task 08): rebuild `cs2-server`, then check the route answers 404 or 405 |
+| 2 | Checked before any connection, the password can be guessed without CS2's ban as a brake | Each refusal answers after a second; the password should be long and random (Marco) |
+| 3 | The bot's `/discordbot/events` and `PUT /discordbot/config` and event-dispatcher's intake are open, so anyone can make the bot kick the bots and move players with its password | Existed before through the console route; IX-087 |
+| 4 | The bot without `csgo_props` pushed sends an empty password and fails quietly; removing `post-cs2input` breaks a rollback | `csgo_props` pushed before the merge; the bot warns when its password is blank; `post-cs2input` kept one release |
+| 5 | The deploy's check goes on when rcon-api refuses the password, and reads `.env` less carefully than Compose | It fails on a 401; quotes and a carriage return stripped |
+| 6 | Stale docs: the roadmap, the Jenkins pipeline, acceptance criterion 4 | Fixed |
+| 7 | The browser offers to save the password | `autocomplete="off"` |
+| 8 | Any player can run our plugin's `ixigo_move` from their console | IX-088 (needs the plugin built and tried) |
+
+**Round 1 (2026-12-20): pass** ([report](../evaluations/IX-083-09-r1.md)). Every `Done when` held against the suite's stand-in: no, empty, wrong or nearly right passwords refused with 401 `RCON00012` in about a second through rcon-api, the UI host and the gateway, the password checked before the command, and no login with any other password among the stand-in's 94; a command password on a throwaway copy of rcon-api; the CS2 server page's 78 tiles disabled and dimmed until the password is typed, each post then carrying it, a wrong one refused with nothing sent; the Teams page sharing the tab's; the password through a reload, not in a new tab, localStorage or a cookie; neither password in any log or answer; server-helper, built from the working tree, answering 404 on its old console route; the deploy's check counting the stand-in's humans with the password from `.env` (quotes and a carriage return stripped) and failing on a wrong one. Outside the contract: the second's delay is per request, so guesses sent in parallel go about 36 a second (none reaching CS2): the RCON password must be long and random; a window the page itself opened with `window.open` would get a copy of the password (the app opens none); a command password (local stack only) is not masked in answers.
+
 ### 08 · Code review; the merge; Marco's checklist on the live site
 
 A fresh agent reviews the change, reading only; then, when Marco asks for it, `IXIGO_RCON_PASSW` in the mini PC's `.env` (Marco), `csgo_props` pushed, the pull request and its merge; Jenkins's deploy; a look on the live site; the first VM after it checked by RCON from the mini PC.
 
 **Done when:** the review's findings fixed or in the backlog; the live site's RCON page answers `status` from the first VM up after the merge.
+
+After the merge (task 09's review, finding 1): the CS2 server's container on the mini PC (Compose project `cs2-server`, from `ixi_go`'s `docker/` folder) is built from the `server-helper` image and keeps the old jar, console route included, until it is rebuilt: Jenkins pushes the new `server-helper:latest` but does not touch that project. Rebuild it (`docker compose build --pull && docker compose up -d` in that folder, when nobody plays), then check that `POST /ixigoproxy/ixigo-server-helper/ixigohelper/cs2input` answers 404 or 405. Only then is the console closed to people without the password.
 
 ## Test checklist (Marco)
 
@@ -181,3 +214,6 @@ On the local stack, playing on the CS2 server in Docker (before the pull request
 - 2026-12-19, Evaluate. Task 06 round 2 started against the CS2 server in Docker on this PC. Marco went to sleep: "If needed apply your suggestions so you can complete the iteration and turn off the pc", then "After the pr merges dont wait for jenkis, directly turn off the pc".
 - 2026-12-19, Evaluate. Round 2 failed (a slow server, the address mask, the phone's messages); fixed with its outside items; the suite 414 of 416 (a new test's own wording, fixed) and 37 of 37 breakages. Round 3 failed: `cvarlist` showed CS2's RCON and join passwords through the open route, the mask's last gaps, half a second of the phone's messages. Fixed (the passwords masked in every answer, checked against the real CS2 server by hand), without a fourth round. The local CS2 server stopped (`docker stop cs2-server`) and the local stack back on the stand-in; the session that set the CS2 server up could not be found to tell it.
 - 2026-12-19, Release held. With the third round failed on the passwords, the process sends the open failure to Marco first: the pull request is opened and not merged, `csgo_props` committed and not pushed, and the PC turned off. Marco decides on the merge.
+- 2026-12-20, Code. Marco asked why the password field went and proposed to keep it: only people who know the password may send commands. Task 09 added at his word ("yes, do everything ... commit and push everything, csgo_props included and complete the PRs"): built, reviewed (8 findings, see task 09), the suite and 5 breakages run. Docker Desktop's engine hung and was restarted by force: its image list came back empty; the stack rebuilt from the cache, the CS2 server's image lost from the list (Marco told).
+- 2026-12-20, Evaluate. Task 09 round 1 started against the stand-in, at 22:55, to merge before Monday: passed.
+- 2026-12-20, Release. `csgo_props` pushed, the pull request (#213) updated and merged at Marco's word ("commit and push everything, csgo_props included and complete the PRs"); Jenkins deploys it. After it: the CS2 server's container on the mini PC rebuilt (task 08), Marco's checklist.

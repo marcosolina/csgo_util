@@ -41,7 +41,6 @@ import com.ixigo.library.messages.IxigoMessageResource;
 import com.ixigo.library.validators.ValidationException;
 import com.ixigo.models.rest.RestUser;
 import com.ixigo.playersmanagercontract.models.rest.RestUserAvgScore;
-import com.ixigo.serverhelper.models.rest.Cs2InputModel;
 import com.netflix.servo.util.Strings;
 
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -687,8 +686,6 @@ public class IxigoBotImpl implements IxigoBot {
 	}
 
 	private Mono<Boolean> sendCs2RconCommand(String cmd) {
-		var cs2Rcon = new Cs2InputModel();
-		cs2Rcon.setCs2Input(cmd);
-		return this.rconService.sendCs2Rcon(cs2Rcon);
+		return this.rconService.sendCs2Command(cmd);
 	}
 }

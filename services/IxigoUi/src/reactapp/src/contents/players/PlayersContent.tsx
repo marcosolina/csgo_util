@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import IxigoFloatingButton from "../../common/floating-button/IxigoFloatingButton";
 import { usePlayersContentProvider } from "./usePlayersContetProvider";
 import { moveCommand } from "./moveCommand";
+import RconPassword from "../rcon/RconPassword";
 
 const XS = 12;
 const SM = 12;
@@ -36,7 +37,7 @@ const PlayersContent = () => {
   const pContent = usePlayersContentProvider();
 
   const { getTeams, status: getTeamsStatus, response: getTeamsResp } = useGetTeams();
-  const { request, queryState, sendCommand } = useRconContentProvider();
+  const { request, queryState, sendCommand, password } = useRconContentProvider();
 
   const setPlayersHandler = () => {
     // Our CS2 plugin's command: the listed players to T, every other human to CT, then the game restarts
@@ -138,6 +139,11 @@ const PlayersContent = () => {
             <Card>
               <CardContent>
                 <Grid container spacing={DEFAULT_SPACING}>
+                  <Grid item xs={XS} sm={6} data-testid="teams-password">
+                    {/* Setting the teams on the game server is an RCON command: it needs the RCON password */}
+                    <RconPassword />
+                  </Grid>
+                  <Grid item xs={XS} sm={6} />
                   <Grid item xs={XS} sm={6}>
                     <IxigoTeam
                       picture={terr}
@@ -159,7 +165,7 @@ const PlayersContent = () => {
             </Card>
           </Grid>
         </Grid>
-        {pContent.listOfSelectedPlayers.length >= MIN_SELECTED_PLAYERS && (
+        {pContent.listOfSelectedPlayers.length >= MIN_SELECTED_PLAYERS && password && (
           <IxigoFloatingButton
             onClick={setPlayersHandler}
             tooltip={t(`${BASE_LANGUAGE_PATH}.labels.lblBtnSetPlayers`) as string}

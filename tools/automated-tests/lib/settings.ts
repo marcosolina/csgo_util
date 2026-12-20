@@ -162,9 +162,15 @@ export function settings(): ISettings {
 
 /**
  * The game server the local stack's rcon-api sends commands to, as docker/local/.env names it (IXIGO_RCON_HOST,
- * IXIGO_RCON_PORT, IXIGO_RCON_PASSW; empty when missing). The suite sends commands only to its own stand-in.
+ * IXIGO_RCON_PORT, IXIGO_RCON_PASSW; empty when missing), and the password rcon-api asks of its callers when it is not
+ * the RCON password (IXIGO_RCON_COMMAND_PASSW). The suite sends commands only to its own stand-in.
  */
-export function rconTarget(): { host: string; port: string; password: string } {
+export function rconTarget(): { host: string; port: string; password: string; commandPassword: string } {
   const env = new Map(Object.entries(localEnv()))
-  return { host: env.get('IXIGO_RCON_HOST') ?? '', port: env.get('IXIGO_RCON_PORT') ?? '', password: env.get('IXIGO_RCON_PASSW') ?? '' }
+  return {
+    host: env.get('IXIGO_RCON_HOST') ?? '',
+    port: env.get('IXIGO_RCON_PORT') ?? '',
+    password: env.get('IXIGO_RCON_PASSW') ?? '',
+    commandPassword: env.get('IXIGO_RCON_COMMAND_PASSW') ?? '',
+  }
 }

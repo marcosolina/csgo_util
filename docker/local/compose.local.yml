@@ -27,6 +27,7 @@ services:
     environment:
       IXIGO_RCON_HOST: ${IXIGO_RCON_HOST}
       IXIGO_RCON_PORT: ${IXIGO_RCON_PORT:-27115}
+      IXIGO_RCON_COMMAND_PASSW: ${IXIGO_RCON_COMMAND_PASSW:-}
 
   dem-manager:
     volumes:

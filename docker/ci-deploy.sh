@@ -76,7 +76,18 @@ if ! $build_only && ! $force; then
     if [ "$(date +%u)" = 1 ]; then
         fail "It is Monday, game night: no deploy today. Deploy tomorrow (rerun the job) or use --force."
     fi
-    answer=$(curl -fs -m 20 -H 'Content-Type: application/json' -d '{"rcon_command":"status"}' "$RCON_API_URL/cmd" 2>/dev/null || true)
+    # rcon-api runs only the commands of callers who give its RCON password (iteration 11): from this host's .env, passed
+    # to the JSON through the environment and to curl through its input, never on a command line
+    rcon_passw=$(grep -E '^IXIGO_RCON_PASSW=' "$DEPLOY_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r' \
+        | sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/" || true)
+    reply=$(RCON_PASSW="$rcon_passw" python3 -c 'import json, os; print(json.dumps({"rcon_command": "status", "rcon_passw": os.environ.get("RCON_PASSW", "")}))' \
+        | curl -s -m 20 -w '\n%{http_code}' -H 'Content-Type: application/json' -d @- "$RCON_API_URL/cmd" 2>/dev/null || true)
+    code=${reply##*$'\n'}
+    answer=${reply%$'\n'*}
+    if [ "$code" = 401 ]; then
+        fail "rcon-api refused IXIGO_RCON_PASSW of $DEPLOY_DIR/.env (401), so CS2's status cannot be read and a game may be on. Fix the password or use --force."
+    fi
+    [ "$code" = 200 ] || answer=""
     humans=$(printf '%s' "$answer" | python3 -c 'import sys, json, re
 try:
     text = json.load(sys.stdin).get("rcon_response") or ""
@@ -85,7 +96,7 @@ except Exception:
 found = re.search(r"players\s*:\s*(\d+) humans?", text)
 print(found.group(1) if found else "")' 2>/dev/null || true)
     if [ -z "$humans" ]; then
-        echo "CS2's status could not be read through rcon-api (the server off, or rcon-api older than iteration 11): no game seen"
+        echo "CS2's status could not be read through rcon-api (the server off, rcon-api older than iteration 11, or IXIGO_RCON_PASSW refused): no game seen"
     elif [ "$humans" -gt 0 ]; then
         fail "$humans human player(s) on the CS2 server, so a game is on. Deploy after the game (rerun the job) or use --force."
     else

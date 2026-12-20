@@ -5,8 +5,9 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * The game server that rcon-api sends every command to, and its RCON password (from csgo_props, which
- * reads them from IXIGO_RCON_HOST, IXIGO_RCON_PORT and IXIGO_RCON_PASSW). A request carries only the
- * command: the password never leaves the services.
+ * reads them from IXIGO_RCON_HOST, IXIGO_RCON_PORT and IXIGO_RCON_PASSW). A caller must give the RCON
+ * password with each command, or the command password when one is set (the local stack's, so that an
+ * evaluator can send commands to a real game server without knowing its RCON password).
  */
 @Configuration
 @ConfigurationProperties(prefix = "ixigo.rcon-api.game-server")
@@ -15,6 +16,8 @@ public class GameServerProps {
 	private String host = "";
 	private int port = 27015;
 	private String password = "";
+	/** Empty: callers give the RCON password itself. */
+	private String commandPassword = "";
 	private int connectTimeoutMs = 5000;
 	private int readTimeoutMs = 10000;
 	/** CS2 answers cvarlist with about 360 KB. */
@@ -42,6 +45,19 @@ public class GameServerProps {
 
 	public void setPassword(String password) {
 		this.password = password;
+	}
+
+	public String getCommandPassword() {
+		return commandPassword;
+	}
+
+	public void setCommandPassword(String commandPassword) {
+		this.commandPassword = commandPassword;
+	}
+
+	/** The password a caller must give: the command password when set, else the RCON password. */
+	public String getCallersPassword() {
+		return commandPassword == null || commandPassword.isBlank() ? password : commandPassword;
 	}
 
 	public int getConnectTimeoutMs() {

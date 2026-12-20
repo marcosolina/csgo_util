@@ -1,5 +1,9 @@
 package com.ixigo.rconapi.services.implementations;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,11 +28,15 @@ import reactor.core.scheduler.Schedulers;
 
 /**
  * Sends a command to the configured game server with our own Source RCON client (IX-082: Steam Condenser,
- * used before, cannot log in on CS2). Neither the password nor the server's answers are logged, and the answers' IP
- * addresses are masked.
+ * used before, cannot log in on CS2), for a caller who gives the right password (Marco, 2026-12-20): a wrong or missing
+ * one is refused before any connection, so guesses never reach the game server, which shuts an address out after a few
+ * wrong logins. Neither the passwords nor the server's answers are logged, and the answers' IP addresses and passwords
+ * are masked.
  */
 public class RconServiceSourceRcon implements RconService {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RconServiceSourceRcon.class);
+	/** A refusal answers after this long, so that guessing the password through the open route is slow. */
+	private static final Duration REFUSAL_DELAY = Duration.ofSeconds(1);
 
 	@Autowired
 	private IxigoValidator<SvcRconRequest> validator;
@@ -39,12 +47,17 @@ public class RconServiceSourceRcon implements RconService {
 
 	@Override
 	public Mono<String> sendRconCommand(SvcRconRequest request) throws IxigoException {
+		if (gameServer.getHost() == null || gameServer.getHost().isBlank() || gameServer.getPassword() == null || gameServer.getPassword().isBlank()) {
+			return Mono.error(new IxigoException(HttpStatus.SERVICE_UNAVAILABLE, msgSource.getMessage("RCON00009"), "RCON00009"));
+		}
+		// The password first: a caller without it learns nothing about the command
+		if (!sameText(request.getRconPassw(), gameServer.getCallersPassword())) {
+			LOGGER.warn("RCON command refused: the caller's password is missing or wrong");
+			return Mono.delay(REFUSAL_DELAY).then(Mono.error(new IxigoException(HttpStatus.UNAUTHORIZED, msgSource.getMessage("RCON00012"), "RCON00012")));
+		}
 		ValidationResult result = validator.validate(request);
 		if (!result.isValid()) {
 			return Mono.error(new ValidationException(IxigoValidatorUtils.fromCollectionErrorToValidationError(result.getErrors())));
-		}
-		if (gameServer.getHost() == null || gameServer.getHost().isBlank() || gameServer.getPassword() == null || gameServer.getPassword().isBlank()) {
-			return Mono.error(new IxigoException(HttpStatus.SERVICE_UNAVAILABLE, msgSource.getMessage("RCON00009"), "RCON00009"));
 		}
 
 		String command = request.getRconCmd();
@@ -64,6 +77,14 @@ public class RconServiceSourceRcon implements RconService {
 				throw toIxigoException(e);
 			}
 		}).subscribeOn(Schedulers.boundedElastic());
+	}
+
+	/** In a time that does not depend on where the texts differ; an empty text never matches. */
+	private static boolean sameText(String given, String expected) {
+		if (given == null || given.isEmpty() || expected == null || expected.isEmpty()) {
+			return false;
+		}
+		return MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private IxigoException toIxigoException(RconException e) {

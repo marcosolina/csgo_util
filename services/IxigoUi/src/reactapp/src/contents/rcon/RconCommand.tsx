@@ -71,9 +71,11 @@ const ImageMarked = styled("span")(({ theme }) => ({
 }));
 
 const RconCommand: React.FC<IRconCommandProps> = (props) => {
-  const { setRequest, sendCommand, queryState } = useRconContentProvider();
-  // One command at a time: the tiles wait while the game server answers (up to 15 s when it is off)
+  const { setRequest, sendCommand, queryState, password } = useRconContentProvider();
+  // One command at a time: the tiles wait while the game server answers (up to 15 s when it is off), and until the
+  // RCON password is typed (rcon-api refuses a command without it)
   const waiting = queryState === QueryStatus.loading;
+  const off = waiting || !password;
 
   // Every tile goes to rcon-api; the request stays in the provider, so the page knows which command answered
   const clickHandler = () => {
@@ -85,14 +87,14 @@ const RconCommand: React.FC<IRconCommandProps> = (props) => {
   return (
     <ImageButton
       focusRipple
-      disabled={waiting}
+      disabled={off}
       aria-busy={waiting}
       onClick={clickHandler}
       data-testid="rcon-command"
       data-command={props.cmd}
       style={{
         width: "100%",
-        opacity: waiting ? 0.5 : 1, // dimmed while a command waits, so a tap that does nothing says why
+        opacity: off ? 0.5 : 1, // dimmed while a command waits or the password is missing, so a tap that does nothing says why
         transition: "opacity 150ms",
       }}
     >

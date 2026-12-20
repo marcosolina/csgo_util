@@ -14,10 +14,28 @@ export interface IRconAnswer {
   milliseconds: number
 }
 
-/** Posts a body to rcon-api's command route; never throws on an error status. */
-export async function sendRcon(request: APIRequestContext, body: unknown, timeout = 30_000): Promise<IRconAnswer> {
+/** The password rcon-api asks of every caller (rcon_passw): its command password when one is set, else the RCON password. */
+export function rconPassword(): string {
+  const target = rconTarget()
+  return target.commandPassword || target.password
+}
+
+/** Where the pages keep the typed RCON password: the tab's sessionStorage. */
+export const PASSWORD_KEY = 'ixigo.rcon.password'
+
+/** The RCON password typed in this page's tab before it opens, as a person who typed it once in the tab. */
+export async function withRconPassword(page: Page): Promise<void> {
+  await page.addInitScript(([key, value]) => window.sessionStorage.setItem(key, value), [PASSWORD_KEY, rconPassword()] as const)
+}
+
+/**
+ * Posts a body to rcon-api's command route, with the right password unless the body names one (an `rcon_passw` key,
+ * undefined to send none); never throws on an error status.
+ */
+export async function sendRcon(request: APIRequestContext, body: Record<string, unknown>, timeout = 30_000): Promise<IRconAnswer> {
   const start = Date.now()
-  const response = await request.post(rconCommandUrl(), { data: body, failOnStatusCode: false, timeout })
+  const data = 'rcon_passw' in body ? body : { ...body, rcon_passw: rconPassword() }
+  const response = await request.post(rconCommandUrl(), { data, failOnStatusCode: false, timeout })
   const text = await response.text()
   return { status: response.status(), body: text ? (JSON.parse(text) as IRconAnswer['body']) : {}, milliseconds: Date.now() - start }
 }
@@ -49,7 +67,7 @@ export function nonce(name: string): string {
 export async function assertRconOnStandIn(request: APIRequestContext): Promise<void> {
   const target = rconTarget()
   const fix = 'keep IXIGO_RCON_HOST=host.docker.internal, IXIGO_RCON_PORT=27115 and IXIGO_RCON_PASSW=local-stand-in in docker/local/.env (as env.example), then docker/local/local-stack.ps1 up'
-  expect(target, `rcon-api must send its commands to the suite's stand-in: ${fix}`).toEqual({
+  expect({ host: target.host, port: target.port, password: target.password }, `rcon-api must send its commands to the suite's stand-in: ${fix}`).toEqual({
     host: 'host.docker.internal',
     port: String(STAND_IN.port),
     password: STAND_IN.password,
@@ -70,7 +88,7 @@ export async function assertRconOnStandIn(request: APIRequestContext): Promise<v
 
 /**
  * Lets the page's posts to rcon-api's command route through the guarded page (which aborts every other write)
- * and records their bodies; also records any post to server-helper's console route, which no page should use.
+ * and records their bodies; also records any post to server-helper's old console route, gone since iteration 11.
  */
 export async function letRconThrough(page: Page): Promise<{ posted: unknown[]; toConsoleRoute: string[] }> {
   const posted: unknown[] = []

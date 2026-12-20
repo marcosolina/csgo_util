@@ -13,7 +13,7 @@ Keep the Config Server: it centralizes the profiles and holds the encrypted valu
 
 ## server-helper as a Docker image
 
-Done another way on 2026-12-18: the game nights' CS2 server runs in Docker on the mini PC (`ixi_go`'s `docker/` folder, PR #16), and server-helper runs inside that container from the `server-helper` image's jar, typing into the same `screen` session, registered in Eureka as `192.168.1.24:8089`. The Azure VM, which still builds server-helper with Maven (`ixi_go/Scripts/jenkins/cs2.tokenised.sh`), stays a fallback started by hand.
+Done another way on 2026-12-18: the game nights' CS2 server runs in Docker on the mini PC (`ixi_go`'s `docker/` folder, PR #16), and server-helper runs inside that container from the `server-helper` image's jar, registered in Eureka as `192.168.1.24:8089` (its console route, which typed into the game's `screen` session, is gone since iteration 11: the commands go by RCON through rcon-api; the container keeps the old jar until it is rebuilt). The Azure VM, which still builds server-helper with Maven (`ixi_go/Scripts/jenkins/cs2.tokenised.sh`), stays a fallback started by hand.
 
 ## 2D replay viewer
 

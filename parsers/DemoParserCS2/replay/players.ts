@@ -1,9 +1,15 @@
 import { ReplayPlayer, TEAM_CT, TEAM_T, Track } from "./format";
 
+/** The game rules' limit of the round being played, in seconds: the same on every row of a tick. */
+export const ROUND_TIME_PROP = "CCSGameRulesProxy.CCSGameRules.m_iRoundTime";
+/** Whether the round is in its freeze time, as the game rules say. */
+export const FREEZE_PROP = "CCSGameRulesProxy.CCSGameRules.m_bFreezePeriod";
+
 /**
  * The player properties read at the frame ticks, as demoparser2 names them. team_rounds_total is read
  * for the scores (at the round_end ticks), item_def_idx is the weapon in hand, inventory_as_ids finds
- * the bomb's carrier, is_defusing a defuse that stops short.
+ * the bomb's carrier and the grenades carried, is_defusing a defuse that stops short. The reserve ammo is not read:
+ * a demo says 0 until a weapon's first reload, and counts magazines instead of bullets since 2026 (IX-099).
  */
 export const FRAME_PROPS = [
   "user_id",
@@ -19,6 +25,16 @@ export const FRAME_PROPS = [
   "team_rounds_total",
   "inventory_as_ids",
   "is_defusing",
+  "active_weapon_ammo",
+  "armor_value",
+  "has_helmet",
+  "has_defuser",
+  "balance",
+  "kills_total",
+  "deaths_total",
+  "assists_total",
+  ROUND_TIME_PROP,
+  FREEZE_PROP,
 ];
 
 type Column<T> = Array<T | null>;
@@ -44,6 +60,16 @@ export interface FrameColumns {
   team_rounds_total: Column<number>;
   inventory_as_ids: Column<number[]>;
   is_defusing: Column<boolean>;
+  active_weapon_ammo: Column<number>;
+  armor_value: Column<number>;
+  has_helmet: Column<boolean>;
+  has_defuser: Column<boolean>;
+  balance: Column<number>;
+  kills_total: Column<number>;
+  deaths_total: Column<number>;
+  assists_total: Column<number>;
+  [ROUND_TIME_PROP]: Column<number>;
+  [FREEZE_PROP]: Column<boolean>;
 }
 
 /** One row of the columns, the shape tests write by hand. Missing properties count as null. */
@@ -86,6 +112,36 @@ export function missingFrameTicks(columns: FrameColumns, firstTick: number, samp
   return missing;
 }
 
+/** The grenades' item definition indexes: flash, HE, smoke, molotov, decoy, incendiary. */
+const FIRST_GRENADE = 43;
+const LAST_GRENADE = 48;
+/** The Zeus (31), the knives (41, 42, 59), the C4 (49) and the healthshot (57): no magazine to count. */
+const NO_MAGAZINE = new Set([31, 41, 42, 49, 57, 59]);
+/** From here up, the knives of the players' inventories. */
+const FIRST_SKIN_KNIFE = 500;
+
+function hasMagazine(item: number | null): boolean {
+  return item !== null && !NO_MAGAZINE.has(item) && !(item >= FIRST_GRENADE && item <= LAST_GRENADE) && item < FIRST_SKIN_KNIFE;
+}
+
+/** The sets of grenades carried in a game: a few dozen, so each frame names one instead of listing its grenades. */
+export class GrenadeSets {
+  readonly sets: number[][] = [];
+  private readonly indexes = new Map<string, number>();
+
+  /** The set of an inventory's grenades (two flashes count twice); null when the demo gives no inventory. */
+  indexOf(inventory: number[] | null): number | null {
+    if (inventory === null) return null;
+    const grenades = inventory.filter((item) => item >= FIRST_GRENADE && item <= LAST_GRENADE).sort((a, b) => a - b);
+    const key = grenades.join();
+    const known = this.indexes.get(key);
+    if (known !== undefined) return known;
+    this.indexes.set(key, this.sets.length);
+    this.sets.push(grenades);
+    return this.sets.length - 1;
+  }
+}
+
 /** A player's death, by user id: a held frame after it shows the player dead. */
 export interface PlayerDeath {
   userId: number;
@@ -105,7 +161,8 @@ export function buildPlayers(
   firstTick: number,
   sampleEvery: number,
   frameCount: number,
-  deaths: PlayerDeath[] = []
+  deaths: PlayerDeath[] = [],
+  grenadeSets: GrenadeSets = new GrenadeSets()
 ): ReplayPlayer[] {
   const byId = new Map<number, ReplayPlayer>();
   const sourceTicks = new Map<number, Float64Array>();
@@ -146,9 +203,19 @@ export function buildPlayers(
     player.yaw[frame] = whole(columns.yaw[i]);
     player.pitch[frame] = whole(columns.pitch[i]);
     player.health[frame] = columns.health[i];
-    player.alive[frame] = alive === null ? null : alive ? 1 : 0;
+    player.alive[frame] = flag(alive);
     player.team[frame] = team;
-    player.weapon[frame] = alive ? columns.item_def_idx[i] : null;
+    const item = columns.item_def_idx[i];
+    player.weapon[frame] = alive ? item : null;
+    player.bullets[frame] = alive && hasMagazine(item) ? columns.active_weapon_ammo[i] : null;
+    player.grenades[frame] = alive ? grenadeSets.indexOf(columns.inventory_as_ids[i]) : null;
+    player.armor[frame] = columns.armor_value[i];
+    player.helmet[frame] = flag(columns.has_helmet[i]);
+    player.kit[frame] = flag(columns.has_defuser[i]);
+    player.money[frame] = columns.balance[i];
+    player.kills[frame] = columns.kills_total[i];
+    player.deaths[frame] = columns.deaths_total[i];
+    player.assists[frame] = columns.assists_total[i];
     if (team === TEAM_T || team === TEAM_CT) played.add(id);
   }
 
@@ -174,7 +241,26 @@ export function playerIndex(players: ReplayPlayer[]): Map<number, number> {
   return new Map(players.map((player, index) => [player.id, index]));
 }
 
-const TRACKS = ["x", "y", "z", "yaw", "pitch", "health", "alive", "team", "weapon"] as const;
+const TRACKS = [
+  "x",
+  "y",
+  "z",
+  "yaw",
+  "pitch",
+  "health",
+  "alive",
+  "team",
+  "weapon",
+  "bullets",
+  "grenades",
+  "armor",
+  "helmet",
+  "kit",
+  "money",
+  "kills",
+  "deaths",
+  "assists",
+] as const;
 
 function holdPrevious(player: ReplayPlayer, frame: number): void {
   for (const track of TRACKS) player[track][frame] = player[track][frame - 1];
@@ -184,26 +270,22 @@ function markDead(player: ReplayPlayer, frame: number): void {
   player.alive[frame] = 0;
   player.health[frame] = 0;
   player.weapon[frame] = null;
+  player.bullets[frame] = null;
+  player.grenades[frame] = null;
+  player.armor[frame] = 0;
+  player.helmet[frame] = 0;
+  player.kit[frame] = 0;
 }
 
 function newPlayer(id: number, name: string, steamid: string | null, frameCount: number): ReplayPlayer {
-  const track = (): Track => new Array<number | null>(frameCount).fill(null);
   const steamId = steamid ?? "0";
-  return {
-    id,
-    name,
-    steamId,
-    isBot: steamId === "0",
-    x: track(),
-    y: track(),
-    z: track(),
-    yaw: track(),
-    pitch: track(),
-    health: track(),
-    alive: track(),
-    team: track(),
-    weapon: track(),
-  };
+  const tracks = Object.fromEntries(TRACKS.map((track) => [track, new Array<number | null>(frameCount).fill(null)])) as Record<(typeof TRACKS)[number], Track>;
+  return { id, name, steamId, isBot: steamId === "0", ...tracks };
+}
+
+/** 1 or 0, null when the demo does not say. */
+function flag(value: boolean | null): number | null {
+  return value === null ? null : value ? 1 : 0;
 }
 
 function whole(value: number | null | undefined): number | null {

@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { test, expect } from '../../../fixtures/test'
 import { DEMOS, type IDemo } from '../../../lib/demos'
 import { radarToCanvas, readFrame, type IFrameContent } from '../../../lib/probe/frame'
 import { frameOf, tickOf, type IReplay, type IReplayBombEvent } from '../../../lib/replay'
 import { settings } from '../../../lib/settings'
+import { C4_ITEM, iconOfItem } from '../../../lib/weapons'
 import { waitForReplay } from '../../../services/dem-manager/replays'
 import type { ReplayPage } from '../../../pages/ReplayPage'
 
@@ -31,10 +30,7 @@ const GRENADE_COLOURS = new Map([
   ['incendiary', '#ffb74d'],
   ['decoy', '#81c784'],
 ])
-const WEAPONS = JSON.parse(
-  readFileSync(path.resolve(import.meta.dirname, '../../../../../services/IxigoUi/src/reactapp/public/weapons/weapons.json'), 'utf8'),
-) as { items: Record<string, string>; icons: Record<string, { paths: { d: string }[] }> }
-const C4_ICON = new Map(Object.entries(WEAPONS.icons)).get(new Map(Object.entries(WEAPONS.items)).get('49') ?? '')?.paths[0].d
+const C4_ICON = iconOfItem(C4_ITEM)
 
 interface IOpened {
   replay: IReplay

@@ -1,8 +1,8 @@
 import { parseEvents, parseGrenades, parseHeader, parseTicks, parseWeapons } from "@laihoe/demoparser2";
 import { basename } from "path";
 import { Replay, REPLAY_FORMAT_VERSION } from "./format";
-import { buildPlayers, concatColumns, FRAME_PROPS, FrameColumns, missingFrameTicks, playerIndex, toColumns } from "./players";
-import { addScores, buildRounds, ROUND_EVENT_NAMES, RoundEvent } from "./rounds";
+import { buildPlayers, concatColumns, FRAME_PROPS, FrameColumns, GrenadeSets, missingFrameTicks, playerIndex, toColumns } from "./players";
+import { addMissingFreezeEnds, addScores, addTimeLimits, buildRounds, ROUND_EVENT_NAMES, RoundEvent } from "./rounds";
 import { eventsInReplay, fillTicks, frameTicks, needsFillRead, replayTimeline, Timeline } from "./timeline";
 import { buildBlinds, buildHits, buildKills, buildShots, EVENT_PLAYER_PROPS, LAYER_EVENT_NAMES, LayerEvent } from "./events";
 import { buildGrenades, GRENADE_EVENT_NAMES, GRENADE_EXTRA_FIELDS, GrenadeEvent, GrenadeRow } from "./grenades";
@@ -41,10 +41,13 @@ export function buildReplay(demoPath: string): Replay {
   const rounds = buildRounds(timelineEvents, timeline.firstTick);
   const columns = readFrames(demoPath, timeline, [timeline.lastTick, ...rounds.map((round) => round.endTick)]);
   addScores(rounds, columns);
+  addMissingFreezeEnds(rounds, columns);
+  addTimeLimits(rounds, columns);
   const deaths = events
     .filter((e) => e.event_name === "player_death" && e.user_user_id !== null && e.user_user_id !== undefined)
     .map((e) => ({ userId: e.user_user_id as number, tick: e.tick }));
-  const players = buildPlayers(columns, timeline.firstTick, SAMPLE_EVERY, timeline.frameCount, deaths);
+  const grenadeSets = new GrenadeSets();
+  const players = buildPlayers(columns, timeline.firstTick, SAMPLE_EVERY, timeline.frameCount, deaths, grenadeSets);
 
   const index = playerIndex(players);
   const inReplay = eventsInReplay(events, timeline);
@@ -76,6 +79,7 @@ export function buildReplay(demoPath: string): Replay {
     frameCount: timeline.frameCount,
     rounds,
     players,
+    grenadeSets: grenadeSets.sets,
     shots: buildShots(inReplay, index),
     hits: buildHits(inReplay, index),
     kills: buildKills(inReplay, index),

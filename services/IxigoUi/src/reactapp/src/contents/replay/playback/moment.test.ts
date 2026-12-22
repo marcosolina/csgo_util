@@ -2,6 +2,7 @@ import { IReplay, IReplayPlayer } from "../../../services/dem-manager";
 import { TEAM_CT, TEAM_T } from "../../../services/dem-manager/replayInterfaces";
 import { MISS_LENGTH_UNITS, momentAt, visibleTicks } from "./moment";
 import { ReplayIndex } from "./replayIndex";
+import { NO_PANEL_TRACKS } from "./testTracks";
 
 const FRAMES = 40;
 const fill = <T,>(value: T) => new Array<T>(FRAMES).fill(value);
@@ -19,6 +20,7 @@ const player = (id: number, team: number, x: number, values: Partial<IReplayPlay
   alive: fill(1),
   team: fill(team),
   weapon: fill(7),
+  ...NO_PANEL_TRACKS,
   ...values,
 });
 
@@ -30,10 +32,11 @@ const index = new ReplayIndex({
   firstTick: 1000,
   frameCount: FRAMES,
   rounds: [
-    { number: 1, startTick: 1000, freezeEndTick: 1000, endTick: 1200, officialEndTick: 1250, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 },
-    { number: 2, startTick: 1250, freezeEndTick: 1250, endTick: 1312, officialEndTick: null, winner: null, reason: null, scoreCT: null, scoreT: null },
+    { number: 1, startTick: 1000, freezeEndTick: 1000, endTick: 1200, officialEndTick: 1250, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] },
+    { number: 2, startTick: 1250, freezeEndTick: 1250, endTick: 1312, officialEndTick: null, winner: null, reason: null, scoreCT: null, scoreT: null, timeLimits: [] },
   ],
   players: [player(1, TEAM_CT, 0), player(2, TEAM_T, 500), player(3, TEAM_T, 900, { y: fill(300) })],
+  grenadeSets: [],
   shots: [
     { tick: 1100, player: 0, item: 7, yaw: 0.4, pitch: 1 },
     { tick: 1180, player: 0, item: 25, yaw: 0, pitch: 0 },
@@ -51,6 +54,10 @@ const index = new ReplayIndex({
     { tick: 1150, attacker: 1, victim: 0, assister: null, weapon: "hegrenade", headshot: false, wallbang: false, noscope: false, throughSmoke: false, inAir: false, x: 0, y: 0, z: 0 },
     { tick: 1300, attacker: 1, victim: 2, assister: null, weapon: "knife_t", headshot: false, wallbang: false, noscope: false, throughSmoke: false, inAir: false, x: 900, y: 300, z: 0 },
   ],
+  grenades: [],
+  blinds: [],
+  bombCarrier: [],
+  bombEvents: [],
 } as IReplay);
 
 describe("visibleTicks", () => {

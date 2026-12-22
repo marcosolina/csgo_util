@@ -22,6 +22,7 @@ One file per research topic, named after the spike that produced it: `IX-NNN-sho
 | IX-077 | The replay page on a phone held sideways: the map limited by the height (the header and the controls take 47% of an 844 by 390 screen), a column of controls beside it doubles it, no full screen on an iPhone, the light bands not reproduced | [IX-077-phone-sideways.md](IX-077-phone-sideways.md) | Done |
 | IX-082 | CS2's RCON on our server: every command typed into the console today, Steam Condenser's login and terminator against what CS2 sends, the Java libraries, measured on a CS2 server in Docker | [IX-082-cs2-rcon.md](IX-082-cs2-rcon.md) | Done |
 | IX-090 | The Stats pages' tables on the way back from a replay: their view lost with the page, the library's resets that undo a restored page, the view kept in the history entry, a prototype back to the pixel on the PC and the phone | [IX-090-stats-tables-return.md](IX-090-stats-tables-return.md) | Done |
+| IX-099 | The players' panels, the clock, the kill feed and the timeline's marks: all the data in every local CS2 demo for about 5% more replay, the game's own kills rather than the list's, a time limit that grows on hostage maps, the space on a PC and a phone | [IX-099-player-panels.md](IX-099-player-panels.md) | Done |
 
 ## Format of a research file
 

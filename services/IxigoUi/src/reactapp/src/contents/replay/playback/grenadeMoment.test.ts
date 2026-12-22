@@ -26,10 +26,11 @@ const replayWith = (grenades: IReplayGrenade[], blinds: IReplay["blinds"] = []):
     firstTick: 1000,
     frameCount: 200,
     rounds: [
-      { number: 1, startTick: 1000, freezeEndTick: 1000, endTick: 1450, officialEndTick: 1500, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 },
-      { number: 2, startTick: 1500, freezeEndTick: 1500, endTick: 2500, officialEndTick: null, winner: null, reason: null, scoreCT: null, scoreT: null },
+      { number: 1, startTick: 1000, freezeEndTick: 1000, endTick: 1450, officialEndTick: 1500, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] },
+      { number: 2, startTick: 1500, freezeEndTick: 1500, endTick: 2500, officialEndTick: null, winner: null, reason: null, scoreCT: null, scoreT: null, timeLimits: [] },
     ],
     players: [],
+    grenadeSets: [],
     shots: [],
     hits: [],
     kills: [],

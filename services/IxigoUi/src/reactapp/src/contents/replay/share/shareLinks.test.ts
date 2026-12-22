@@ -12,6 +12,7 @@ const replayWith = (rounds: IReplay["rounds"]) =>
     frameCount: 1000,
     rounds,
     players: [],
+    grenadeSets: [],
     shots: [],
     hits: [],
     kills: [],
@@ -22,8 +23,8 @@ const replayWith = (rounds: IReplay["rounds"]) =>
   } as IReplay);
 
 const index = replayWith([
-  { number: 1, startTick: 1000, freezeEndTick: 1640, endTick: 5000, officialEndTick: 5448, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 },
-  { number: 2, startTick: 5448, freezeEndTick: 6408, endTick: 8000, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1 },
+  { number: 1, startTick: 1000, freezeEndTick: 1640, endTick: 5000, officialEndTick: 5448, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] },
+  { number: 2, startTick: 5448, freezeEndTick: 6408, endTick: 8000, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1, timeLimits: [] },
 ]);
 
 describe("the moment to share", () => {
@@ -44,8 +45,8 @@ describe("the moment to share", () => {
   it("stays inside the round when the demo records on after its last round's official end", () => {
     // Round 2 officially ends at 7000; the demo goes on to 8892 (the last tick)
     const recordsOn = replayWith([
-      { number: 1, startTick: 1000, freezeEndTick: 1640, endTick: 5000, officialEndTick: 5448, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 },
-      { number: 2, startTick: 5448, freezeEndTick: 6408, endTick: 6500, officialEndTick: 7000, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1 },
+      { number: 1, startTick: 1000, freezeEndTick: 1640, endTick: 5000, officialEndTick: 5448, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] },
+      { number: 2, startTick: 5448, freezeEndTick: 6408, endTick: 6500, officialEndTick: 7000, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1, timeLimits: [] },
     ]);
     // 1551 ticks (24.2 s) from the start at most: whole seconds 24, less 5
     expect(momentOf(recordsOn, 8892)).toEqual({ round: 2, seconds: 19, tick: 5448 + 64 * 19 });

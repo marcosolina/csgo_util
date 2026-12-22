@@ -58,7 +58,7 @@ export function bombStateAt(index: ReplayIndex, tick: number): IBombState {
   const replay = index.replay;
   const tickRate = replay.demo.tickRate;
   const roundStart = index.roundStartAt(tick);
-  const frame = Math.floor(index.frameAt(tick));
+  const frame = Math.floor(index.playersFrameAt(tick));
   const state: IBombState = { carrier: replay.bombCarrier[frame] ?? null, dropped: null, planting: null, planted: null, defusing: null, defused: false, exploded: null };
 
   let drop: IReplayBombEvent | null = null;

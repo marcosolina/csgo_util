@@ -12,12 +12,12 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CT_COLOR, LANG_BASE_PATH, SPEEDS, T_COLOR } from "./constants";
 import { PlaybackClock } from "./playback/PlaybackClock";
 import { ReplayIndex } from "./playback/replayIndex";
-import { clockLabelAt } from "./playback/clockLabel";
+import { TimelineMarks } from "./panels/TimelineMarks";
 import { usePlaybackState } from "./playback/usePlaybackState";
 import { ShareButton, useShare } from "./share/ShareButton";
 
@@ -38,15 +38,16 @@ interface IPlaybackControlsProps {
   /** The title's full text (the map and the demo file), in a tooltip on a long press or a hover */
   fullTitle?: string;
   note?: ReactNode;
+  /** The column only: the players' cards, in the place of the round buttons at a switch */
+  players?: ReactNode;
 }
 
-// Grid sizes, as on the other pages. On a phone (xs): play and round, then the clock, on one line;
-// the timeline, the speeds and the rounds each on a line of their own. From sm up: one line, the
-// timeline taking what the others leave.
+// Grid sizes, as on the other pages. On a phone (xs) three low lines, for the map's height: play, the round and the
+// speeds, then the timeline, then the rounds. From sm up: one line, the timeline taking what the others leave, and the
+// rounds under it.
 const XS_FULL = 12;
-const XS_HALF = 6;
-const SM_FIT = "auto";
-const SM_GROW = true;
+const FIT = "auto";
+const GROW = true;
 
 /** The column's width on a phone held sideways: the five speeds side by side, and five round buttons a line */
 const COLUMN_WIDTH = 210;
@@ -60,6 +61,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
   title,
   fullTitle,
   note,
+  players,
 }) => {
   const { t } = useTranslation();
   const { tick, playing, speed } = usePlaybackState(clock);
@@ -67,27 +69,27 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
   const column = layout === "column";
   const roundIndex = index.roundIndexAt(tick);
   const roundsRef = useRef<HTMLDivElement>(null);
+  const [below, setBelow] = useState<"players" | "rounds">("players");
+  const showsPlayers = column && !!players && below === "players";
 
-  // In the column a long game's rounds scroll: keep the round shown in view as the replay goes from one to the next
+  // Where a game's rounds do not fit they scroll (in the column, and on their one line on an upright phone): keep the
+  // round shown in view as the replay goes from one to the next
   useEffect(() => {
     const box = roundsRef.current;
-    const button = column && box && roundIndex >= 0 ? (box.children[roundIndex] as HTMLElement | undefined) : undefined;
+    const button = box && roundIndex >= 0 ? (box.children[roundIndex] as HTMLElement | undefined) : undefined;
     if (!box || !button) return;
     const boxRect = box.getBoundingClientRect();
     const buttonRect = button.getBoundingClientRect();
     if (buttonRect.top < boxRect.top) box.scrollTop -= boxRect.top - buttonRect.top;
     else if (buttonRect.bottom > boxRect.bottom) box.scrollTop += buttonRect.bottom - boxRect.bottom;
-  }, [column, roundIndex]);
+    if (buttonRect.left < boxRect.left) box.scrollLeft -= boxRect.left - buttonRect.left;
+    else if (buttonRect.right > boxRect.right) box.scrollLeft += buttonRect.right - boxRect.right;
+  }, [column, roundIndex, showsPlayers]);
   const round = roundIndex >= 0 ? index.rounds[roundIndex] : null;
   const span =
     roundIndex >= 0
       ? index.roundSpan(roundIndex)
       : { start: index.firstTick, end: index.lastTick };
-
-  const label = clockLabelAt(index, tick);
-  const clockLabel = label.freezeTime
-    ? `${t(`${LANG_BASE_PATH}.controls.freezeTime`)} ${label.time}`
-    : label.time;
 
   const playButton = (
     <Tooltip
@@ -113,17 +115,22 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
     : t(`${LANG_BASE_PATH}.controls.warmup`);
 
   const timeline = (
-    <Slider
-      data-testid="replay-timeline"
-      aria-label={t(`${LANG_BASE_PATH}.controls.timeline`) as string}
-      size={column ? "small" : "medium"}
-      min={span.start}
-      max={Math.max(span.end, span.start + 1)}
-      step={1}
-      value={Math.min(Math.max(tick, span.start), span.end)}
-      onChange={(_, value) => clock.seek(value as number)}
-      valueLabelDisplay="off"
-    />
+    <Box sx={{ position: "relative", width: "100%", display: "flex" }}>
+      <Slider
+        data-testid="replay-timeline"
+        aria-label={t(`${LANG_BASE_PATH}.controls.timeline`) as string}
+        size={column ? "small" : "medium"}
+        // A finger's room, less than the library's 20 px above and below: the marks and the lines beside it are near
+        sx={{ "@media (pointer: coarse)": { py: column ? "13px" : "15px" } }}
+        min={span.start}
+        max={Math.max(span.end, span.start + 1)}
+        step={1}
+        value={Math.min(Math.max(tick, span.start), span.end)}
+        onChange={(_, value) => clock.seek(value as number)}
+        valueLabelDisplay="off"
+      />
+      <TimelineMarks index={index} clock={clock} roundIndex={roundIndex} />
+    </Box>
   );
 
   const speeds = (
@@ -136,7 +143,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
       aria-label={t(`${LANG_BASE_PATH}.controls.speed`) as string}
     >
       {SPEEDS.map((s) => (
-        <ToggleButton key={s} value={s} data-testid={`replay-speed-${s}`} sx={{ textTransform: "none", ...(column && { px: 0 }) }}>
+        <ToggleButton key={s} value={s} data-testid={`replay-speed-${s}`} sx={{ textTransform: "none", px: column ? 0 : { xs: 0.75, sm: 0.875 }, py: { xs: 0.5, sm: 0.875 } }}>
           {s}x
         </ToggleButton>
       ))}
@@ -163,6 +170,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
           onClick={() => clock.seek(r.startTick)}
           sx={{
             minWidth: column ? 0 : 36,
+            flexShrink: 0,
             px: 0.5,
             borderColor: color,
             color: i === roundIndex ? "#000" : color,
@@ -205,25 +213,32 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
           {note}
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             {playButton}
-            <Box sx={{ minWidth: 0 }}>
-              <Typography data-testid="replay-round-label" variant="body2" noWrap>
-                {roundText}
-              </Typography>
-              <Typography data-testid="replay-clock" variant="body2" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>
-                {clockLabel}
-              </Typography>
-            </Box>
+            <Typography data-testid="replay-round-label" variant="body2" noWrap>
+              {roundText}
+            </Typography>
           </Box>
           <Box sx={{ px: 1.5, display: "flex" }}>{timeline}</Box>
           {speeds}
+          {players && (
+            <ToggleButtonGroup size="small" exclusive fullWidth value={below} onChange={(_, value) => value !== null && setBelow(value)} aria-label={t(`${LANG_BASE_PATH}.panels.switch`) as string}>
+              {(["players", "rounds"] as const).map((what) => (
+                <ToggleButton key={what} value={what} data-testid={`replay-show-${what}`} sx={{ textTransform: "none", py: 0.25 }}>
+                  {t(`${LANG_BASE_PATH}.panels.${what}`)}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          )}
+          {showsPlayers && <Box data-testid="replay-cards" sx={{ minHeight: 0, overflowY: "auto" }}>{players}</Box>}
           {/* The rounds below, shrunk to the room left and scrolling inside the column when a long game's do not fit */}
-          <Box
-            ref={roundsRef}
-            data-testid="replay-rounds"
-            sx={{ display: "grid", gridTemplateColumns: `repeat(${ROUNDS_A_LINE}, 1fr)`, gap: 0.5, alignContent: "start", minHeight: 0, overflowY: "auto", pt: 0.5 }}
-          >
-            {roundButtons}
-          </Box>
+          {!showsPlayers && (
+            <Box
+              ref={roundsRef}
+              data-testid="replay-rounds"
+              sx={{ display: "grid", gridTemplateColumns: `repeat(${ROUNDS_A_LINE}, 1fr)`, gap: 0.5, alignContent: "start", minHeight: 0, overflowY: "auto", pt: 0.5 }}
+            >
+              {roundButtons}
+            </Box>
+          )}
         </Box>
       </>
     );
@@ -234,53 +249,42 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
       {share.dialog}
       <Grid
         container
-        spacing={1}
+        columnSpacing={1}
         alignItems="center"
-        sx={{ width: "100%", maxWidth: 1100 }}
+        sx={{ width: "100%", maxWidth: 1100, rowGap: { xs: 0.25, sm: 1 } }}
       >
         <Grid
           item
-          xs={XS_HALF}
-          sm={SM_FIT}
-          sx={{ display: "flex", alignItems: "center", gap: 1 }}
+          xs={GROW}
+          sm={FIT}
+          sx={{ display: "flex", alignItems: "center", gap: { xs: 0, sm: 1 }, minWidth: 0 }}
         >
           {playButton}
           <Typography
             data-testid="replay-round-label"
+            noWrap
             sx={{ minWidth: { sm: 90 } }}
           >
             {roundText}
           </Typography>
         </Grid>
-        <Grid
-          item
-          xs={XS_HALF}
-          sm={SM_FIT}
-          sx={{ textAlign: { xs: "right", sm: "left" } }}
-        >
-          <Typography
-            data-testid="replay-clock"
-            sx={{ minWidth: { sm: 140 }, fontVariantNumeric: "tabular-nums" }}
-          >
-            {clockLabel}
-          </Typography>
-        </Grid>
-        <Grid item xs={XS_FULL} sm={SM_GROW} sx={{ px: { xs: 1.5, sm: 1 } }}>
+        <Grid item xs={XS_FULL} sm={GROW} sx={{ px: { xs: 1.5, sm: 1 }, order: { xs: 1, sm: 0 } }}>
           {timeline}
         </Grid>
         <Grid
           item
-          xs={XS_FULL}
-          sm={SM_FIT}
-          sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 1 }}
+          xs={FIT}
+          sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: { xs: 0, sm: 1 } }}
         >
           {speeds}
           <ShareButton onClick={share.open} />
         </Grid>
-        <Grid item xs={XS_FULL}>
+        <Grid item xs={XS_FULL} sx={{ order: 2 }}>
+          {/* On a phone one line that scrolls sideways, however long the game */}
           <Box
+            ref={roundsRef}
             data-testid="replay-rounds"
-            sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}
+            sx={{ display: "flex", flexWrap: { xs: "nowrap", sm: "wrap" }, gap: 0.5, overflowX: { xs: "auto", sm: "visible" }, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}
           >
             {roundButtons}
           </Box>

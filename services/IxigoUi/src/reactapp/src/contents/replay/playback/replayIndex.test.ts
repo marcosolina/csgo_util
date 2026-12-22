@@ -1,6 +1,7 @@
 import { IReplay, IReplayKill, IReplayPlayer, IReplayShot } from "../../../services/dem-manager";
 import { TEAM_CT, TEAM_T } from "../../../services/dem-manager/replayInterfaces";
 import { between, lerpAngle, ReplayIndex } from "./replayIndex";
+import { NO_PANEL_TRACKS } from "./testTracks";
 
 const player = (id: number, values: Partial<IReplayPlayer>): IReplayPlayer => ({
   id,
@@ -16,6 +17,7 @@ const player = (id: number, values: Partial<IReplayPlayer>): IReplayPlayer => ({
   alive: [],
   team: [],
   weapon: [],
+  ...NO_PANEL_TRACKS,
   ...values,
 });
 
@@ -27,10 +29,11 @@ const replay = (players: IReplayPlayer[], events: Partial<Pick<IReplay, "shots" 
   firstTick: 1000,
   frameCount: 6,
   rounds: [
-    { number: 1, startTick: 1000, freezeEndTick: 1008, endTick: 1016, officialEndTick: 1024, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 },
-    { number: 2, startTick: 1024, freezeEndTick: 1032, endTick: 1040, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1 },
+    { number: 1, startTick: 1000, freezeEndTick: 1008, endTick: 1016, officialEndTick: 1024, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] },
+    { number: 2, startTick: 1024, freezeEndTick: 1032, endTick: 1040, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1, timeLimits: [] },
   ],
   players,
+  grenadeSets: [],
   shots: [],
   hits: [],
   kills: [],
@@ -59,7 +62,9 @@ describe("ReplayIndex", () => {
   });
 
   it("does not glide across a teleport", () => {
-    const index = new ReplayIndex(replay([walker]));
+    // Within one round: at a round's start everybody is where the round puts them
+    const one = replay([walker]);
+    const index = new ReplayIndex({ ...one, rounds: one.rounds.slice(0, 1) });
     expect(index.samplesAt(1028)[0].x).toBe(300);
   });
 

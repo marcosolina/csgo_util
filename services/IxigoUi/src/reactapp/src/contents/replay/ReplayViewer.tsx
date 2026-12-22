@@ -1,6 +1,7 @@
-import { Stack, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { INotificationType } from "../../lib/constants";
 import { IReplay } from "../../services/dem-manager";
@@ -8,12 +9,16 @@ import { IRadar } from "../../services/radars";
 import { INavMesh } from "./floor/navMesh";
 import ReplayCanvas from "./canvas/ReplayCanvas";
 import { LANG_BASE_PATH, REPLAY_TOAST_ANCHOR } from "./constants";
+import { KillFeed } from "./panels/KillFeed";
+import { Scoreboard } from "./panels/Scoreboard";
+import { TeamPanels } from "./panels/TeamPanels";
 import PlaybackControls, { IBackAction } from "./PlaybackControls";
 import { addressStart } from "./playback/addressStart";
 import { playWhileShown } from "./playback/autoplay";
 import { PlaybackClock } from "./playback/PlaybackClock";
 import { ReplayIndex } from "./playback/replayIndex";
 import { createTestHook, installTestHook, noteFor } from "./playback/testHook";
+import { useWide } from "./useWide";
 
 interface IReplayViewerProps {
   replay: IReplay;
@@ -32,14 +37,47 @@ interface IReplayViewerProps {
   sideways?: boolean;
   /** The page's way back, shown in the column when the header is left out */
   back?: IBackAction;
+  /** The place of the score and the clock in the page's header; null without one (a phone held sideways) */
+  scoreSlot?: HTMLElement | null;
 }
 
+/** The kill feed's lines at the most: on a phone they lie over the map */
+const FEED_LINES = 5;
+const FEED_LINES_PHONE = 3;
+/** The room the feed takes above the panels on a PC: five lines of it, fewer in a low window, whose cards need it more */
+const FEED_HEIGHT = "min(128px, 15vh)";
+
+/** Where everything goes: a PC, an upright phone or a tablet, a phone held sideways (the note is in its column) */
+const LAYOUTS = {
+  wide: {
+    // As narrow as a card can be: a wide map (Nuke) loses its size to them
+    gridTemplateColumns: "212px minmax(0, 1fr) 212px",
+    gridTemplateRows: "minmax(0, 1fr) auto",
+    gridTemplateAreas: '"t map ct" "controls controls controls"',
+  },
+  upright: {
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridTemplateRows: "minmax(0, 1fr) auto auto",
+    gridTemplateAreas: '"map" "players" "controls"',
+  },
+  sideways: {
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    gridTemplateRows: "minmax(0, 1fr)",
+    gridTemplateAreas: '"map controls"',
+  },
+};
+/** The note's line above them, only when there is a note: an empty one would still cost the map its gap */
+const NOTE_ROWS = { wide: '"note note note"', upright: '"note"' };
+
 /**
- * The map with the players and the playback controls under it, or beside it on a phone held sideways; it plays as it
- * shows and while its tab is shown, from the round and time its address names, and the space bar plays and pauses
+ * The map with the players and the playback controls under it, or beside it on a phone held sideways, and the players'
+ * panels with the score, the clock and the kill feed; it plays as it shows and while its tab is shown, from the round and
+ * time its address names, and the space bar plays and pauses
  */
-const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, radarImage, radarMismatch, radarLoading, navMesh, search, sideways = false, back }) => {
+const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, radarImage, radarMismatch, radarLoading, navMesh, search, sideways = false, back, scoreSlot = null }) => {
   const { t } = useTranslation();
+  const isWide = useWide() && !sideways;
+  const layout = sideways ? "sideways" : isWide ? "wide" : "upright";
   const { enqueueSnackbar } = useSnackbar();
   const index = useMemo(() => new ReplayIndex(replay), [replay]);
   const start = useMemo(() => addressStart(index, search), [index, search]);
@@ -92,27 +130,76 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
     </Typography>
   );
 
-  // The canvas keeps its place among the children in both arrangements, so turning the phone keeps it (and its
-  // pictures): it is only fitted again to its new box
+  const score = <Scoreboard index={index} clock={clock} size={isWide ? "large" : "small"} />;
+  const feed = (
+    <KillFeed index={index} clock={clock} most={isWide ? FEED_LINES : FEED_LINES_PHONE} size={isWide ? "large" : "small"} align={sideways ? "left" : "right"} />
+  );
+  const inTwoColumns = (terrorists: React.ReactNode, counterTerrorists: React.ReactNode) => (
+    <Box sx={{ gridArea: "players", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "4px", alignItems: "start" }}>
+      {terrorists}
+      {counterTerrorists}
+    </Box>
+  );
+
+  const areas = LAYOUTS[layout];
+  const withNote = noteText && layout !== "sideways" ? { gridTemplateRows: `auto ${areas.gridTemplateRows}`, gridTemplateAreas: `${NOTE_ROWS[layout]} ${areas.gridTemplateAreas}` } : null;
+
+  // The map's box and the canvas in it keep their place (and key) in every arrangement, so turning the phone keeps the
+  // canvas and its pictures: it is only fitted again to its new box
   return (
-    <Stack
-      direction={sideways ? "row" : "column"}
-      spacing={1}
-      alignItems={sideways ? "stretch" : "center"}
-      sx={{ width: "100%", flex: 1, minHeight: 0 }}
-    >
-      {!sideways && noteText}
-      <ReplayCanvas index={index} clock={clock} radar={radar} radarImage={radarImage} navMesh={navMesh} />
-      <PlaybackControls
-        index={index}
-        clock={clock}
-        layout={sideways ? "column" : "rows"}
-        back={back}
-        title={replay.demo.map}
-        fullTitle={`${replay.demo.map} · ${replay.demo.file}`}
-        note={sideways ? noteText : null}
-      />
-    </Stack>
+    <>
+      {!sideways && scoreSlot && createPortal(score, scoreSlot)}
+      <Box data-testid="replay-viewer" data-layout={layout} sx={{ display: "grid", gap: 1, width: "100%", flex: 1, minHeight: 0, ...areas, ...withNote }}>
+        {!sideways && noteText && <Box key="note" sx={{ gridArea: "note", textAlign: "center" }}>{noteText}</Box>}
+        <Box key="map" sx={{ gridArea: "map", position: "relative", display: "flex", minWidth: 0, minHeight: 0 }}>
+          <ReplayCanvas index={index} clock={clock} radar={radar} radarImage={radarImage} navMesh={navMesh} />
+          {layout === "upright" && <Box sx={{ position: "absolute", top: 0, right: 0, maxWidth: "100%" }}>{feed}</Box>}
+          {sideways && (
+            <Box sx={{ position: "absolute", top: 0, left: 0, maxWidth: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5, pointerEvents: "none" }}>
+              {score}
+              {feed}
+            </Box>
+          )}
+        </Box>
+        {isWide && (
+          <TeamPanels key="players" index={index} clock={clock} size="full">
+            {(terrorists, counterTerrorists) => (
+              <>
+                <Box sx={{ gridArea: "t", display: "flex", flexDirection: "column", minHeight: 0, pt: FEED_HEIGHT }}>{terrorists}</Box>
+                <Box sx={{ gridArea: "ct", display: "flex", flexDirection: "column", minHeight: 0 }}>
+                  {/* The lines keep to the window's edge, and a long one reaches over the map's empty corner */}
+                  <Box sx={{ height: FEED_HEIGHT, flexShrink: 0, position: "relative", zIndex: 1, display: "flex", justifyContent: "flex-end" }}>{feed}</Box>
+                  {counterTerrorists}
+                </Box>
+              </>
+            )}
+          </TeamPanels>
+        )}
+        {layout === "upright" && (
+          <TeamPanels key="players" index={index} clock={clock} size="small">
+            {inTwoColumns}
+          </TeamPanels>
+        )}
+        <Box key="controls" sx={{ gridArea: "controls", minWidth: 0, minHeight: 0, display: "flex", justifyContent: "center" }}>
+          <PlaybackControls
+            index={index}
+            clock={clock}
+            layout={sideways ? "column" : "rows"}
+            back={back}
+            title={replay.demo.map}
+            fullTitle={`${replay.demo.map} · ${replay.demo.file}`}
+            note={sideways ? noteText : null}
+            players={
+              sideways ? (
+                <TeamPanels index={index} clock={clock} size="narrow">
+                  {inTwoColumns}
+                </TeamPanels>
+              ) : null
+            }
+          />
+        </Box>
+      </Box>
+    </>
   );
 };
 

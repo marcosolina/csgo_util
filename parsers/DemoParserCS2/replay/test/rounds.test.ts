@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addScores, buildRounds, findMatchStartTick, RoundEvent, toReason, toSide } from "../rounds";
-import { columnsFromRows } from "../players";
+import { addMissingFreezeEnds, addScores, addTimeLimits, buildRounds, findMatchStartTick, RoundEvent, toReason, toSide } from "../rounds";
+import { columnsFromRows, FREEZE_PROP, ROUND_TIME_PROP } from "../players";
 import { TEAM_CT, TEAM_T } from "../format";
 
 const roundStart = (tick: number, started: boolean): RoundEvent => ({ event_name: "round_start", tick, is_match_started: started });
@@ -70,6 +70,35 @@ test("winners and reasons from names or numbers", () => {
   assert.equal(toReason("TargetSaved"), "target_saved");
   assert.equal(toReason("t_killed"), "t_killed");
   assert.equal(toReason(""), null);
+});
+
+test("a round's time limit is the one it is played with, and changes as a hostage is taken", () => {
+  const rounds = buildRounds(
+    [roundStart(100, true), ev("round_freeze_end", 110), ev("round_end", 190, { winner: "T" }), roundStart(200, true), ev("round_freeze_end", 210), ev("round_end", 290, { winner: "CT" })],
+    100
+  );
+  // The second round's first frame still holds the first's limit
+  const limits: Array<[number, number | null]> = [[100, 115], [110, 115], [150, 175], [190, 175], [200, 175], [208, 115], [216, 115], [290, 115], [300, 60]];
+  addTimeLimits(rounds, columnsFromRows(limits.flatMap(([tick, seconds]) => [1, 2].map((user_id) => ({ tick, user_id, [ROUND_TIME_PROP]: seconds })))));
+  assert.deepEqual(rounds[0].timeLimits, [{ tick: 100, seconds: 115 }, { tick: 150, seconds: 175 }]);
+  assert.deepEqual(rounds[1].timeLimits, [{ tick: 200, seconds: 115 }]);
+});
+
+test("a freeze time whose end the demo does not hold ends at the first frame out of it", () => {
+  const rounds = buildRounds(
+    [roundStart(100, true), ev("round_freeze_end", 110), ev("round_end", 190, { winner: "T" }), roundStart(200, true), ev("round_end", 290, { winner: "CT" }), roundStart(300, true), ev("round_end", 390, { winner: "CT" })],
+    100
+  );
+  // The second round's first frame is still of the first; the third round never freezes
+  const frozen: Array<[number, boolean]> = [[100, true], [120, false], [200, false], [208, true], [216, true], [224, false], [232, false], [300, false], [308, false]];
+  addMissingFreezeEnds(rounds, columnsFromRows(frozen.flatMap(([tick, isFrozen]) => [1, 2].map((user_id) => ({ tick, user_id, [FREEZE_PROP]: isFrozen })))));
+  assert.deepEqual(rounds.map((round) => round.freezeEndTick), [110, 224, null]);
+});
+
+test("a demo without the time limit gives none", () => {
+  const rounds = buildRounds([roundStart(100, true), ev("round_end", 190, { winner: "T" })], 100);
+  addTimeLimits(rounds, columnsFromRows([{ tick: 100, user_id: 1 }, { tick: 190, user_id: 1 }]));
+  assert.deepEqual(rounds[0].timeLimits, []);
 });
 
 test("scores come from the first player of each side with a score at the round_end tick", () => {

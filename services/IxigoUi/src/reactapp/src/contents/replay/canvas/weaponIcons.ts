@@ -121,15 +121,18 @@ export class WeaponIcons {
 }
 
 /** A path's opacity from 0 to 1; anything else in the file counts as 1 */
-function alpha(opacity: unknown): number {
+export function alpha(opacity: unknown): number {
   return typeof opacity === "number" && Number.isFinite(opacity) ? Math.min(1, Math.max(0, opacity)) : 1;
 }
 
-function prepare(icon: IWeaponIcon): IPreparedIcon | null {
-  if (typeof Path2D === "undefined") return null;
+/** Whether the file describes an icon that can be drawn: a size, and paths */
+export const isUsableIcon = (icon: IWeaponIcon | undefined): icon is IWeaponIcon => {
   const size = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0.01 && value <= 10000;
-  const usable = icon && size(icon.w) && size(icon.h) && Array.isArray(icon.paths) && icon.paths.every((p) => p && typeof p.d === "string");
-  if (!usable) return null;
+  return !!icon && size(icon.w) && size(icon.h) && Array.isArray(icon.paths) && icon.paths.every((p) => p && typeof p.d === "string");
+};
+
+function prepare(icon: IWeaponIcon): IPreparedIcon | null {
+  if (typeof Path2D === "undefined" || !isUsableIcon(icon)) return null;
   return {
     w: icon.w,
     h: icon.h,

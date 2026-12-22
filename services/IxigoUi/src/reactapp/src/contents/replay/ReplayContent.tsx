@@ -1,5 +1,6 @@
 import { Alert, AppBar, Box, Button, CircularProgress, Stack, Toolbar, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { UI_CONTEXT_PATH } from "../../lib/constants/paths";
@@ -9,6 +10,7 @@ import { BACK_LABEL, originOf } from "./navigation";
 import ReplayViewer from "./ReplayViewer";
 import { useReplayContent } from "./useReplayContent";
 import { useSideways } from "./useSideways";
+import { useWide } from "./useWide";
 
 /** The replay page, /replay/<DEM file name>: preparing, the viewer, or why there is no replay */
 const ReplayContent = () => {
@@ -21,6 +23,9 @@ const ReplayContent = () => {
   const back = t(`${LANG_BASE_PATH}.${BACK_LABEL[from ?? "demFiles"]}`) as string;
   const { state, replay, radar, radarKey, radarImage, radarMismatch, radarLoading, navMesh, retry } = useReplayContent(fileName);
   const sideways = useSideways();
+  const isWide = useWide();
+  // Where the viewer puts the score and the clock: in the header, so they take nothing of the map's height
+  const [scoreSlot, setScoreSlot] = useState<HTMLElement | null>(null);
   const goBack = () => (from ? navigate(-1) : navigate(`${UI_CONTEXT_PATH}/${MAIN_TABS.DEMFILES}`));
   // On a phone held sideways the replay's column takes the header's way back and title, so the map has the height
   // (IX-062); while there is no replay to show, the header stays
@@ -42,22 +47,26 @@ const ReplayContent = () => {
     <Box sx={{ height: "100vh", "@supports (height: 100dvh)": { height: "100dvh" }, display: "flex", flexDirection: "column", overflowX: "hidden" }}>
       {header && (
         <AppBar position="static" color="default">
-          <Toolbar variant="dense">
-            <Button
-              data-testid="replay-back"
-              startIcon={<ArrowBackIcon />}
-              aria-label={back}
-              onClick={goBack}
-              sx={{ minWidth: 0, flexShrink: 0 }}
-            >
-              {/* On a phone the arrow alone, so the title keeps the line */}
-              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-                {back}
-              </Box>
-            </Button>
-            <Typography data-testid="replay-title" sx={{ ml: { xs: 0, sm: 2 } }} noWrap>
-              {replay ? `${replay.demo.map} · ${fileName}` : fileName}
-            </Typography>
+          {/* The score in the middle of a PC's window, however long the file's name; at the end of the line on a phone */}
+          <Toolbar variant="dense" sx={{ display: "grid", gridTemplateColumns: `minmax(0, 1fr) auto${isWide ? " minmax(0, 1fr)" : ""}`, columnGap: 1 }}>
+            <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+              <Button
+                data-testid="replay-back"
+                startIcon={<ArrowBackIcon />}
+                aria-label={back}
+                onClick={goBack}
+                sx={{ minWidth: 0, flexShrink: 0 }}
+              >
+                {/* On a phone the arrow alone, so the title keeps the line */}
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                  {back}
+                </Box>
+              </Button>
+              <Typography data-testid="replay-title" sx={{ ml: { xs: 0, sm: 2 } }} noWrap>
+                {replay ? `${replay.demo.map} · ${fileName}` : fileName}
+              </Typography>
+            </Box>
+            <Box ref={setScoreSlot} sx={{ display: "flex" }} />
           </Toolbar>
         </AppBar>
       )}
@@ -80,6 +89,7 @@ const ReplayContent = () => {
             search={location.search}
             sideways={sideways}
             back={{ label: back, onClick: goBack }}
+            scoreSlot={scoreSlot}
           />
         )}
         {(state === "notFound" || state === "notCs2" || state === "buildFailed" || state === "failed" || state === "outdated") && (

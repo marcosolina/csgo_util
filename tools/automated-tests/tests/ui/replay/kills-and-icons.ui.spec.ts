@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { test, expect } from '../../../fixtures/test'
 import { DEMOS } from '../../../lib/demos'
 import { radarToCanvas, readFrame } from '../../../lib/probe/frame'
 import { framesInPlay, livingAt, tickOf, type IReplay } from '../../../lib/replay'
 import { settings } from '../../../lib/settings'
+import { iconOfItem } from '../../../lib/weapons'
 import { waitForReplay } from '../../../services/dem-manager/replays'
 
 // Shots, hits and kills, and the weapon in each player's hand: a hit draws a red ring around the player
@@ -14,13 +13,6 @@ import { waitForReplay } from '../../../services/dem-manager/replays'
 // demo says is in the player's hand. The page's sizes: a hit ring 1.6 dot radii, a headshot ring 2.3
 // (canvas/drawEvents.ts).
 type Radars = Record<string, { pos_x: number; pos_y: number; scale: number }>
-const WEAPONS = JSON.parse(
-  readFileSync(path.resolve(import.meta.dirname, '../../../../../services/IxigoUi/src/reactapp/public/weapons/weapons.json'), 'utf8'),
-) as { items: Record<string, string>; icons: Record<string, { paths: { d: string }[] }> }
-const iconOfItem = (item: number) => {
-  const name = new Map(Object.entries(WEAPONS.items)).get(String(item))
-  return name ? new Map(Object.entries(WEAPONS.icons)).get(name)?.paths[0].d : undefined
-}
 const demo = DEMOS.longInferno
 const HIT_RING = 1.6
 

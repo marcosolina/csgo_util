@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { installCanvasProbe } from '../lib/probe/canvasProbe'
+import type { ICard, IKillLine } from '../lib/panels'
 import type { IMapDraw, IRecordedFrame } from '../lib/probe/frame'
 import { settings } from '../lib/settings'
 
@@ -38,6 +39,16 @@ export interface IReplayHookState {
   round: number
   playing: boolean
   speed: number
+}
+
+/** A mark over the timeline. */
+export interface IMarkShown {
+  kind: 'kill' | 'plant' | 'defuse' | 'explode'
+  tick: number
+  /** Where its middle is along the timeline's rail, from 0 to 1. */
+  share: number
+  colour: string
+  text: string | null
 }
 
 /** The hook as the page defines it; only used inside page.evaluate. */
@@ -81,6 +92,21 @@ export class ReplayPage {
   /** The timeline's slider input; its `aria-valuenow` is the tick shown. */
   readonly timeline: Locator
   readonly rounds: Locator
+  /** The score with the clock between, in the header, or over the map on a phone held sideways. */
+  readonly scoreboard: Locator
+  readonly scoreT: Locator
+  readonly scoreCT: Locator
+  /** The players' cards, and each side's panel of them. */
+  readonly cards: Locator
+  readonly terrorists: Locator
+  readonly counterTerrorists: Locator
+  readonly killFeed: Locator
+  /** The marks over the timeline, and the one where the freeze time ends. */
+  readonly marks: Locator
+  readonly freezeEndMark: Locator
+  /** On a phone held sideways, what the column shows below its controls. */
+  readonly showPlayers: Locator
+  readonly showRounds: Locator
   /** The note shown over a map drawn as the walked area. */
   readonly walkedAreaNote: Locator
   /** Share, beside the speeds, and the dialog it opens. */
@@ -101,6 +127,17 @@ export class ReplayPage {
     this.clock = page.getByTestId('replay-clock')
     this.timeline = page.getByTestId('replay-timeline').locator('input')
     this.rounds = page.getByTestId('replay-rounds')
+    this.scoreboard = page.getByTestId('replay-scoreboard')
+    this.scoreT = page.getByTestId('replay-score-t')
+    this.scoreCT = page.getByTestId('replay-score-ct')
+    this.cards = page.getByTestId('player-card')
+    this.terrorists = page.getByTestId('replay-team-t')
+    this.counterTerrorists = page.getByTestId('replay-team-ct')
+    this.killFeed = page.getByTestId('replay-kill-feed')
+    this.marks = page.getByTestId('replay-marks')
+    this.freezeEndMark = page.getByTestId('mark-freeze-end')
+    this.showPlayers = page.getByTestId('replay-show-players')
+    this.showRounds = page.getByTestId('replay-show-rounds')
     this.walkedAreaNote = page.getByTestId('replay-walked-area')
     this.share = page.getByTestId('replay-share')
     this.shareDialog = page.getByTestId('replay-share-dialog')
@@ -232,6 +269,86 @@ export class ReplayPage {
     const box = await this.players.boundingBox()
     if (!box) throw new Error('no players canvas')
     return { width: box.width, height: box.height }
+  }
+
+  /** A player's card, by their index in the replay. */
+  card(player: number): Locator {
+    return this.page.locator(`[data-testid="player-card"][data-player="${player}"]`)
+  }
+
+  /** Every player's card as the page shows it, all read at one moment: the Terrorists', then the Counter-Terrorists'. */
+  async cardsShown(): Promise<ICard[]> {
+    return this.page.evaluate(() => {
+      const number = (text: string | null | undefined) => (text == null ? null : Number(text.replace(/[^\d-]/g, '') || NaN))
+      return (['t', 'ct'] as const).flatMap((side) =>
+        [...document.querySelectorAll<HTMLElement>(`[data-testid="replay-team-${side}"] [data-testid="player-card"]`)].map((card) => {
+          const part = (name: string) => card.querySelector<HTMLElement>(`[data-testid="card-${name}"]`)
+          const icons = (name: string) => [...(part(name)?.querySelectorAll('[data-testid="weapon-icon"]') ?? [])].map((icon) => icon.querySelector('path')?.getAttribute('d') ?? '')
+          const counted = (name: string) => number(part(name)?.querySelector('b')?.textContent)
+          const bar = part('health-bar')
+          const background = /([\d.]+)%/.exec(card.style.background)
+          const alive = card.dataset.alive === 'true'
+          const armor = part('armor')
+          return {
+            player: Number(card.dataset.player),
+            panel: side === 't' ? ('T' as const) : ('CT' as const),
+            name: part('name')?.textContent ?? null,
+            alive,
+            dimmed: Number(getComputedStyle(card).opacity) < 0.9,
+            edge: getComputedStyle(card).borderLeftColor,
+            health: number(part('health')?.textContent),
+            filled: !alive ? null : bar ? Math.round((100 * bar.getBoundingClientRect().width) / bar.parentElement!.getBoundingClientRect().width) : background ? Number(background[1]) : null,
+            armor: armor?.getAttribute('aria-label') ?? null,
+            armorPoints: armor?.textContent ? number(armor.textContent) : null,
+            weapon: icons('weapon')[0] ?? null,
+            bullets: number(part('bullets')?.textContent),
+            grenades: icons('grenades'),
+            kit: part('kit') !== null,
+            bomb: part('bomb') !== null,
+            money: part('money')?.textContent ?? null,
+            kills: counted('kills'),
+            deaths: counted('deaths'),
+            assists: counted('assists'),
+          }
+        }),
+      )
+    })
+  }
+
+  /** The kill feed's lines as the page shows them, from the top. */
+  async feedShown(): Promise<IKillLine[]> {
+    return this.page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-testid="replay-kill-feed"] [data-testid="kill-line"]')].map((line) => {
+        const part = (name: string) => line.querySelector<HTMLElement>(`[data-testid="kill-${name}"]`)
+        const colour = (name: string) => (part(name) ? getComputedStyle(part(name)!).color : null)
+        return {
+          tick: Number(line.dataset.tick),
+          attacker: part('attacker')?.textContent ?? null,
+          assister: part('assister')?.textContent ?? null,
+          victim: part('victim')?.textContent ?? '',
+          colours: [colour('attacker'), colour('assister'), colour('victim')],
+          weapon: line.querySelector('[data-testid="weapon-icon"] path')?.getAttribute('d') ?? (line.querySelector('[data-testid="icon-deaths"]') ? 'skull' : 'no icon'),
+          flags: ['headshot', 'wallbang', 'smoke'].filter((flag) => part(flag)?.querySelector(`[data-testid="icon-${flag}"]`)),
+        }
+      }),
+    )
+  }
+
+  /** The marks over the timeline as the page shows them, from the left. */
+  async marksShown(): Promise<IMarkShown[]> {
+    return this.page.evaluate(() => {
+      const rail = document.querySelector('[data-testid="replay-timeline"]')!.getBoundingClientRect()
+      return [...document.querySelectorAll<HTMLElement>('[data-testid="replay-marks"] [data-tick]')].map((mark) => {
+        const box = mark.getBoundingClientRect()
+        return {
+          kind: mark.dataset.testid!.replace('mark-', '') as IMarkShown['kind'],
+          tick: Number(mark.dataset.tick),
+          share: (box.left + box.width / 2 - rail.left) / rail.width,
+          colour: getComputedStyle(mark).color,
+          text: mark.getAttribute('aria-label'),
+        }
+      })
+    })
   }
 
   /** In the Share dialog, a link's field, its Copy button and its Share button: `replay` or `moment`. */

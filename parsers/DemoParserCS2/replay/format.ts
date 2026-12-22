@@ -16,6 +16,8 @@ export interface Replay {
   frameCount: number;
   rounds: ReplayRound[];
   players: ReplayPlayer[];
+  /** The sets of grenades carried in the game, each a sorted list of item definition indexes; the players' `grenades` name them. */
+  grenadeSets: number[][];
   /** Every bullet fired after the match start, by tick. */
   shots: ReplayShot[];
   /** Every damage a player took after the match start, by tick. */
@@ -63,6 +65,17 @@ export interface ReplayRound {
   /** Score of each side right after this round, from team_rounds_total. */
   scoreCT: number | null;
   scoreT: number | null;
+  /**
+   * How long the round may last after its freeze time: the first from the round's start, then one for each change (a
+   * hostage taken adds a minute). Empty when the demo does not say.
+   */
+  timeLimits: ReplayTimeLimit[];
+}
+
+export interface ReplayTimeLimit {
+  /** The frame's tick the limit holds from. */
+  tick: number;
+  seconds: number;
 }
 
 /** One value per frame; null while the player is not in the game. */
@@ -88,6 +101,21 @@ export interface ReplayPlayer {
   team: Track;
   /** The item definition index of the weapon in hand (61 USP-S, 49 C4, ...); null while dead. */
   weapon: Track;
+  /** The bullets left in the magazine of the gun in hand; null for anything else, and while dead. */
+  bullets: Track;
+  /** The grenades carried: an index into the replay's grenadeSets; null while dead. */
+  grenades: Track;
+  armor: Track;
+  /** 1 with, 0 without. */
+  helmet: Track;
+  /** The defuse kit: 1 with, 0 without. */
+  kit: Track;
+  /** Dollars. */
+  money: Track;
+  /** So far in the match, as the game counts them. */
+  kills: Track;
+  deaths: Track;
+  assists: Track;
 }
 
 /** One bullet of a firearm (fire_bullets): a shotgun shell counts once, knife swings and throws never. */

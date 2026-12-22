@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
-import { gunzipSync, gzipSync } from 'node:zlib'
 import { test, expect } from '../../../fixtures/test'
+import { alterReplay } from '../../../lib/alteredReplay'
 import { DEMOS } from '../../../lib/demos'
-import { radarToCanvas } from '../../../lib/probe/frame'
+import { fittedArea, type Radars } from '../../../lib/fit'
 import type { IReplay } from '../../../lib/replay'
 import { settings } from '../../../lib/settings'
 import type { ReplayPage } from '../../../pages/ReplayPage'
@@ -11,10 +11,11 @@ import type { ReplayPage } from '../../../pages/ReplayPage'
 // most 500 px high. There the map is limited by the height, so the header goes and the controls sit in
 // a column beside the map: the map's box is the page's height less its padding, and the map fills it
 // as far as the room the names need allows; every control is in the column in its order, on screen,
-// and works, the timeline by a tap as well as by its keys; a long game's rounds scroll inside the
-// column, by a finger and by the wheel, and the column keeps the round shown in view; a game without a
-// radar keeps its note inside the column; Share's dialog fits the window; the map is at least 1.7 and
-// 2.0 times as large as today's page draws it (criterion 1); nothing scrolls but the rounds; turning
+// and works, the timeline by a tap as well as by its keys; below them a switch shows the players' cards
+// or the round buttons (iteration 13), and the score with the clock lies over the map's corner; a long
+// game's rounds scroll inside the column, by a finger and by the wheel, and the column keeps the round
+// shown in view; a game without a radar keeps its note inside the column; Share's dialog fits the window; the map is at least 1.7 and
+// 2.0 times as large as today's page draws it (criterion 1); nothing scrolls but the rounds and the cards; turning
 // the phone switches the layout at once (within a second) and keeps the replay (its tick, speed and
 // playing state, Share's dialog), the map fitted again to its new box and the players drawn on it. The phone sizes are the iPhones' held sideways, and 750 by 340, what Safari
 // leaves of an 844 by 390 screen with its bar and the notch.
@@ -55,7 +56,6 @@ const TODAY = [
   { demo: DEMOS.quickInferno, size: { width: 750, height: 340 }, width: 157.8, gain: 2.0 },
 ]
 
-type Radars = Record<string, { pos_x: number; pos_y: number; scale: number }>
 type Box = { x: number; y: number; width: number; height: number }
 
 const header = (page: Page) => page.locator('header')
@@ -68,26 +68,24 @@ const boxOf = async (locator: Locator): Promise<Box> => {
 const touch = () => test.info().project.use.hasTouch === true
 /** Presses a control as the project's person would: a tap on the phone, a click on the PC. */
 const press = (locator: Locator) => (touch() ? locator.tap() : locator.click())
+/** The round buttons take the players' place in the column. */
+async function showRounds(replayPage: ReplayPage) {
+  await press(replayPage.showRounds)
+  await expect(replayPage.rounds, 'the round buttons').toBeVisible()
+}
 
-/** Each round of the replay's answer split in three: a long game, whose rounds do not fit the column. */
-async function splitRounds(page: Page): Promise<void> {
-  await page.route('**/replays/**', async (route) => {
-    const response = await route.fetch()
-    if (response.status() !== 200) return route.fulfill({ response })
-    const replay = JSON.parse(gunzipSync(await response.body()).toString()) as IReplay
-    const rounds: IReplay['rounds'] = []
-    for (const round of replay.rounds) {
-      const end = round.officialEndTick ?? round.endTick
-      const third = Math.floor((end - round.startTick) / 3)
-      for (let k = 0; k < 3; k++) {
-        const start = round.startTick + k * third
-        rounds.push({ ...round, number: rounds.length + 1, startTick: start, freezeEndTick: start + 1, endTick: start + third, officialEndTick: start + third })
-      }
+/** Each round of a replay split in three: a long game, whose rounds do not fit the column. */
+function splitRounds(replay: IReplay): IReplay {
+  const rounds: IReplay['rounds'] = []
+  for (const round of replay.rounds) {
+    const end = round.officialEndTick ?? round.endTick
+    const third = Math.floor((end - round.startTick) / 3)
+    for (let k = 0; k < 3; k++) {
+      const start = round.startTick + k * third
+      rounds.push({ ...round, number: rounds.length + 1, startTick: start, freezeEndTick: start + 1, endTick: start + third, officialEndTick: start + third })
     }
-    const body = gzipSync(Buffer.from(JSON.stringify({ ...replay, rounds })))
-    // The answer's own headers, but the new body's length
-    await route.fulfill({ response, body, headers: { ...response.headers(), 'content-length': String(body.length) } })
-  })
+  }
+  return { ...replay, rounds }
 }
 
 /** Turns the phone (the window's size) and waits for the layout it should switch to, within SWITCH_MS. */
@@ -115,10 +113,11 @@ function scrolledButTheRounds(page: Page) {
 }
 
 /**
- * The page and the controls within the window: no scrolling, every control on screen inside the column;
- * the last round's button too, unless the rounds scroll inside the column.
+ * The page and the controls within the window: no scrolling but the rounds' and the cards' own, every
+ * control on screen inside the column; the first round's button too when the rounds are shown, and the
+ * last one's unless the rounds scroll inside the column. The score and the clock over the map's corner.
  */
-async function expectAllOnScreen(page: Page, replayPage: ReplayPage, where: string, lastRound = true) {
+async function expectAllOnScreen(page: Page, replayPage: ReplayPage, where: string, rounds: 'none' | 'first' | 'all') {
   const size = page.viewportSize()!
   const scroll = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }))
   expect(scroll.width, `${where}: the page's width`).toBeLessThanOrEqual(size.width)
@@ -127,27 +126,29 @@ async function expectAllOnScreen(page: Page, replayPage: ReplayPage, where: stri
   const scrolling = await page.evaluate(() =>
     [...document.querySelectorAll('body *')]
       .filter((el) => {
-        if (el.closest('[data-testid="replay-rounds"]')) return false
         const style = getComputedStyle(el)
+        // The rounds and the cards scroll down inside the column when they do not fit, never sideways
+        if (el.closest('[data-testid="replay-rounds"], [data-testid="replay-cards"]')) return /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1
         const down = /auto|scroll/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1
         const across = /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1
         return down || across
       })
       .map((el) => `${el.tagName.toLowerCase()} ${el.scrollWidth}x${el.scrollHeight} in ${el.clientWidth}x${el.clientHeight}`),
   )
-  expect(scrolling, `${where}: nothing scrolls but the rounds`).toEqual([])
+  expect(scrolling, `${where}: nothing scrolls but the rounds and the cards, down`).toEqual([])
   const controls = {
     back: page.getByTestId('replay-back'),
     title: replayPage.title,
     share: replayPage.share,
     play: replayPage.play,
     round: replayPage.roundLabel,
-    clock: replayPage.clock,
     timeline: page.getByTestId('replay-timeline'),
     'speed 0.5x': replayPage.speed(0.5),
     'speed 8x': replayPage.speed(8),
-    'first round': replayPage.rounds.getByRole('button').first(),
-    ...(lastRound ? { 'last round': replayPage.rounds.getByRole('button').last() } : {}),
+    'Players of the switch': replayPage.showPlayers,
+    'Rounds of the switch': replayPage.showRounds,
+    ...(rounds === 'none' ? {} : { 'first round': replayPage.rounds.getByRole('button').first() }),
+    ...(rounds === 'all' ? { 'last round': replayPage.rounds.getByRole('button').last() } : {}),
   }
   const columnBox = await boxOf(column(page))
   for (const [name, control] of Object.entries(controls)) {
@@ -160,6 +161,12 @@ async function expectAllOnScreen(page: Page, replayPage: ReplayPage, where: stri
     expect(box!.y, `${where}: ${name} below the window's top`).toBeGreaterThanOrEqual(-0.5)
     expect(box!.y + box!.height, `${where}: ${name} above the window's bottom`).toBeLessThanOrEqual(size.height + 0.5)
   }
+  // Over the map's top left corner, clear of the column
+  const map = await boxOf(replayPage.canvas)
+  const score = await boxOf(replayPage.scoreboard)
+  await expect(replayPage.clock, `${where}: the clock`).toBeVisible()
+  expect([score.x, score.y], `${where}: the score and the clock at the map's corner`).toEqual([map.x, map.y])
+  expect(score.x + score.width, `${where}: the score and the clock over the map alone`).toBeLessThanOrEqual(map.x + map.width)
 }
 
 /**
@@ -197,23 +204,9 @@ function nameRoom(width: number, height: number) {
 }
 
 /**
- * The map as large as its box allows: the part of the map the page fitted (its `data-view`), projected
- * through the radar picture's draw, lies inside the canvas and reaches two opposite edges, leaving at most
- * the names' room there. Waits for the picture's draw at the canvas's current size.
+ * The map as large as its box allows: the part of the map the page fitted lies inside the canvas and
+ * reaches two opposite edges, leaving at most the names' room there.
  */
-async function fittedArea(replayPage: ReplayPage, radars: Radars, map: string) {
-  const radar = new Map(Object.entries(radars)).get(map)
-  if (!radar) throw new Error(`no radar for ${map} in radars.json`)
-  const draw = await replayPage.mapDraw()
-  // The box read after the draw at the canvas's current size, so the two belong together
-  const box = await replayPage.canvasSize()
-  const toCanvas = radarToCanvas(radar, draw)
-  const view = (await replayPage.view())!
-  const [left, top] = toCanvas(view.minX, view.maxY)
-  const [right, bottom] = toCanvas(view.maxX, view.minY)
-  return { box, left, top, right, bottom }
-}
-
 async function expectMapFills(replayPage: ReplayPage, radars: Radars, map: string, where: string) {
   const { box, left, top, right, bottom } = await fittedArea(replayPage, radars, map)
   const gaps = { left, right: box.width - right, top, bottom: box.height - bottom }
@@ -225,19 +218,19 @@ async function expectMapFills(replayPage: ReplayPage, radars: Radars, map: strin
 }
 
 /**
- * The column's order (criterion 2): back, the title and Share on its top line; play with the round and
- * the clock beside it; then the timeline, the speeds, the rounds.
+ * The column's order: back, the title and Share on its top line; play with the round beside it; then the
+ * timeline, the speeds, the switch and what it shows, the cards or the rounds.
  */
-async function expectColumnOrder(page: Page, replayPage: ReplayPage, where: string) {
+async function expectColumnOrder(page: Page, replayPage: ReplayPage, below: Locator, where: string) {
   const back = await boxOf(page.getByTestId('replay-back'))
   const title = await boxOf(replayPage.title)
   const share = await boxOf(replayPage.share)
   const play = await boxOf(replayPage.play)
   const round = await boxOf(replayPage.roundLabel)
-  const clock = await boxOf(replayPage.clock)
   const timeline = await boxOf(page.getByTestId('replay-timeline'))
   const speeds = await boxOf(replayPage.speed(1))
-  const rounds = await boxOf(replayPage.rounds)
+  const choice = await boxOf(replayPage.showPlayers)
+  const shown = await boxOf(below)
   const middle = (b: Box) => b.y + b.height / 2
   const end = (b: Box) => b.y + b.height
   // On one line: their middles within 8 px, a quarter of the line's 34 px
@@ -245,15 +238,13 @@ async function expectColumnOrder(page: Page, replayPage: ReplayPage, where: stri
   expect(Math.abs(middle(share) - middle(back)), `${where}: Share on the way back's line`).toBeLessThanOrEqual(8)
   expect(back.x < title.x && title.x < share.x, `${where}: back, the title, then Share, from the left`).toBe(true)
   expect(play.y, `${where}: play below the top line`).toBeGreaterThanOrEqual(end(back) - 0.5)
-  for (const [name, b] of [['the round', round], ['the clock', clock]] as const) {
-    expect(b.x, `${where}: ${name} beside play, at its right`).toBeGreaterThanOrEqual(play.x + play.width - 0.5)
-    expect(b.y, `${where}: ${name} beside play, not above it`).toBeGreaterThanOrEqual(play.y - 2)
-    expect(end(b), `${where}: ${name} beside play, not below it`).toBeLessThanOrEqual(end(play) + 2)
-  }
-  expect(clock.y, `${where}: the clock under the round`).toBeGreaterThan(round.y)
-  expect(timeline.y, `${where}: the timeline below play, the round and the clock`).toBeGreaterThanOrEqual(Math.max(end(play), end(clock)) - 0.5)
+  expect(round.x, `${where}: the round beside play, at its right`).toBeGreaterThanOrEqual(play.x + play.width - 0.5)
+  expect(round.y, `${where}: the round beside play, not above it`).toBeGreaterThanOrEqual(play.y - 2)
+  expect(end(round), `${where}: the round beside play, not below it`).toBeLessThanOrEqual(end(play) + 2)
+  expect(timeline.y, `${where}: the timeline below play and the round`).toBeGreaterThanOrEqual(end(play) - 0.5)
   expect(speeds.y, `${where}: the speeds below the timeline`).toBeGreaterThanOrEqual(end(timeline) - 0.5)
-  expect(rounds.y, `${where}: the rounds below the speeds`).toBeGreaterThanOrEqual(end(speeds) - 0.5)
+  expect(choice.y, `${where}: the switch below the speeds`).toBeGreaterThanOrEqual(end(speeds) - 0.5)
+  expect(shown.y, `${where}: what it shows below the switch`).toBeGreaterThanOrEqual(end(choice) - 0.5)
 }
 
 /** A finger's swipe up on an element (raw touch events), the way a phone scrolls a box. */
@@ -291,8 +282,15 @@ test("held sideways, the map takes the page's height and the controls a column b
     expect(Math.round(controls.x + controls.width), `${where}: the column inside the window, to its padding`).toBeLessThanOrEqual(size.width - PADDING)
     expect(Math.round(controls.y), `${where}: the column from the page's padding`).toBe(PADDING)
     expect([Math.round(canvas.x), Math.round(canvas.y)], `${where}: the map's box at the page's padding`).toEqual([PADDING, PADDING])
-    await expectAllOnScreen(page, replayPage, where)
-    await expectColumnOrder(page, replayPage, where)
+    // The players first, then the rounds in their place
+    await press(replayPage.showPlayers)
+    await expect(replayPage.cards.first(), `${where}: the players' cards`).toBeInViewport({ ratio: 0.99 })
+    await expectAllOnScreen(page, replayPage, `${where}, the players`, 'none')
+    await expectColumnOrder(page, replayPage, page.getByTestId('replay-cards'), `${where}, the players`)
+    await showRounds(replayPage)
+    // The 15 rounds take 3 lines: at the two lowest sizes they may scroll
+    await expectAllOnScreen(page, replayPage, `${where}, the rounds`, size.height > 340 ? 'all' : 'first')
+    await expectColumnOrder(page, replayPage, replayPage.rounds, `${where}, the rounds`)
     await expect(() => expectMapFitsBox(page, where), `${where}: the canvases fitted to the box`).toPass({ timeout: SWITCH_MS })
     await expectMapFills(replayPage, radars, demo.map, where)
   }
@@ -336,14 +334,15 @@ test('held sideways, Share\'s dialog fits the window at every phone size', async
 
 test("held sideways, a long game's rounds scroll inside the column, by a finger and the wheel, and it keeps the round shown in view", async ({ page, replayPage }) => {
   await page.setViewportSize({ width: 568, height: 320 })
-  await splitRounds(page)
+  await alterReplay(page, splitRounds)
   await replayPage.goto(demo.file)
   const { rounds } = await replayPage.ready()
   expect(rounds.length, 'the rounds split in three').toBeGreaterThanOrEqual(30)
+  await showRounds(replayPage)
   const box = await replayPage.rounds.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }))
-  // 45 rounds take 9 lines of about 35 px: far more than the 133 px the column leaves them at 568 by 320
+  // 45 rounds take 9 lines of about 35 px: far more than the 110 px or so the column leaves them at 568 by 320
   expect(box.scrollHeight, 'the rounds do not fit: they scroll inside the column').toBeGreaterThan(box.clientHeight + 10)
-  await expectAllOnScreen(page, replayPage, 'a long game', false)
+  await expectAllOnScreen(page, replayPage, 'a long game', 'first')
 
   // The round shown kept in view as the replay goes from one to another
   const shownInView = () =>
@@ -407,6 +406,7 @@ test('held sideways, every control in the column works, the timeline by a tap to
   await expect.poll(async () => (await replayPage.hook())?.playing, 'and plays').toBe(true)
   await press(replayPage.speed(4))
   await expect.poll(async () => (await replayPage.hook())?.speed, '4x').toBe(4)
+  await showRounds(replayPage)
   await press(replayPage.rounds.getByRole('button').nth(2))
   await expect.poll(async () => (await replayPage.hook())?.round, "round 3's button").toBe(3)
   await replayPage.pauseAt(rounds[2].startTick + 640)
@@ -450,8 +450,7 @@ test('held sideways, a game without a radar keeps its note inside the column', a
     expect(note.x, `${where}: the note inside the column`).toBeGreaterThanOrEqual(controls.x - 0.5)
     expect(note.x + note.width, `${where}: the note inside the column`).toBeLessThanOrEqual(controls.x + controls.width + 0.5)
     expect(note.x + note.width, `${where}: the note inside the window`).toBeLessThanOrEqual(size.width + 0.5)
-    // With the note above them, its 12 rounds may scroll inside the column at the smaller sizes
-    await expectAllOnScreen(page, replayPage, where, false)
+    await expectAllOnScreen(page, replayPage, where, 'none')
   }
 })
 

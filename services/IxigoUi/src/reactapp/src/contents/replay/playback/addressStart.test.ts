@@ -13,6 +13,7 @@ const replayWith = (rounds: IReplay["rounds"]): ReplayIndex =>
     frameCount: 1000,
     rounds,
     players: [],
+    grenadeSets: [],
     shots: [],
     hits: [],
     kills: [],
@@ -23,8 +24,8 @@ const replayWith = (rounds: IReplay["rounds"]): ReplayIndex =>
   } as IReplay);
 
 const index = replayWith([
-  { number: 1, startTick: 1000, freezeEndTick: 1640, endTick: 5000, officialEndTick: 5448, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 },
-  { number: 2, startTick: 5448, freezeEndTick: 6408, endTick: 8000, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1 },
+  { number: 1, startTick: 1000, freezeEndTick: 1640, endTick: 5000, officialEndTick: 5448, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] },
+  { number: 2, startTick: 5448, freezeEndTick: 6408, endTick: 8000, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1, timeLimits: [] },
 ]);
 
 describe("addressStart", () => {

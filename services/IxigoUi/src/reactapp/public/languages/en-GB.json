@@ -24,6 +24,7 @@
         "replay": "This replay, from round 1",
         "moment": "This moment: round {{round}} from {{clock}}",
         "freezeTime": "freeze time {{time}}",
+        "bombTime": "bomb {{time}}",
         "copy": "Copy",
         "copied": "Copied",
         "send": "Share",
@@ -50,8 +51,37 @@
         "timeline": "Timeline of the round",
         "round": "Round {{number}}",
         "roundWon": "Round {{number}}, won by {{winner}}",
-        "warmup": "Warmup",
-        "freezeTime": "Freeze time"
+        "warmup": "Warmup"
+      },
+      "panels": {
+        "terrorists": "Terrorists",
+        "counterTerrorists": "Counter-Terrorists",
+        "freeze": "Freeze",
+        "bomb": "Bomb",
+        "kills": "Kills",
+        "deaths": "Deaths",
+        "assists": "Assists (kills this player helped with)",
+        "killsLetter": "K",
+        "deathsLetter": "D",
+        "bullets": "Bullets left in the weapon",
+        "armor": "Armor",
+        "armorAndHelmet": "Armor and helmet",
+        "kit": "Defuse kit",
+        "dead": "Dead",
+        "headshot": "Headshot",
+        "wallbang": "Through a wall",
+        "smoke": "Through a smoke",
+        "switch": "What the column shows",
+        "players": "Players",
+        "rounds": "Rounds"
+      },
+      "marks": {
+        "kill": "{{killer}} killed {{victim}}",
+        "death": "{{victim}} died",
+        "plant": "{{player}} planted the bomb",
+        "defuse": "{{player}} defused the bomb",
+        "explode": "The bomb exploded",
+        "freezeEnd": "The freeze time ends"
       }
     },
     "home": {

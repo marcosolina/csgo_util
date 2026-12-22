@@ -20,7 +20,11 @@ jest.mock("./canvas/ReplayCanvas", () => ({
     return null;
   },
 }));
-jest.mock("./PlaybackControls", () => ({ __esModule: true, default: () => null }));
+jest.mock("./PlaybackControls", () => ({ __esModule: true, default: (props: { players?: React.ReactNode }) => <>{props.players}</> }));
+// No icons: nothing is asked of the network
+jest.mock("../../services/weapons", () => ({ useGetWeapons: () => ({ data: null }) }));
+let mockWide = false;
+jest.mock("./useWide", () => ({ useWide: () => mockWide }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 // 3 frames, 8 ticks apart, from tick 1000, one round, nobody on the map
@@ -30,8 +34,9 @@ const replay: IReplay = {
   sampleEvery: 8,
   firstTick: 1000,
   frameCount: 3,
-  rounds: [{ number: 1, startTick: 1000, freezeEndTick: 1008, endTick: 1016, officialEndTick: null, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 }],
+  rounds: [{ number: 1, startTick: 1000, freezeEndTick: 1008, endTick: 1016, officialEndTick: null, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] }],
   players: [],
+  grenadeSets: [],
   shots: [],
   hits: [],
   kills: [],
@@ -47,6 +52,26 @@ const inPage = (viewer: React.ReactElement) => <SnackbarProvider>{viewer}</Snack
 describe("ReplayViewer", () => {
   beforeEach(() => {
     mockClocks.length = 0;
+    mockWide = false;
+  });
+
+  it("puts the score, the clock, the feed and the players where the window has room for them", () => {
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    const viewer = (sideways: boolean) => (
+      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" sideways={sideways} scoreSlot={slot} />
+    );
+    const { rerender } = render(inPage(viewer(false)));
+    const shown = () => ({ layout: screen.getByTestId("replay-viewer").getAttribute("data-layout"), inHeader: slot.contains(screen.getByTestId("replay-scoreboard")) });
+    expect(shown()).toEqual({ layout: "upright", inHeader: true });
+    mockWide = true;
+    rerender(inPage(viewer(false)));
+    expect(shown()).toEqual({ layout: "wide", inHeader: true });
+    // Held sideways whatever the width: a phone's window can be wide too
+    rerender(inPage(viewer(true)));
+    expect(shown()).toEqual({ layout: "sideways", inHeader: false });
+    for (const id of ["replay-kill-feed", "replay-team-t", "replay-team-ct", "replay-clock", "replay-score-t", "replay-score-ct"]) expect(screen.getAllByTestId(id)).toHaveLength(1);
+    slot.remove();
   });
 
   it("plays the replay as soon as it shows, from its first tick at 1x", () => {

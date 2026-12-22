@@ -1,5 +1,5 @@
 import { ReplayRound, TEAM_CT, TEAM_T } from "./format";
-import { FrameColumns } from "./players";
+import { FrameColumns, FREEZE_PROP, ROUND_TIME_PROP } from "./players";
 
 /** The fields of a game event this module reads (demoparser2 returns plain objects). */
 export interface RoundEvent {
@@ -53,6 +53,7 @@ export function buildRounds(events: RoundEvent[], firstTick: number): ReplayRoun
       reason: toReason(end.reason),
       scoreCT: null,
       scoreT: null,
+      timeLimits: [],
     };
   });
 }
@@ -79,6 +80,49 @@ export function addScores(rounds: ReplayRound[], columns: FrameColumns): void {
     round.scoreCT = scores.get(round.endTick)?.ct ?? null;
     round.scoreT = scores.get(round.endTick)?.t ?? null;
   }
+}
+
+/**
+ * The end of the freeze time of a round whose round_freeze_end the demo does not hold: the first frame out of it, by the
+ * game rules (at most a frame after the event, where there is one). A round's first frame can still be of the one
+ * before, so only after a frame in the freeze time.
+ */
+export function addMissingFreezeEnds(rounds: ReplayRound[], columns: FrameColumns): void {
+  const missing = rounds.filter((round) => round.freezeEndTick === null);
+  if (missing.length === 0) return;
+  const frozen = valuesByTick(columns, FREEZE_PROP);
+  for (const round of missing) {
+    const ofRound = frozen.filter(([tick]) => tick >= round.startTick && tick <= round.endTick);
+    const first = ofRound.findIndex(([, isFrozen]) => isFrozen);
+    round.freezeEndTick = first < 0 ? null : ofRound.slice(first).find(([, isFrozen]) => !isFrozen)?.[0] ?? null;
+  }
+}
+
+/**
+ * Each round's time limit: the one at the end of its freeze time, given from the round's start (the first frame of a
+ * round can still hold the one before's), then one for each change until its end.
+ */
+export function addTimeLimits(rounds: ReplayRound[], columns: FrameColumns): void {
+  const limits = valuesByTick(columns, ROUND_TIME_PROP);
+  for (const round of rounds) {
+    const playFrom = round.freezeEndTick ?? round.startTick;
+    for (const [tick, seconds] of limits) {
+      if (tick < playFrom || tick > round.endTick) continue;
+      const last = round.timeLimits[round.timeLimits.length - 1];
+      if (!last) round.timeLimits.push({ tick: round.startTick, seconds });
+      else if (last.seconds !== seconds) round.timeLimits.push({ tick, seconds });
+    }
+  }
+}
+
+/** A property of the game rules, the same on every row of a tick: its value at each tick that has one, by tick. */
+function valuesByTick<K extends typeof ROUND_TIME_PROP | typeof FREEZE_PROP>(columns: FrameColumns, name: K): Array<[number, NonNullable<FrameColumns[K][number]>]> {
+  const byTick = new Map<number, NonNullable<FrameColumns[K][number]>>();
+  columns.tick.forEach((tick, i) => {
+    const value = columns[name][i];
+    if (value !== null && value !== undefined && !byTick.has(tick)) byTick.set(tick, value as NonNullable<FrameColumns[K][number]>);
+  });
+  return [...byTick].sort(([a], [b]) => a - b);
 }
 
 /** demoparser2 gives the winner as "CT"/"T" in recent versions and as a team number in older ones. */

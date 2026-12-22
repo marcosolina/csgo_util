@@ -7,8 +7,8 @@ export interface IPlaybackState {
   speed: number;
 }
 
-/** How often the controls follow the clock: enough for the timeline and the clock, far below 60 fps */
-const REFRESH_MS = 100;
+/** How often the controls and the panels follow the clock: enough for the timeline and the clock, far below 60 fps */
+export const REFRESH_MS = 100;
 
 /** The clock's state for the controls, refreshed a few times a second and at once on every change */
 export const usePlaybackState = (clock: PlaybackClock): IPlaybackState => {

@@ -11,10 +11,11 @@ const index = new ReplayIndex({
   firstTick: 100,
   frameCount: 126,
   rounds: [
-    { number: 1, startTick: 200, freezeEndTick: 300, endTick: 500, officialEndTick: 600, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0 },
-    { number: 2, startTick: 600, freezeEndTick: 700, endTick: 1000, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1 },
+    { number: 1, startTick: 200, freezeEndTick: 300, endTick: 500, officialEndTick: 600, winner: "CT", reason: "t_killed", scoreCT: 1, scoreT: 0, timeLimits: [] },
+    { number: 2, startTick: 600, freezeEndTick: 700, endTick: 1000, officialEndTick: null, winner: "T", reason: "ct_killed", scoreCT: 1, scoreT: 1, timeLimits: [] },
   ],
   players: [],
+  grenadeSets: [],
   shots: [],
   hits: [],
   kills: [],

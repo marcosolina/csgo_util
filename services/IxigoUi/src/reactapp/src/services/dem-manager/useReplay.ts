@@ -1,6 +1,6 @@
 import { useQuery, UseQueryResult } from "react-query";
 import { SERVICES_URLS } from "../../lib/constants/paths";
-import { IReplay, REPLAY_FORMAT_UNKNOWN, REPLAY_FORMAT_VERSION, ReplayError, ReplayResult } from "./replayInterfaces";
+import { IReplay, LATER_TRACKS, REPLAY_FORMAT_UNKNOWN, REPLAY_FORMAT_VERSION, ReplayError, ReplayResult } from "./replayInterfaces";
 
 /** How often the page asks again while dem-manager builds the replay */
 const POLL_WHILE_BUILDING_MS = 1500;
@@ -59,8 +59,10 @@ export const readReplay = (text: string, httpStatus: number): IReplay => {
   replay.blinds = replay.blinds ?? [];
   replay.bombEvents = replay.bombEvents ?? [];
   replay.bombCarrier = replay.bombCarrier ?? new Array(replay.frameCount).fill(null);
+  replay.grenadeSets = replay.grenadeSets ?? [];
+  for (const round of replay.rounds) round.timeLimits = round.timeLimits ?? [];
   for (const player of replay.players) {
-    player.weapon = player.weapon ?? new Array(replay.frameCount).fill(null);
+    for (const track of LATER_TRACKS) player[track] = player[track] ?? new Array(replay.frameCount).fill(null);
   }
   return replay;
 };

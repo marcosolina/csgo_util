@@ -3,6 +3,7 @@ import { IRadar } from "../../../services/radars";
 import { IReplayGrenade, TEAM_CT, TEAM_T } from "../../../services/dem-manager/replayInterfaces";
 import { labelInsets } from "./drawPlayers";
 import { boundsProjection, MAX_ZOOM, MIN_WALKED_SPAN, radarProjection, radarRect, radarView, VIEW_MARGIN, worldBounds } from "./projection";
+import { NO_PANEL_TRACKS } from "../playback/testTracks";
 
 const inferno: IRadar = { image: "de_inferno.png", pos_x: -2087, pos_y: 3870, scale: 4.9, width: 1024, height: 1024, source: "official" };
 
@@ -25,6 +26,7 @@ const player = (values: Partial<IReplayPlayer>): IReplayPlayer => ({
   alive: [],
   team: [],
   weapon: [],
+  ...NO_PANEL_TRACKS,
   ...values,
 });
 

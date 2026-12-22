@@ -21,6 +21,8 @@ export interface IReplay {
   rounds: IReplayRound[];
   /** Events refer to a player by its index in this list */
   players: IReplayPlayer[];
+  /** The sets of grenades carried in the game (item definition indexes, two flashes listed twice): a player's `grenades` names one */
+  grenadeSets: number[][];
   /** Sorted by tick, from firstTick to the last frame. A layer the server does not send yet is empty here */
   shots: IReplayShot[];
   hits: IReplayHit[];
@@ -56,6 +58,13 @@ export interface IReplayRound {
   reason: string | null;
   scoreCT: number | null;
   scoreT: number | null;
+  /** How long the round may last after its freeze time: from its start, then one for each change (a hostage taken) */
+  timeLimits: IReplayTimeLimit[];
+}
+
+export interface IReplayTimeLimit {
+  tick: number;
+  seconds: number;
 }
 
 /** One value per frame; null while the player is not in the game */
@@ -79,7 +88,25 @@ export interface IReplayPlayer {
   team: ReplayTrack;
   /** The weapon in hand, as the game's item definition index (public/weapons/weapons.json names it); null while dead */
   weapon: ReplayTrack;
+  /** What the players' panels show; every value null on a replay that lacks the track */
+  /** The bullets left in the magazine of the gun in hand; null for anything else, and while dead */
+  bullets: ReplayTrack;
+  /** Index into the replay's grenadeSets; null while dead */
+  grenades: ReplayTrack;
+  armor: ReplayTrack;
+  /** 1 with, 0 without */
+  helmet: ReplayTrack;
+  kit: ReplayTrack;
+  /** Dollars */
+  money: ReplayTrack;
+  /** So far in the match, as the game counts them */
+  kills: ReplayTrack;
+  deaths: ReplayTrack;
+  assists: ReplayTrack;
 }
+
+/** The players' tracks that came after the first release of version 2 */
+export const LATER_TRACKS = ["weapon", "bullets", "grenades", "armor", "helmet", "kit", "money", "kills", "deaths", "assists"] as const;
 
 /** One bullet of a firearm: knife swings and grenade throws are not shots */
 export interface IReplayShot {

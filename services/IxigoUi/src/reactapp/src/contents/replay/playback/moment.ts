@@ -1,4 +1,4 @@
-import { IReplayKill, TEAM_CT, TEAM_T } from "../../../services/dem-manager/replayInterfaces";
+import { IReplayKill } from "../../../services/dem-manager/replayInterfaces";
 import { ReplayIndex } from "./replayIndex";
 
 /**
@@ -101,7 +101,7 @@ export function momentAt(index: ReplayIndex, tick: number, speed: number, playin
     const to = kill.x !== null && kill.y !== null ? { x: kill.x, y: kill.y } : index.positionAt(kill.victim, kill.tick);
     if (!to) continue;
     const from = hasShooter(index, kill) ? index.positionAt(kill.attacker as number, kill.tick) : null;
-    killMarks.push({ from, to, team: from ? teamOf(index, kill.attacker as number, kill.tick) : null, headshot: kill.headshot, fade: fade(kill.tick, killTicks) });
+    killMarks.push({ from, to, team: from ? index.sideAt(kill.attacker as number, kill.tick) : null, headshot: kill.headshot, fade: fade(kill.tick, killTicks) });
   }
 
   return { shooting, tracers, hits: hitMarks, kills: killMarks };
@@ -115,9 +115,4 @@ function hasShooter(index: ReplayIndex, kill: IReplayKill): boolean {
   if (kill.attacker === null || kill.attacker === kill.victim) return false;
   if (kill.weapon.startsWith("knife") || kill.weapon === "bayonet") return true;
   return index.hitsBetween(kill.tick, kill.tick).some((h) => h.attacker === kill.attacker && h.victim === kill.victim && h.item !== null);
-}
-
-function teamOf(index: ReplayIndex, player: number, tick: number): number | null {
-  const team = index.replay.players[player]?.team[Math.floor(index.frameAt(tick))] ?? null;
-  return team === TEAM_T || team === TEAM_CT ? team : null;
 }

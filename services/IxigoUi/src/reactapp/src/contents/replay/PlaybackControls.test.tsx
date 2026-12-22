@@ -25,8 +25,10 @@ const replay: IReplay = {
     reason: "t_killed",
     scoreCT: 0,
     scoreT: 0,
+    timeLimits: [],
   })),
   players: [],
+  grenadeSets: [],
   shots: [],
   hits: [],
   kills: [],
@@ -52,7 +54,7 @@ describe("PlaybackControls", () => {
     const back = jest.fn();
     render(<PlaybackControls index={index} clock={newClock()} layout="column" back={{ label: "back", onClick: back }} title="de_test" fullTitle="de_test · auto-test.dem" />);
     const column = screen.getByTestId("replay-controls-column");
-    for (const id of ["replay-back", "replay-title", "replay-share", "replay-play", "replay-round-label", "replay-clock", "replay-timeline", "replay-speed-8", "replay-rounds"]) {
+    for (const id of ["replay-back", "replay-title", "replay-share", "replay-play", "replay-round-label", "replay-timeline", "replay-speed-8", "replay-rounds"]) {
       expect(within(column).getByTestId(id)).toBeTruthy();
     }
     expect(screen.getByTestId("replay-title").textContent).toBe("de_test");
@@ -74,6 +76,22 @@ describe("PlaybackControls", () => {
     expect(buttons).toHaveLength(ROUNDS);
     fireEvent.click(buttons[ROUNDS - 1]);
     expect(clock.getTick()).toBe(replay.rounds[ROUNDS - 1].startTick);
+  });
+
+  it("in a column shows the players first, and the rounds at a switch", () => {
+    render(<PlaybackControls index={index} clock={newClock()} layout="column" players={<div data-testid="the-players" />} />);
+    expect(screen.getByTestId("the-players")).toBeTruthy();
+    expect(screen.queryByTestId("replay-rounds")).toBeNull();
+    fireEvent.click(screen.getByTestId("replay-show-rounds"));
+    expect(screen.queryByTestId("the-players")).toBeNull();
+    expect(within(screen.getByTestId("replay-rounds")).getAllByRole("button")).toHaveLength(ROUNDS);
+    fireEvent.click(screen.getByTestId("replay-show-players"));
+    expect(screen.getByTestId("the-players")).toBeTruthy();
+  });
+
+  it("in rows has no switch: the players are above the controls", () => {
+    render(<PlaybackControls index={index} clock={newClock()} />);
+    expect(screen.queryByTestId("replay-show-rounds")).toBeNull();
   });
 
   it("keeps Share's dialog open when the phone turns and the controls are arranged anew", () => {

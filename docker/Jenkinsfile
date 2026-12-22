@@ -22,7 +22,9 @@ pipeline {
         string(name: 'COMMIT', defaultValue: '',
                description: 'Commit to deploy. Empty: the main commit this build checked out. An older commit rolls back (its images are rebuilt).')
         booleanParam(name: 'FORCE', defaultValue: false,
-                     description: 'Deploy even if only documentation changed or on game night (a Monday, or human players on the CS2 server).')
+                     description: 'Deploy even on game night (a Monday, or human players on the CS2 server), or when nothing that changes the stack did: that one is a full deploy, the database rebuilt.')
+        booleanParam(name: 'REBUILD_DB', defaultValue: false,
+                     description: 'Start the database again from the .dem files (about 25 minutes), also when nothing that makes the statistics changed. With COMMIT empty and nothing to deploy, it deploys main again.')
         booleanParam(name: 'BUILD_ONLY', defaultValue: false,
                      description: 'Only build and push the images tagged with the commit; :latest and the running stack stay as they are.')
     }
@@ -39,7 +41,7 @@ pipeline {
                     if (!(commit ==~ /[0-9a-fA-F]{7,40}/)) {
                         error("COMMIT must be a commit hash, got '${commit}'")
                     }
-                    def flags = (params.FORCE ? ' --force' : '') + (params.BUILD_ONLY ? ' --build-only' : '')
+                    def flags = (params.FORCE ? ' --force' : '') + (params.REBUILD_DB ? ' --rebuild-db' : '') + (params.BUILD_ONLY ? ' --build-only' : '')
                     sh 'ssh -o BatchMode=yes "$TARGET" "cat > ixigo/ci-deploy.sh" < docker/ci-deploy.sh'
                     sh "ssh -o BatchMode=yes \"\$TARGET\" 'bash ixigo/ci-deploy.sh${flags} ${commit}'"
                 }

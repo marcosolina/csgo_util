@@ -2,6 +2,7 @@ import { IReplay, IReplayBombEvent, IReplayPlayer } from "../../../services/dem-
 import { TEAM_CT, TEAM_T } from "../../../services/dem-manager/replayInterfaces";
 import { bombStateAt } from "./bombState";
 import { ReplayIndex } from "./replayIndex";
+import { NO_PANEL_TRACKS } from "./testTracks";
 
 const FRAMES = 400;
 const fill = <T,>(value: T) => new Array<T>(FRAMES).fill(value);
@@ -19,6 +20,7 @@ const player = (id: number, team: number, values: Partial<IReplayPlayer> = {}): 
   alive: fill(1),
   team: fill(team),
   weapon: fill(7),
+  ...NO_PANEL_TRACKS,
   ...values,
 });
 const event = (kind: IReplayBombEvent["kind"], tick: number, values: Partial<IReplayBombEvent> = {}): IReplayBombEvent => ({ kind, tick, player: 0, x: 500, y: 600, z: 0, ...values });
@@ -32,10 +34,11 @@ const replay = (players: IReplayPlayer[], bombEvents: IReplayBombEvent[], bombCa
     firstTick: 1000,
     frameCount: FRAMES,
     rounds: [
-      { number: 1, startTick: 1000, freezeEndTick: 1000, endTick: 2900, officialEndTick: 3000, winner: "T", reason: "bomb_exploded", scoreCT: 0, scoreT: 1 },
-      { number: 2, startTick: 3000, freezeEndTick: 3000, endTick: 4000, officialEndTick: null, winner: null, reason: null, scoreCT: null, scoreT: null },
+      { number: 1, startTick: 1000, freezeEndTick: 1000, endTick: 2900, officialEndTick: 3000, winner: "T", reason: "bomb_exploded", scoreCT: 0, scoreT: 1, timeLimits: [] },
+      { number: 2, startTick: 3000, freezeEndTick: 3000, endTick: 4000, officialEndTick: null, winner: null, reason: null, scoreCT: null, scoreT: null, timeLimits: [] },
     ],
     players,
+    grenadeSets: [],
     shots: [],
     hits: [],
     kills: [],

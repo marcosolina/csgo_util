@@ -17,15 +17,34 @@ export interface IReplayPlayer {
   alive: Track
   /** 2 T, 3 CT */
   team: Track
+  health: Track
+  /** The weapon in hand, by its item definition index. */
   weapon: Track
+  /** The bullets left in the gun in hand; null for anything else. */
+  bullets: Track
+  /** The grenades carried: an index into the replay's grenadeSets. */
+  grenades: Track
+  armor: Track
+  /** 1 with, 0 without. */
+  helmet: Track
+  kit: Track
+  money: Track
+  /** So far in the match, as the game counts them. */
+  kills: Track
+  deaths: Track
+  assists: Track
 }
 
 export interface IReplayKill {
   tick: number
   attacker: number | null
   victim: number
+  assister: number | null
+  /** The kill feed's name for it: ak47, hegrenade, inferno, world, ... */
   weapon: string
   headshot: boolean
+  wallbang: boolean
+  throughSmoke: boolean
   x: number | null
   y: number | null
 }
@@ -91,6 +110,8 @@ export interface IReplay extends IReplayHead {
   grenades: IReplayGrenade[]
   /** The bomb's carrier per frame, an index into players. */
   bombCarrier: Track
+  /** The sets of grenades carried in the game, by item definition index. */
+  grenadeSets: number[][]
 }
 
 /** The tick of a frame. */

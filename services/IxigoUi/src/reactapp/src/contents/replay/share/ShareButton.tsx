@@ -34,7 +34,7 @@ export const useShare = (index: ReplayIndex, clock: PlaybackClock): IShare => {
     const moment = momentOf(index, clock.getTick());
     if (moment) {
       const label = clockLabelAt(index, moment.tick);
-      const clockText = label.freezeTime ? t(`${LANG_BASE_PATH}.share.freezeTime`, { time: label.time }) : label.time;
+      const clockText = label.phase === "freeze" || label.phase === "bomb" ? t(`${LANG_BASE_PATH}.share.${label.phase}Time`, { time: label.time }) : label.time;
       found.push({ key: "moment", label: t(`${LANG_BASE_PATH}.share.moment`, { round: moment.round, clock: clockText }), url: momentLink(origin, file, moment) });
     }
     setLinks(found);

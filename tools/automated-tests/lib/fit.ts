@@ -1,6 +1,27 @@
 import { expect } from '@playwright/test'
-import type { IFrameContent } from './probe/frame'
+import type { ReplayPage } from '../pages/ReplayPage'
+import { radarToCanvas, type IFrameContent } from './probe/frame'
 import { livingAt, type IReplay } from './replay'
+
+/** The UI's radars.json: where each map's picture lies in game units. */
+export type Radars = Record<string, { pos_x: number; pos_y: number; scale: number }>
+
+/**
+ * Where the part of the map the page fitted (the map canvas's `data-view`) is drawn, in CSS pixels: that
+ * area projected through the radar picture's draw. Waits for the draw at the canvas's current size.
+ */
+export async function fittedArea(replayPage: ReplayPage, radars: Radars, map: string) {
+  const radar = new Map(Object.entries(radars)).get(map)
+  if (!radar) throw new Error(`no radar for ${map} in radars.json`)
+  const draw = await replayPage.mapDraw()
+  // The box read after the draw at the canvas's current size, so the two belong together
+  const box = await replayPage.canvasSize()
+  const toCanvas = radarToCanvas(radar, draw)
+  const view = (await replayPage.view())!
+  const [left, top] = toCanvas(view.minX, view.maxY)
+  const [right, bottom] = toCanvas(view.maxX, view.minY)
+  return { box, left, top, right, bottom }
+}
 
 /** The box of every living player's position over the whole game, in canvas pixels. */
 export function areaOfPlay(replay: IReplay, toCanvas: (x: number, y: number) => [number, number]) {

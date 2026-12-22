@@ -12,6 +12,12 @@ import {
 /** A move longer than this between two frames is a teleport (a respawn): no gliding across the map */
 const TELEPORT_UNITS = 400;
 
+/**
+ * A round starts up to 13 ticks before its players respawn, and at the half change side (measured on every round of our
+ * games): this long after the start they are all in place
+ */
+const RESPAWN_TICKS = 16;
+
 /** Where a player is at a moment, between two frames */
 export interface IPlayerSample {
   id: number;
@@ -89,18 +95,28 @@ export class ReplayIndex {
    * beside the death's X.
    */
   samplesAt(tick: number): IPlayerSample[] {
-    const frame = this.frameAt(tick);
+    const frame = this.playersFrameAt(tick);
     const i0 = Math.floor(frame);
     const i1 = Math.min(i0 + 1, this.replay.frameCount - 1);
     const a = frame - i0;
     const frameTick = this.tickOfFrame(i0);
     const samples: IPlayerSample[] = [];
     this.replay.players.forEach((player, index) => {
-      const killed = this.killTicks.get(index)?.some((t) => t >= frameTick && t <= tick) ?? false;
-      const sample = killed ? null : sampleOf(player, index, i0, i1, a);
+      const sample = this.isKilledBetween(index, frameTick, tick) ? null : sampleOf(player, index, i0, i1, a);
       if (sample) samples.push(sample);
     });
     return samples;
+  }
+
+  /** Whether a player was killed from `from` to `to`, both included: a frame can still show them alive just before it */
+  isKilledBetween(playerIndex: number, from: number, to: number): boolean {
+    return this.killTicks.get(playerIndex)?.some((tick) => tick >= from && tick <= to) ?? false;
+  }
+
+  /** The side a player is on at the tick (2 T, 3 CT); null for a spectator, or while not in the game */
+  sideAt(playerIndex: number, tick: number): number | null {
+    const team = this.replay.players[playerIndex]?.team[Math.floor(this.playersFrameAt(tick))] ?? null;
+    return team === TEAM_T || team === TEAM_CT ? team : null;
   }
 
   /**
@@ -148,6 +164,18 @@ export class ReplayIndex {
   frameAt(tick: number): number {
     const frame = (tick - this.firstTick) / this.replay.sampleEvery;
     return Math.min(Math.max(frame, 0), Math.max(this.replay.frameCount - 1, 0));
+  }
+
+  /**
+   * The frame the players are read from at a tick: the tick's own, but in a round's first quarter of a second the one
+   * where everybody has respawned. The frames before it still hold the round before, its dead and its sides, beside the
+   * new round's score and clock.
+   */
+  playersFrameAt(tick: number): number {
+    const frame = this.frameAt(tick);
+    const round = this.replay.rounds[this.roundIndexAt(tick)];
+    if (!round || round.startTick <= this.firstTick) return frame;
+    return Math.max(frame, Math.ceil(this.frameAt(round.startTick + RESPAWN_TICKS)));
   }
 
   tickOfFrame(frame: number): number {

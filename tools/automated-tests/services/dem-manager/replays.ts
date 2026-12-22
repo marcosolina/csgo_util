@@ -40,8 +40,22 @@ export interface IReplayHead {
   sampleEvery: number
   firstTick: number
   frameCount: number
-  rounds: { number: number; startTick: number; freezeEndTick: number | null; endTick: number; officialEndTick: number | null }[]
+  rounds: IReplayRound[]
   [key: string]: unknown
+}
+
+export interface IReplayRound {
+  number: number
+  startTick: number
+  freezeEndTick: number | null
+  endTick: number
+  officialEndTick: number | null
+  winner: 'CT' | 'T' | null
+  /** The score after the round, of the players on each side in it. */
+  scoreCT: number | null
+  scoreT: number | null
+  /** How long the round may last after its freeze time, and each change of it (a hostage taken). */
+  timeLimits: { tick: number; seconds: number }[]
 }
 
 /**

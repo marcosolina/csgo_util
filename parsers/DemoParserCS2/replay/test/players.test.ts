@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildPlayers, columnsFromRows, concatColumns, FrameRow, missingFrameTicks, playerIndex, toColumns } from "../players";
+import { buildPlayers, columnsFromRows, concatColumns, FrameRow, GrenadeSets, missingFrameTicks, playerIndex, toColumns } from "../players";
 import { TEAM_CT, TEAM_T } from "../format";
 
 const FIRST = 1000;
@@ -65,6 +65,45 @@ test("a dead player holds no weapon", () => {
   const [player] = buildPlayers(columnsFromRows(rows), FIRST, EVERY, 2);
   assert.deepEqual(player.alive, [1, 0]);
   assert.deepEqual(player.weapon, [7, null]);
+});
+
+test("armor, helmet, kit, money, kills, deaths and assists at each frame; null when the demo does not say", () => {
+  const full = { armor_value: 87, has_helmet: true, has_defuser: false, balance: 3550, kills_total: 5, deaths_total: 2, assists_total: 1 };
+  const [player] = buildPlayers(columnsFromRows([row(FIRST, 1, 0, full), row(FIRST + 8, 1, 0)]), FIRST, EVERY, 2);
+  assert.deepEqual([player.armor, player.helmet, player.kit, player.money], [[87, null], [1, null], [0, null], [3550, null]]);
+  assert.deepEqual([player.kills, player.deaths, player.assists], [[5, null], [2, null], [1, null]]);
+});
+
+test("the bullets are those of a gun in hand: none for a knife, a grenade, the C4, the Zeus, nor for the dead", () => {
+  const held = (tick: number, item_def_idx: number, extra: Partial<FrameRow> = {}) => row(tick, 1, 0, { item_def_idx, active_weapon_ammo: 0, ...extra });
+  const items = [7, 42, 507, 44, 49, 31, 64];
+  const rows = [...items.map((item, i) => held(FIRST + 8 * i, item)), held(FIRST + 56, 7, { active_weapon_ammo: 12, is_alive: false })];
+  const [player] = buildPlayers(columnsFromRows(rows), FIRST, EVERY, 8);
+  assert.deepEqual(player.bullets, [0, null, null, null, null, null, 0, null]);
+});
+
+test("the grenades carried name a set of the game's: the same ones in any order are one set, two flashes count twice", () => {
+  const rows = [
+    row(FIRST, 1, 0, { inventory_as_ids: [42, 7, 45, 43] }),
+    row(FIRST, 2, 0, { inventory_as_ids: [59, 43, 45] }),
+    row(FIRST + 8, 1, 0, { inventory_as_ids: [42, 7, 43, 43] }),
+    row(FIRST + 8, 2, 0, { inventory_as_ids: [59], is_alive: false }),
+    row(FIRST + 16, 1, 0, { inventory_as_ids: [42, 7] }),
+  ];
+  const grenadeSets = new GrenadeSets();
+  const [p1, p2] = buildPlayers(columnsFromRows(rows), FIRST, EVERY, 3, [], grenadeSets);
+  assert.deepEqual(grenadeSets.sets, [[43, 45], [43, 43], []]);
+  assert.deepEqual(p1.grenades, [0, 1, 2]);
+  assert.deepEqual(p2.grenades, [0, null, null]);
+});
+
+test("a held frame keeps the panels' values, and a death in it takes the weapon, the grenades and the armor", () => {
+  const values = { armor_value: 100, has_helmet: true, has_defuser: true, balance: 900, active_weapon_ammo: 21, inventory_as_ids: [7, 44] };
+  const rows = [row(FIRST, 1, 1, values), row(FIRST, 2, 2, values), row(FIRST + 16, 1, 1, values), row(FIRST + 16, 2, 2, values)];
+  const [p1, p2] = buildPlayers(columnsFromRows(rows), FIRST, EVERY, 3, [{ userId: 1, tick: FIRST + 5 }]);
+  const at1 = (player: typeof p1) => [player.bullets[1], player.grenades[1], player.armor[1], player.helmet[1], player.kit[1], player.money[1]];
+  assert.deepEqual(at1(p1), [null, null, 0, 0, 0, 900]);
+  assert.deepEqual(at1(p2), [21, 0, 100, 1, 1, 900]);
 });
 
 test("a renamed player keeps the newest name, even when an older fill row comes later", () => {

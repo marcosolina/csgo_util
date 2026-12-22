@@ -1,6 +1,6 @@
 # Iteration 11: RCON back for the CS2 server
 
-**Status:** Release: merged on 2026-12-20 with task 09 (the RCON password asked again), which passed its round; task 06's three failed rounds, each fixed, were shown to Marco first · **Started:** 2026-12-18 (at Marco's word, "if this iteration is over, I would like to bring in the RCON as next one", after iteration 10's merge)
+**Status:** Review: live since 2026-12-20, waiting for Marco's checklist; merged with task 09 (the RCON password asked again), which passed its round; task 06's three failed rounds, each fixed, were shown to Marco first · **Started:** 2026-12-18 (at Marco's word, "if this iteration is over, I would like to bring in the RCON as next one", after iteration 10's merge)
 
 ## Goal
 
@@ -217,3 +217,4 @@ On the local stack, playing on the CS2 server in Docker (before the pull request
 - 2026-12-20, Code. Marco asked why the password field went and proposed to keep it: only people who know the password may send commands. Task 09 added at his word ("yes, do everything ... commit and push everything, csgo_props included and complete the PRs"): built, reviewed (8 findings, see task 09), the suite and 5 breakages run. Docker Desktop's engine hung and was restarted by force: its image list came back empty; the stack rebuilt from the cache, the CS2 server's image lost from the list (Marco told).
 - 2026-12-20, Evaluate. Task 09 round 1 started against the stand-in, at 22:55, to merge before Monday: passed.
 - 2026-12-20, Release. `csgo_props` pushed, the pull request (#213) updated and merged at Marco's word ("commit and push everything, csgo_props included and complete the PRs"); Jenkins deploys it. After it: the CS2 server's container on the mini PC rebuilt (task 08), Marco's checklist.
+- 2026-12-20, Release. Pull request #213 merged at 23:08 (`39615ec4`), deployed by Jenkins #22 (SUCCESS at 23:38). At Marco's word the CS2 server's container on the mini PC was rebuilt at 23:16 with nobody on it, on that commit's `server-helper` image: `/ixigohelper/cs2input` answers 404 on the LAN and through the public gateway, the service's health 200, and CS2 answers `status` through rcon-api with the password. Left: Marco's checklist on the live site.

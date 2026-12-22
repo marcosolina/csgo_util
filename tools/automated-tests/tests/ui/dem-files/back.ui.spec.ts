@@ -64,6 +64,37 @@ for (const way of ['the replay\'s button', 'the browser\'s back'] as const) {
   })
 }
 
+test('a row cut by the lower edge of the window comes back cut as it was; whole at the edge of a shorter window', async ({ page, demFilesPage, replayPage }) => {
+  await leaveFromRow(demFilesPage)
+  const row = demFilesPage.row(demo.file)
+  const button = row.getByTestId('watch-replay')
+  const windowHeight = page.viewportSize()?.height ?? 0
+  // Less than half of the row inside the window, with the first pixels of its button to click
+  const top = await row.evaluate((element) => {
+    const { top: rowTop, height } = element.getBoundingClientRect()
+    window.scrollBy(0, rowTop - (window.innerHeight - height * 0.4))
+    return element.getBoundingClientRect().top
+  })
+  const seen = windowHeight - ((await button.boundingBox())?.y ?? windowHeight)
+  expect(seen, 'pixels of the button inside the window').toBeGreaterThan(5)
+  await button.click({ position: { x: 20, y: 4 } })
+  await replayPage.ready()
+
+  await page.getByTestId('replay-back').click()
+
+  await expect(demFilesPage.markedRows()).toHaveCount(1)
+  const box = await row.boundingBox()
+  expect(Math.abs((box?.y ?? -1000) - top), `the row at ${box?.y}, was at ${top}`).toBeLessThanOrEqual(SAME_PLACE)
+
+  // A phone turned while the replay was open
+  await page.goForward()
+  await replayPage.ready()
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1920, height: windowHeight - 100 })
+  await page.getByTestId('replay-back').click()
+  await expect(demFilesPage.markedRows()).toHaveCount(1)
+  await expect(row).toBeInViewport({ ratio: 0.99 })
+})
+
 /** A game the list's fresh answer adds at the top of the demo's night, above its row: parsed while the replay played. */
 const ADDED = 'added-while-watching.dem'
 

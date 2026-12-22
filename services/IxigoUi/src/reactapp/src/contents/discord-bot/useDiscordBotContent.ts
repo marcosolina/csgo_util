@@ -16,6 +16,11 @@ import {
 import { IDiscordBotContentResult } from "./interfaces";
 import { QueryStatus } from "../../lib/http-requests";
 
+// The same lists on every render: the page copies them in an effect, and new empty ones made it render without end
+// until the bot's settings had answered
+const NO_CONFIGS: IDiscordBotContentResult["bot_config"] = [];
+const NO_PLAYERS: IDiscordBotContentResult["mapped_players"] = [];
+
 export const useDiscordBotContent = (): IDiscordBotContentResult => {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
@@ -91,8 +96,8 @@ export const useDiscordBotContent = (): IDiscordBotContentResult => {
     state: combinedState,
     steam_users: steamUsers,
     discord_channel_members: possibleDiscordMembers,
-    bot_config: qAllConfigs.data?.data?.configs || [],
-    mapped_players: qMapping.data?.data?.players || [],
+    bot_config: qAllConfigs.data?.data?.configs || NO_CONFIGS,
+    mapped_players: qMapping.data?.data?.players || NO_PLAYERS,
     updateConfig: mutateConfig.saveConfig,
     updateConfigStatus: mutateConfig.status,
     updateMapping: mutateMapping.saveMapping,

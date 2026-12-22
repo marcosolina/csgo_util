@@ -25,6 +25,7 @@ import Error from "./Error";
 import { WatchReplayButton } from "../replay";
 import { isCs2DemFileName } from "../replay/WatchReplayButton";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { putRowBack, screenPlaceOf, usePersonMoved } from "../../lib/scroll";
 import { NIGHT_PARAM, nightsOf, returnStateOf } from "./returnState";
 import { IDemFilesReturnState } from "./interfaces";
 
@@ -45,7 +46,7 @@ const DemFilesContent = () => {
   const [returned] = useState<IDemFilesReturnState | null>(() => returnStateOf(location.state));
   const watchedRow = useRef<HTMLLIElement | null>(null);
   // Until the person scrolls, clicks, taps or types, the watched row stays where it was on the screen
-  const personMoved = useRef(false);
+  const personMoved = usePersonMoved(returned !== null);
   const nights = useMemo(() => nightsOf(data?.data?.files), [data?.data?.files]);
   const isError = status === QueryStatus.error || data?.isError === true;
 
@@ -55,24 +56,13 @@ const DemFilesContent = () => {
     }
   }, [isError, enqueueSnackbar, t]);
 
-  useEffect(() => {
-    if (!returned) return;
-    const moved = () => {
-      personMoved.current = true;
-    };
-    const events = ["wheel", "touchstart", "pointerdown", "keydown"];
-    events.forEach((name) => window.addEventListener(name, moved, { passive: true }));
-    return () => events.forEach((name) => window.removeEventListener(name, moved));
-  }, [returned]);
-
   // Once the watched row is on the page (its night opens at its full height at once), put it where it was on the
   // screen, before the browser paints; and again when the list changes before the person moves (the list shown from
-  // the cache, then its fresh answer with a game added above). Measured from where the row is, so doing it twice is
-  // harmless (React's StrictMode does).
+  // the cache, then its fresh answer with a game added above).
   useLayoutEffect(() => {
     if (personMoved.current || !returned || !watchedRow.current) return;
-    window.scrollBy(0, watchedRow.current.getBoundingClientRect().top - returned.top);
-  }, [nights, returned]);
+    putRowBack(watchedRow.current, returned);
+  }, [nights, returned, personMoved]);
 
   const toggleNight = useCallback(
     (date: string, expanded: boolean) =>
@@ -91,7 +81,7 @@ const DemFilesContent = () => {
 
   const rememberRow = (fileName: string, button: HTMLElement) => {
     const row = button.closest("li") ?? button;
-    const state: IDemFilesReturnState = { watched: fileName, top: row.getBoundingClientRect().top };
+    const state: IDemFilesReturnState = { watched: fileName, ...screenPlaceOf(row) };
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state });
   };
 

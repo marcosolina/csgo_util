@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Box, Tab, Tabs, Typography, Skeleton } from "@mui/material";
 import PlayerStatsContent from "./players-stats/PlayerStatsContent";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -27,8 +27,8 @@ const TABS = {
 
 const PlayerPage = () => {
   const { t } = useTranslation();
-  const { steamid, playertab } = useParams();
-  const [selectedTab, setSelectedTab] = useState(playertab || TABS.OVERALL);
+  // The tab is the address's, with nothing kept beside it: see BaseLayout
+  const { steamid, playertab: selectedTab = TABS.OVERALL } = useParams();
   const history = useNavigate();
   const location = useLocation();
 
@@ -47,7 +47,6 @@ const PlayerPage = () => {
 
     const newPath = pathParts.join("/");
     history(`/${newPath}`);
-    setSelectedTab(newValue);
   };
 
   const userName = qUsersRequest.data?.data?.view_data.find((u) => u.steam_id === steamid)?.user_name || steamid;

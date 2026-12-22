@@ -21,6 +21,7 @@ One file per research topic, named after the spike that produced it: `IX-NNN-sho
 | IX-074 | Realistic smokes, fires and flashbang bursts: today's drawing, at most 4 at once in the named games, ready-made noise textures composed per effect into one picture, moved by the replay's time, what the suite reads | [IX-074-realistic-effects.md](IX-074-realistic-effects.md) | Done |
 | IX-077 | The replay page on a phone held sideways: the map limited by the height (the header and the controls take 47% of an 844 by 390 screen), a column of controls beside it doubles it, no full screen on an iPhone, the light bands not reproduced | [IX-077-phone-sideways.md](IX-077-phone-sideways.md) | Done |
 | IX-082 | CS2's RCON on our server: every command typed into the console today, Steam Condenser's login and terminator against what CS2 sends, the Java libraries, measured on a CS2 server in Docker | [IX-082-cs2-rcon.md](IX-082-cs2-rcon.md) | Done |
+| IX-090 | The Stats pages' tables on the way back from a replay: their view lost with the page, the library's resets that undo a restored page, the view kept in the history entry, a prototype back to the pixel on the PC and the phone | [IX-090-stats-tables-return.md](IX-090-stats-tables-return.md) | Done |
 
 ## Format of a research file
 

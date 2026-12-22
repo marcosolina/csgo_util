@@ -189,6 +189,8 @@ export const useMatchRoundsContent = (request: IMatchRoundContentRequest): IUseM
         }
         return acc;
       }, []);
+      // An open round is known by its place in the list, and the statistics promise no order
+      groupedData.sort((one, other) => one.round - other.round);
 
       // Calculate maximum values
       const getMaxValues = function () {

@@ -10,10 +10,12 @@ export const nightsOf = (files: Record<string, IRestFileInfo[]> | undefined): IG
     .map(([date, mapsPlayed]) => ({ date, mapsPlayed }))
     .sort((a, b) => b.date.localeCompare(a.date));
 
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
 /** What the page wrote into its history entry before a replay opened, if it is that; null otherwise */
 export const returnStateOf = (state: unknown): IDemFilesReturnState | null => {
   const candidate = state as Partial<IDemFilesReturnState> | null;
-  return typeof candidate?.watched === "string" && typeof candidate.top === "number" && Number.isFinite(candidate.top)
-    ? { watched: candidate.watched, top: candidate.top }
+  return typeof candidate?.watched === "string" && isFiniteNumber(candidate.top) && isFiniteNumber(candidate.windowHeight)
+    ? { watched: candidate.watched, top: candidate.top, windowHeight: candidate.windowHeight }
     : null;
 };

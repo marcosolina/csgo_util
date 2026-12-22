@@ -4,7 +4,7 @@ Last updated: 2026-12-22
 
 ## Current iteration
 
-**Iteration 13: the players' panels, the clock, the kill feed and the timeline's marks (IX-013, IX-014), and a deploy that keeps the database when nothing of the statistics changed (IX-100, added by Marco on 2026-12-22). Phase: Release (round 1 of the evaluation failed on two small things, both fixed; the merge at Marco's word on 2026-12-22).** Research done on 2026-12-22: [IX-099](research/IX-099-player-panels.md). [Iteration file](iterations/iteration-13-player-panels.md).
+**Iteration 13: the players' panels, the clock, the kill feed and the timeline's marks (IX-013, IX-014), and a deploy that keeps the database when nothing of the statistics changed (IX-100, added by Marco on 2026-12-22). Live since 2026-12-22; closes after Marco's checklist.** Merged with PR #217, deployed by Jenkins #27 in about two minutes, the first deploy that kept the database, and checked on the live site. Research done on 2026-12-22: [IX-099](research/IX-099-player-panels.md). [Iteration file](iterations/iteration-13-player-panels.md).
 
 **Iteration 12: the Stats pages' tables kept as left after a replay (IX-073, with IX-092). Live since 2026-12-22; closes after Marco's checklist.** Merged with PR #216, deployed by Jenkins #26 and checked on the live site. The leaderboard, the recent matches, the kill matrix, the matches' own list and a match's rounds come back as they were left, with the used row in its place and marked, from a replay and from a match's, a map's or a player's page; the browser's back changes the page between the app's tabs too (IX-092). UI only. Three evaluation rounds, each failed, on what the page did in rare cases (a row cut by the window's edge, a click alone on a sort) and mostly on breakages the suite missed; all fixed, round 3's at Marco's choice of 2026-12-22: a check for each of its ten breakages before the release, and the used row's place accepted as it is when a match was added and the page has no room to scroll. [Iteration file](iterations/iteration-12-stats-tables.md). Research: [IX-090](research/IX-090-stats-tables-return.md). Found on the way: IX-091, IX-093 to IX-098.
 
@@ -40,8 +40,7 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | IX-062 | Iteration 10: live; Marco's checklist on the iPhone and a screenshot of the light bands | Marco |
 | IX-083 | Iteration 11, RCON: live; Marco's checklist (typing the password on the live site) | Marco |
 | IX-073 | Iteration 12: live; Marco's checklist on the PC and the iPhone | Marco |
-| IX-013 | Iteration 13: written, reviewed, evaluated once; waits for Marco's go-ahead to merge | Marco |
-| IX-100 | Iteration 13: the quick deploy written and tested; proven by the iteration's own merge | Claude |
+| IX-013 | Iteration 13: live; Marco's checklist on the PC and the iPhone (8x too) | Marco |
 
 ## Iterations
 
@@ -59,7 +58,7 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | 10 | The replay page on a phone held sideways: the map as large as the screen allows, the controls compact, the page sized to the visible screen (IX-062, Marco's find of 2026-12-17; put after iteration 8 on its own at his choice; after the realistic effects since 2026-12-18) | Live since 2026-12-18 (PR #212); closes after Marco's checklist |
 | 11 | RCON back for the CS2 server, instead of server-helper typing into the `screen` session (Marco, 2026-12-18): a spike on a real CS2 server with `rcon_password` set (IX-082; the password added outside this repository on 2026-12-18, `ixi_go` PR #14, live from the next VM), then a Source RCON client of our own in rcon-api replacing Steam Condenser, the password no longer logged, the callers back on RCON (IX-083); before the game night's commands, which build on it, at Marco's choice; moved up to iteration 11 by Marco on 2026-12-18, to be tried on a CS2 server in Docker beside the local stack | Live since 2026-12-20 (PR #213); closes after Marco's checklist |
 | 12 | The Stats pages' tables kept as left after a replay: the recent matches on the page left (with its size, sort, grouping, filter and the place on the screen), a match's rounds opened as they were (IX-073, Marco's find of 2026-12-17; put after IX-062 at his choice) | Live since 2026-12-22 (PR #216); closes after Marco's checklist |
-| 13 | Milestone 3: player and team panels, round clock, score, kill feed, timeline markers | Code |
+| 13 | Milestone 3: player and team panels, round clock, score, kill feed, timeline markers; deploys that keep the database (IX-100) | Live since 2026-12-22 (PR #217); closes after Marco's checklist |
 | 14 | Milestone 4: two-floor maps (IX-015) | |
 | 15 | Milestone 5: what is left of merge and deploy (done early with iteration 3; each accepted iteration is now merged): the first view measured on the mini PC (IX-016), IX-029, IX-030 | |
 | 16 | Replays of the CSGO demos, 2020 to 2023 (IX-019); moved from Later by Marco on 2026-12-17 | |

@@ -5,7 +5,7 @@
 #
 #   docker run --rm --network none -v "$PWD:/repo:ro" --entrypoint bash maven:3.9-eclipse-temurin-11 /repo/docker/test/ci-deploy.test.sh
 #
-# (in Git Bash on Windows put MSYS_NO_PATHCONV=1 before it and write the folder as E:/Workspaces/Git/csgo_util)
+# (in Git Bash on Windows put MSYS_NO_PATHCONV=1 before it and write the folder as E:/Workspaces/github-marco/csgo_util)
 set -uo pipefail
 
 SCRIPT=$(cd "$(dirname "$0")/.." && pwd)/ci-deploy.sh

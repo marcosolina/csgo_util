@@ -8,11 +8,11 @@ The agent knows nothing but its brief, so the main session puts all of this in i
 
 - the full path of this file, to read before anything else;
 - the task's ID, title and `Done when` list, verbatim; on the last code task of a story, the story's acceptance criteria as well, so the whole story is checked once end to end;
-- the repository path and how to see the change, which is usually not committed yet: `git -C E:\Workspaces\Git\csgo_util status --short` and `git -C E:\Workspaces\Git\csgo_util diff HEAD`;
+- the repository path and how to see the change, which is usually not committed yet: `git -C E:\Workspaces\github-marco\csgo_util status --short` and `git -C E:\Workspaces\github-marco\csgo_util diff HEAD`;
 - the kind of change (parser, backend, UI, often more than one), which selects the criteria below;
 - the evaluation environment: what is running, at which addresses, and which demos are available to it (file names, maps, where they are);
 - from the second round on, the previous round's failures and what was changed for each, so they are checked again first;
-- the path of the report file: `E:\Workspaces\Git\csgo_util\tracking\evaluations\<task-id>-r<round>.md`.
+- the path of the report file: `E:\Workspaces\github-marco\csgo_util\tracking\evaluations\<task-id>-r<round>.md`.
 
 ## Rules for the agent
 

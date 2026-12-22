@@ -1,3 +1,4 @@
+import { IScreenPlace } from "../../lib/scroll";
 import { IRestFileInfo } from "../../services/dem-manager";
 
 export interface IGamingNight {
@@ -9,10 +10,11 @@ export interface IDownloadDemFileButtonProps {
   fileName: string;
 }
 
-/** Written into the Dem files page's history entry just before a replay opens, read when the page comes back */
-export interface IDemFilesReturnState {
+/**
+ * Written into the Dem files page's history entry just before a replay opens, read when the page comes back: the demo
+ * watched and its row's place on the screen, where the page puts the row again
+ */
+export interface IDemFilesReturnState extends IScreenPlace {
   /** The demo watched, marked when the page comes back */
   watched: string;
-  /** Its row's distance from the top of the window, in CSS pixels: the page puts the row there again */
-  top: number;
 }

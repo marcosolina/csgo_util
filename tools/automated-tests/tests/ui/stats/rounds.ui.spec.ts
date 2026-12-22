@@ -46,6 +46,191 @@ test("each round's button opens the replay at that round, and the replay's butto
   }
 })
 
+/** Pixels the row may move between leaving and coming back. */
+const SAME_PLACE = 4
+
+test('back from a round: the open rounds open, the round watched in its place, sideways too, and marked (IX-073)', async ({ page, request, statsPage, replayPage, isMobile }) => {
+  const id = await matchIdOf(request, DEMOS.mirageExplosion.file)
+  await statsPage.gotoRounds(id)
+  await expect(statsPage.roundButtons().first()).toBeVisible()
+  const rounds = await statsPage.roundRows().count()
+  expect(rounds, 'rounds enough to scroll').toBeGreaterThan(8)
+  const open = [2, 5]
+  const watched = rounds - 1
+  for (const round of open) {
+    await statsPage.expandRound(round)
+    await expect(statsPage.roundPanel(round).getByTestId('round-kill').first()).toBeVisible()
+  }
+  const kills = await page.getByTestId('round-kill').count()
+  const row = statsPage.roundRow(watched)
+  const place = async () => row.evaluate((element) => ({ top: element.getBoundingClientRect().top, left: element.closest('.MuiTableContainer-root')?.scrollLeft ?? 0 }))
+  // The panels above take a moment to open and push the row down: once it is still, to the middle of the window, whole
+  // on screen so the click does not scroll the page
+  let top = -1
+  await expect.poll(async () => {
+    const before = top
+    top = (await place()).top
+    return top === before
+  }, { message: 'the panels open', intervals: [150] }).toBe(true)
+  // Its button is in the last column: on the phone the table is scrolled sideways to reach it
+  await row.getByTestId('watch-round').evaluate((button) => button.scrollIntoView({ block: 'center', inline: 'end' }))
+  await statsPage.settled()
+  const left = await place()
+  if (isMobile) expect(left.left, 'the table scrolled sideways, else there is no place to keep').toBeGreaterThan(0)
+  await row.getByTestId('watch-round').click()
+  await replayPage.ready()
+
+  await page.getByTestId('replay-back').click()
+
+  await expect(statsPage.markedRows()).toHaveCount(1)
+  await expect(row).toHaveAttribute('aria-current', 'true')
+  for (const round of open) await expect(statsPage.roundPanel(round).getByTestId('round-kill').first(), `round ${round} open`).toBeVisible()
+  await expect(page.getByTestId('round-kill'), 'no other round open').toHaveCount(kills)
+  await expect.poll(async () => Math.abs((await place()).top - left.top), `pixels the round moved from ${left.top}`).toBeLessThanOrEqual(SAME_PLACE)
+  expect((await place()).left, "the table's sideways scroll").toBe(left.left)
+})
+
+test('a round watched as soon as the Rounds tab shows it: back on the rounds', async ({ page, request, statsPage, replayPage }) => {
+  const id = await matchIdOf(request, demo.file)
+  await statsPage.gotoRounds(id)
+  await expect(statsPage.roundButtons().first()).toBeVisible()
+  // The rounds are in the browser from here: the tab draws them at once
+  await page.getByRole('tab', { name: 'Scoreboard' }).click()
+  await expect(statsPage.roundButtons()).toHaveCount(0)
+  // The first round's button clicked as it is added to the page: a click of the test's own comes some frames later
+  await page.evaluate(() => {
+    const added = new MutationObserver(() => {
+      const button = document.querySelector<HTMLElement>('[data-testid="watch-round"]')
+      if (!button) return
+      added.disconnect()
+      button.click()
+    })
+    added.observe(document.body, { childList: true, subtree: true })
+  })
+  await page.getByRole('tab', { name: 'Rounds' }).click()
+  await replayPage.ready()
+
+  await page.getByTestId('replay-back').click()
+
+  await expect(page).toHaveURL(`${settings().ui}/stats/match/${id}/rounds`)
+  await expect(statsPage.markedRows()).toHaveCount(1)
+})
+
+test('a round cut by the lower edge of the window comes back cut as it was', async ({ page, request, statsPage, replayPage }) => {
+  // As high as a phone held sideways, so that the rounds reach below the window
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1920, height: 390 })
+  await statsPage.gotoRounds(await matchIdOf(request, DEMOS.mirageExplosion.file))
+  const row = statsPage.roundRow(6)
+  await row.getByTestId('watch-round').evaluate((button) => button.scrollIntoView({ block: 'center', inline: 'end' }))
+  await statsPage.cutAtTheEdge(row, 'lower', 24)
+  const place = async () => row.evaluate((element) => ({ top: element.getBoundingClientRect().top, left: element.closest('.MuiTableContainer-root')?.scrollLeft ?? 0 }))
+  const left = await place()
+  // In what is inside the window: a click below it scrolls the page
+  await row.getByTestId('watch-round').click({ position: { x: 8, y: 4 } })
+  await replayPage.ready()
+
+  await page.getByTestId('replay-back').click()
+
+  await expect(row).toHaveAttribute('aria-current', 'true')
+  await expect.poll(async () => Math.abs((await place()).top - left.top), `pixels the round moved from ${left.top}`).toBeLessThanOrEqual(SAME_PLACE)
+  expect((await place()).left, "the table's sideways scroll").toBe(left.left)
+})
+
+test('back from a round: the rounds sorted as they were', async ({ page, request, statsPage, replayPage }) => {
+  await statsPage.gotoRounds(await matchIdOf(request, DEMOS.mirageExplosion.file))
+  await expect(statsPage.roundButtons().first()).toBeVisible()
+  const order = () => statsPage.roundRows().locator('td:last-child').allInnerTexts()
+  const played = await order()
+  // From the first round first: a click for no sort at all, one for the last round first
+  await statsPage.sortBy('R')
+  await expect(statsPage.header('R').getByLabel('Unsorted').first()).toBeVisible()
+  await statsPage.sortBy('R')
+  const lastFirst = [...played].reverse()
+  await expect.poll(order, 'the last round first').toEqual(lastFirst)
+  await statsPage.roundRow(3).getByTestId('watch-round').click()
+  await replayPage.ready()
+
+  await page.getByTestId('replay-back').click()
+
+  await expect(statsPage.roundRow(3)).toHaveAttribute('aria-current', 'true')
+  await expect.poll(order, 'the last round first').toEqual(lastFirst)
+})
+
+test('after coming back, a round opened by a click alone stays where it is', async ({ page, request, statsPage, replayPage }) => {
+  await statsPage.gotoRounds(await matchIdOf(request, DEMOS.mirageExplosion.file))
+  await statsPage.roundRow(9).getByTestId('watch-round').click()
+  await replayPage.ready()
+  await page.getByTestId('replay-back').click()
+  await expect(statsPage.roundRow(9)).toHaveAttribute('aria-current', 'true')
+  const above = statsPage.roundRow(7)
+  const top = () => above.evaluate((row) => row.getBoundingClientRect().top)
+  const before = await top()
+
+  // As a screen reader makes it, and the table's library stops it before it reaches the page: round 9, pushed down by
+  // the panel, is no longer to be put back
+  await above.getByRole('button', { name: 'Expand' }).dispatchEvent('click')
+
+  const kill = statsPage.roundPanel(7).getByTestId('round-kill').first()
+  await expect(kill).toBeVisible()
+  let height = -1
+  await expect.poll(async () => {
+    const was = height
+    height = (await statsPage.roundPanel(7).boundingBox())?.height ?? 0
+    return height > 0 && height === was
+  }, { message: 'the panel open', intervals: [150] }).toBe(true)
+  expect(Math.abs((await top()) - before), 'pixels round 7 moved').toBeLessThanOrEqual(1)
+})
+
+test('the round left open is the one open, also when the statistics give the rounds in another order', async ({ page, request, statsPage, replayPage }) => {
+  await statsPage.gotoRounds(await matchIdOf(request, DEMOS.mirageExplosion.file))
+  await statsPage.expandRound(2)
+  await expect(statsPage.roundPanel(2).getByTestId('round-kill').first()).toBeVisible()
+  const kills = await page.getByTestId('round-kill').count()
+  await statsPage.roundRow(3).getByTestId('watch-round').click()
+  await replayPage.ready()
+  // Nothing of the page's statistics is left in the browser: they are asked again
+  await page.reload()
+  await replayPage.ready()
+  await page.route((url) => url.pathname.endsWith('/charts/view/ROUND_SCORECARD'), async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as { view_data: unknown[] }
+    await route.fulfill({ response, json: { ...body, view_data: [...body.view_data].reverse() } })
+  })
+
+  await page.getByTestId('replay-back').click()
+
+  await expect(statsPage.markedRows()).toHaveCount(1)
+  await expect(statsPage.roundRow(3)).toHaveAttribute('aria-current', 'true')
+  await expect(statsPage.roundPanel(2).getByTestId('round-kill').first(), 'round 2 open').toBeVisible()
+  await expect(page.getByTestId('round-kill'), 'no other round open').toHaveCount(kills)
+})
+
+test("a match's rounds carry nothing over to another match's", async ({ page, request, statsPage, replayPage }) => {
+  const [one, other] = [await matchIdOf(request, DEMOS.mirageExplosion.file), await matchIdOf(request, demo.file)]
+  const otherRounds = (await waitForReplay(request, demo.file)).json.rounds.length
+  // As a jump in the browser's history does, without loading the app again: both matches are still in the browser
+  const jump = (id: number) => page.evaluate((to) => {
+    window.history.pushState({}, '', to)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, `${settings().ui}/stats/match/${id}/rounds`)
+  await statsPage.gotoRounds(other)
+  await expect(statsPage.roundButtons()).toHaveCount(otherRounds)
+  await jump(one)
+  await expect(statsPage.roundButtons()).not.toHaveCount(otherRounds)
+  await statsPage.expandRound(1)
+  await expect(page.getByTestId('round-kill').first()).toBeVisible()
+  await statsPage.roundRow(1).getByTestId('watch-round').click()
+  await replayPage.ready()
+  await page.getByTestId('replay-back').click()
+  await expect(statsPage.markedRows()).toHaveCount(1)
+
+  await jump(other)
+
+  await expect(statsPage.roundButtons()).toHaveCount(otherRounds)
+  await expect(statsPage.markedRows()).toHaveCount(0)
+  await expect(page.getByTestId('round-kill')).toHaveCount(0)
+})
+
 test('a CSGO match has no round buttons', async ({ page, request, statsPage }) => {
   // The buttons come with the match's demo (MATCH_STATS): checked once it has answered, not before
   const id = await matchIdOf(request, DEMOS.csgoMirage.file)

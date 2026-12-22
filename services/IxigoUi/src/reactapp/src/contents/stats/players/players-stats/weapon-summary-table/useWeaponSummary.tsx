@@ -90,6 +90,8 @@ export function useWaponSummary(request: IPlayerWeaponSummaryRequest): IPlayerWe
   }, [t]);
 
   // Create the data
+  // The answer itself, not the query's result: that is a new object on every render, and this effect then set the data
+  // again after every render, without end, which kept the app from leaving the page
   useEffect(() => {
     if (qGetStats.status === QueryStatus.success) {
       const weaponData = qGetStats.data?.data?.view_data;
@@ -100,7 +102,7 @@ export function useWaponSummary(request: IPlayerWeaponSummaryRequest): IPlayerWe
 
       setData(weaponData.map((weapon) => ({ ...weapon, weapon_img: weapon.weapon })));
     }
-  }, [qGetStats]);
+  }, [qGetStats.status, qGetStats.data]);
 
   return {
     state: qGetStats.status,

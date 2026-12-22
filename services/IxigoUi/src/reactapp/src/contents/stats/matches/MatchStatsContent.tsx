@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Box, Tab, Tabs, Typography, Grid, Paper, Skeleton } from "@mui/material";
 import MatchScoreboardContent from "./match-scoreboard/MatchScoreboardContent";
 import MatchRoundsContent from "./match-rounds/MatchRoundsContent";
@@ -13,6 +13,7 @@ import { TeamScoreCard } from "./match-scoreboard/TeamScoreCard";
 import { useTranslation } from "react-i18next";
 import Switch from "../../../common/switch-case/Switch";
 import Case from "../../../common/switch-case/Case";
+import { PageMemory } from "../../../common/material-table/page-memory";
 
 const LANG_BASE_PATH = "page.stats.match";
 
@@ -26,9 +27,9 @@ const TABS = {
 
 const MatchPage = () => {
   const { t } = useTranslation();
-  let { match_id, matchtab } = useParams();
+  // The tab is the address's, with nothing kept beside it: see BaseLayout
+  const { match_id, matchtab: selectedTab = TABS.SCOREBOARD } = useParams();
   const matchIdNumber = Number(match_id);
-  const [selectedTab, setSelectedTab] = useState(matchtab || TABS.SCOREBOARD);
   const history = useNavigate();
   const location = useLocation();
 
@@ -47,7 +48,6 @@ const MatchPage = () => {
 
     const newPath = pathParts.join("/");
     history(`/${newPath}`);
-    setSelectedTab(newValue);
   };
 
   if (state === QueryStatus.loading) {
@@ -120,7 +120,9 @@ const MatchPage = () => {
               <MatchScoreboardContent match_id={Number(match_id)} />
             </Case>
             <Case case={TABS.ROUNDS}>
-              <MatchRoundsContent match_id={Number(match_id)} />
+              <PageMemory key={match_id}>
+                <MatchRoundsContent match_id={Number(match_id)} />
+              </PageMemory>
             </Case>
             <Case case={TABS.WEAPONS}>
               <MatchWeaponsContent match_id={Number(match_id)} />

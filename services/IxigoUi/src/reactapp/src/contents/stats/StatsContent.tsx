@@ -12,6 +12,7 @@ import PlayersContent from "./players/PlayersContent";
 import KillMatrixContent from "./kill-matrix/KillMatrixContent";
 import MapsContent from "./maps/MapsContent";
 import { UI_CONTEXT_PATH } from "../../lib/constants";
+import { PageMemory } from "../../common/material-table/page-memory";
 import { ICsgoUser } from "../../services/dem-manager";
 import { useStatsContent } from "./useStatsContent";
 
@@ -62,17 +63,24 @@ const StatsContent = () => {
         <Route
           path="/"
           element={
-            <>
+            <PageMemory key="stats">
               <LeaderboardContent />
               <MatchContent />
               <KillMatrixContent />
-            </>
+            </PageMemory>
           }
         />
         <Route path="/player" element={<PlayersContent />} />
         <Route path="/player/:steamid" element={<PlayerContent />} />
         <Route path="/player/:steamid/:playertab" element={<PlayerContent />} />
-        <Route path="/match" element={<MatchContent />} />
+        <Route
+          path="/match"
+          element={
+            <PageMemory key="match">
+              <MatchContent />
+            </PageMemory>
+          }
+        />
         <Route path="/match/:match_id" element={<MatchStatsContent />} />
         <Route path="/match/:match_id/:matchtab" element={<MatchStatsContent />} />
         <Route path="/map" element={<MapsContent />} />

@@ -1,6 +1,5 @@
 import { AppBar, Container, Tab, Tabs, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { Box } from "@mui/system";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import DemFilesContent from "../../contents/dem-files/DemFilesContent";
 import DiscordBotContent from "../../contents/discord-bot/DiscordBotContent";
@@ -17,8 +16,10 @@ const LANG_BASE_PATH = "page.home";
 
 const BaseLayout = () => {
   const { t } = useTranslation();
-  const { tabid } = useParams();
-  const [selectedTab, setSelectedTab] = useState(tabid || MAIN_TABS.DEMFILES);
+  // The address alone says which tab is open. With a state of its own beside it, a click drew the tab's page before
+  // the router had its address (a replay watched at once came back to the tab left before), and the browser's back
+  // changed the address and not the page (IX-092)
+  const { tabid: selectedTab = MAIN_TABS.DEMFILES } = useParams();
   const history = useNavigate();
   // Below md the seven tabs do not fit on one line: one row to swipe instead of three rows of tabs
   const theme = useTheme();
@@ -27,7 +28,6 @@ const BaseLayout = () => {
   const handleChange = (event: React.SyntheticEvent, newValue: string) => {
     const newPath = `${UI_CONTEXT_PATH}/${newValue}`;
     history(newPath);
-    setSelectedTab(newValue);
   };
 
   return (

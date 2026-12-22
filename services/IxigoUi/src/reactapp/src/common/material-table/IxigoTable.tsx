@@ -1,10 +1,17 @@
-import { Box, IconButton, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { alpha, Box, IconButton, lighten, Theme, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { IxigoTableProps } from ".";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import MaterialReactTable from "material-react-table";
 import { QueryStatus } from "../../lib/http-requests";
 import { useTranslation } from "react-i18next";
 import { phonePinnedColumns } from "./phonePinning";
+import { useTableView } from "./useTableView";
+
+/** The used row's highlight, on each cell: a pinned column's cells have a background of their own over the row's */
+const usedRowSx = (theme: Theme) => {
+  const tint = alpha(theme.palette.primary.main, 0.24);
+  return { "& > td": { backgroundColor: lighten(theme.palette.background.default, 0.06), backgroundImage: `linear-gradient(${tint}, ${tint})` } };
+};
 
 const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
   const { t } = useTranslation();
@@ -39,6 +46,8 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
     renderDetailPanel,
     grouping,
     expanded,
+    memory,
+    rowKey,
   } = props;
 
   const theme = useTheme();
@@ -46,10 +55,16 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
   const pinning = columnPinning || { left: [], right: [] };
   const initialPinning = phone ? { left: phonePinnedColumns(pinning.left), right: [] } : pinning;
 
-  let bodyProps;
-  if (muiTableBodyRowProps) {
-    bodyProps = { hover: false };
-  }
+  const { kept, tableProps, rowProps, state: viewState } = useTableView({
+    columns,
+    data,
+    enablePagination,
+    start: { sorting, grouping, pagination, columnPinning: initialPinning },
+    memory,
+    rowKey,
+  });
+
+  const bodyProps = muiTableBodyRowProps ? { hover: false } : undefined;
 
   const customAction = !!refetch
     ? () => (
@@ -77,11 +92,10 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
           columnVisibility: columnVisibility || {},
           density: "compact",
           expanded: expanded || {},
-          pagination: pagination || { pageIndex: 0, pageSize: 10 },
-          sorting: sorting,
           columnPinning: initialPinning,
-          grouping: grouping || [],
+          ...kept,
         }}
+        {...tableProps}
         enableGrouping={enableGrouping}
         enableColumnFilters={enableColumnFilters}
         enableFilterMatchHighlighting={enableFilterMatchHighlighting}
@@ -100,7 +114,14 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
         enableSorting={enableSorting}
         enableBottomToolbar={enableBottomToolbar}
         enableTopToolbar={enableTopToolbar}
-        muiTableBodyRowProps={bodyProps}
+        muiTableBodyRowProps={
+          rowProps
+            ? (row) => {
+                const own = rowProps(row);
+                return { ...bodyProps, ...own, sx: own.selected ? usedRowSx : undefined };
+              }
+            : bodyProps
+        }
         enableGlobalFilter={enableGlobalFilter !== undefined ? enableGlobalFilter : true}
         muiToolbarAlertBannerProps={
           state === QueryStatus.error
@@ -113,6 +134,7 @@ const IxigoTable = <T extends object>(props: IxigoTableProps<T>) => {
         renderTopToolbarCustomActions={renderTopToolbarCustomActions || customAction}
         rowCount={data?.length ?? 0}
         state={{
+          ...viewState,
           isLoading: state === QueryStatus.loading,
           showAlertBanner: state === QueryStatus.error,
           showProgressBars: state === QueryStatus.loading,

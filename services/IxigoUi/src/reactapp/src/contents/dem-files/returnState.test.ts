@@ -16,12 +16,14 @@ describe("nightsOf", () => {
 
 describe("returnStateOf", () => {
   it("reads the demo watched and its row's place", () => {
-    expect(returnStateOf({ watched: "a.dem", top: 312.5 })).toEqual({ watched: "a.dem", top: 312.5 });
-    expect(returnStateOf({ watched: "a.dem", top: -40, other: 1 })).toEqual({ watched: "a.dem", top: -40 });
+    expect(returnStateOf({ watched: "a.dem", top: 312.5, windowHeight: 844 })).toEqual({ watched: "a.dem", top: 312.5, windowHeight: 844 });
+    expect(returnStateOf({ watched: "a.dem", top: -40, windowHeight: 844, other: 1 })).toEqual({ watched: "a.dem", top: -40, windowHeight: 844 });
   });
 
   it("ignores any other state of the entry", () => {
-    for (const state of [null, undefined, "a.dem", { watched: "a.dem" }, { top: 3 }, { watched: 3, top: 3 }, { watched: "a.dem", top: NaN }, { from: "demFiles" }]) {
+    const place = { top: 3, windowHeight: 844 };
+    const others = [null, undefined, "a.dem", { watched: "a.dem" }, place, { ...place, watched: 3 }, { ...place, watched: "a.dem", top: NaN }, { watched: "a.dem", top: 3 }, { from: "demFiles" }];
+    for (const state of others) {
       expect(returnStateOf(state)).toBeNull();
     }
   });

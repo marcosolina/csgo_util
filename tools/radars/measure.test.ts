@@ -60,6 +60,7 @@ test("a game position lands on the pixel the viewer draws it on; a two-floor map
   assert.deepEqual(toPixel(r, -3453 + 7 * 100.5, 2887 - 7 * 10), [100, 10]);
   assert.equal(floorImage(r, 0), "de_nuke.png");
   assert.equal(floorImage(r, -600), "de_nuke_lower.png");
+  assert.equal(floorImage({ ...r, floors_within: [0, 0, 9, 9] }, -600), "de_nuke.png", "floors of one building: the map's own picture");
   assert.equal(floorImage({ ...r, floors: undefined }, -600), "de_nuke.png");
 });
 

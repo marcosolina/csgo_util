@@ -1,5 +1,5 @@
 import { IReplay } from "../../../services/dem-manager";
-import { addressStart } from "./addressStart";
+import { addressFloor, addressStart } from "./addressStart";
 import { ReplayIndex } from "./replayIndex";
 
 // From tick 900 at 64 ticks a second, the last frame at 8892: round 1's timeline is 1000 to 5448 (69.5 s), round 2's
@@ -68,5 +68,34 @@ describe("addressStart", () => {
 
   it("says so when the replay has no rounds, and opens at its start", () => {
     expect(addressStart(replayWith([]), "?round=1&t=3")).toEqual({ tick: 900, warning: { key: "noRounds", values: {} } });
+  });
+});
+
+describe("the floor an address asks for", () => {
+  it("is the main one without the parameter, else the one named", () => {
+    expect(addressFloor("?round=2", [-1, 0])).toEqual({ floor: 0, warning: null });
+    expect(addressFloor("?round=2&t=3&floor=-1", [-1, 0])).toEqual({ floor: -1, warning: null });
+    expect(addressFloor("?floor=2", [0, 1, 2])).toEqual({ floor: 2, warning: null });
+  });
+
+  it("falls back to the main one, with a warning, for a floor the map lacks", () => {
+    for (const asked of ["3", "-2", "", "up", "1.5", "1e0"]) {
+      expect(addressFloor(`?floor=${asked}`, [-1, 0])).toEqual({ floor: 0, warning: { key: "badFloor", values: { floor: asked, floors: "\u22121, 0" } } });
+    }
+  });
+
+  it("takes the minus sign the page writes, too", () => {
+    expect(addressFloor("?floor=%E2%88%921", [-1, 0])).toEqual({ floor: -1, warning: null });
+  });
+
+  it("says so on a map with one floor, unless the main one is asked for", () => {
+    expect(addressFloor("?floor=-1", [])).toEqual({ floor: 0, warning: { key: "noFloors", values: { floor: "-1" } } });
+    expect(addressFloor("?floor=x", [])).toEqual({ floor: 0, warning: { key: "noFloors", values: { floor: "x" } } });
+    expect(addressFloor("?floor=0", [])).toEqual({ floor: 0, warning: null });
+    expect(addressFloor("?round=2", [])).toEqual({ floor: 0, warning: null });
+  });
+
+  it("says nothing while the map's floors are not known", () => {
+    expect(addressFloor("?floor=-1", null)).toEqual({ floor: 0, warning: null });
   });
 });

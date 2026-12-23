@@ -12,10 +12,11 @@
  *   of what it covers, how many of its pixels are near white (BRIGHT or more, mostly opaque: brighter
  *   than any flame, so a fire's sparks) and how many are grey (a fire's thin smoke: no colour to speak
  *   of, neither dark nor light, at least faintly there), read from the picture before it is drawn, so
- *   nothing drawn around it counts.
+ *   nothing drawn around it counts. A death's outline is a picture the page makes once (`replay-body`)
+ *   and turns into place: it is recorded as the strokes it was made of, where they land on the canvas.
  * - The map canvas (`replay-map`): every picture drawn on it, with where it landed, the size of the
- *   radar picture behind it (the page draws the picture less its outermost ring of pixels), the file it
- *   came from and the canvas's size then.
+ *   radar picture behind it (the page draws the picture less its outermost ring of pixels) and the
+ *   canvas's size then.
  */
 export function installCanvasProbe(): void {
   type PathOp = ['M' | 'L', number, number] | ['A', number, number, number, number, number]
@@ -53,7 +54,6 @@ export function installCanvasProbe(): void {
     dy: number
     dw: number
     dh: number
-    src: string | null
     cw: number
     ch: number
   }
@@ -112,7 +112,6 @@ export function installCanvasProbe(): void {
   }
   window.Path2D = RecordedPath2D as typeof Path2D
   const spriteSvg = new WeakMap<object, { d: string; fill: string }>()
-  const sourceOf = new WeakMap<object, string>()
 
   const paths = new WeakMap<CanvasRenderingContext2D, PathOp[]>()
   const P = CanvasRenderingContext2D.prototype
@@ -129,6 +128,18 @@ export function installCanvasProbe(): void {
     }
   }
   const onPlayers = (ctx: CanvasRenderingContext2D) => testIdOf(ctx) === 'replay-players'
+  const onBody = (ctx: CanvasRenderingContext2D) => testIdOf(ctx) === 'replay-body'
+  const hasPath = (ctx: CanvasRenderingContext2D) => onPlayers(ctx) || onBody(ctx)
+  /** The strokes a body's picture was made of, on its own pixels */
+  const bodyStrokes = new WeakMap<object, { style: string; path: PathOp[] }[]>()
+  /** A path's points moved by `to`, its circles' radii with them */
+  const moved = (path: PathOp[], to: (x: number, y: number) => [number, number]): PathOp[] =>
+    path.map((op) => {
+      const [x, y] = to(op[1], op[2])
+      if (op[0] !== 'A') return [op[0], x, y]
+      const [ex, ey] = to(op[1] + op[3], op[2])
+      return ['A', x, y, Math.hypot(ex - x, ey - y), op[4], op[5]]
+    })
   const push = (op: IOp) => probe.current?.ops.push(op)
 
   before('clearRect', (ctx) => {
@@ -139,9 +150,9 @@ export function installCanvasProbe(): void {
     if (probe.frames.length > probe.keep) probe.frames.shift()
   })
   before('beginPath', (ctx) => paths.set(ctx, []))
-  before('moveTo', (ctx, a) => onPlayers(ctx) && paths.get(ctx)?.push(['M', a[0] as number, a[1] as number]))
-  before('lineTo', (ctx, a) => onPlayers(ctx) && paths.get(ctx)?.push(['L', a[0] as number, a[1] as number]))
-  before('arc', (ctx, a) => onPlayers(ctx) && paths.get(ctx)?.push(['A', a[0] as number, a[1] as number, a[2] as number, a[3] as number, a[4] as number]))
+  before('moveTo', (ctx, a) => hasPath(ctx) && paths.get(ctx)?.push(['M', a[0] as number, a[1] as number]))
+  before('lineTo', (ctx, a) => hasPath(ctx) && paths.get(ctx)?.push(['L', a[0] as number, a[1] as number]))
+  before('arc', (ctx, a) => hasPath(ctx) && paths.get(ctx)?.push(['A', a[0] as number, a[1] as number, a[2] as number, a[3] as number, a[4] as number]))
   before('fill', (ctx, a) => {
     if (onPlayers(ctx)) {
       push({ k: 'fill', style: String(ctx.fillStyle), alpha: ctx.globalAlpha, path: [...(paths.get(ctx) ?? [])] })
@@ -151,7 +162,13 @@ export function installCanvasProbe(): void {
     }
   })
   before('stroke', (ctx) => {
-    if (onPlayers(ctx)) push({ k: 'stroke', style: String(ctx.strokeStyle), lw: ctx.lineWidth, alpha: ctx.globalAlpha, dash: ctx.getLineDash(), path: [...(paths.get(ctx) ?? [])] })
+    const path = paths.get(ctx) ?? []
+    if (onPlayers(ctx)) push({ k: 'stroke', style: String(ctx.strokeStyle), lw: ctx.lineWidth, alpha: ctx.globalAlpha, dash: ctx.getLineDash(), path: [...path] })
+    if (!onBody(ctx)) return
+    const { a, b, c, d, e, f } = ctx.getTransform()
+    const strokes = bodyStrokes.get(ctx.canvas) ?? []
+    strokes.push({ style: String(ctx.strokeStyle), path: moved(path, (x, y) => [a * x + c * y + e, b * x + d * y + f]) })
+    bodyStrokes.set(ctx.canvas, strokes)
   })
   before('fillRect', (ctx, a) => {
     if (onPlayers(ctx)) push({ k: 'fillRect', style: String(ctx.fillStyle), x: a[0] as number, y: a[1] as number, dw: a[2] as number, dh: a[3] as number })
@@ -166,22 +183,27 @@ export function installCanvasProbe(): void {
     const [dx, dy, dw, dh] = (a.length >= 9 ? a.slice(5, 9) : a.slice(1, 5)) as number[]
     const source = a[0] as HTMLImageElement | HTMLCanvasElement
     const id = testIdOf(ctx)
-    if (id === null && source instanceof HTMLImageElement) {
-      // A picture copied into a canvas of the page's own (the radar less its ring): remember its file.
-      sourceOf.set(ctx.canvas, source.src)
-      return
-    }
     if (id === 'replay-map') {
       // The page copies the picture less its outer ring into a canvas first (two pixels smaller), or
       // draws the picture with a source rectangle that leaves the ring out.
       const natural: [number, number] =
         source instanceof HTMLCanvasElement ? [source.width + 2, source.height + 2] : [source.naturalWidth, source.naturalHeight]
-      const src = source instanceof HTMLImageElement ? source.src : (sourceOf.get(source) ?? null)
-      probe.map.push({ natural, dx, dy, dw: dw ?? source.width, dh: dh ?? source.height, src, cw: ctx.canvas.width, ch: ctx.canvas.height })
+      probe.map.push({ natural, dx, dy, dw: dw ?? source.width, dh: dh ?? source.height, cw: ctx.canvas.width, ch: ctx.canvas.height })
       return
     }
     const sprite = spriteSvg.get(source)
     if (!onPlayers(ctx)) return
+    const body = bodyStrokes.get(source)
+    if (body) {
+      const { a: ma, b: mb, c: mc, d: md, e: me, f: mf } = ctx.getTransform()
+      const ratio = window.devicePixelRatio || 1
+      const toCanvas = (px: number, py: number): [number, number] => {
+        const [x, y] = [dx + (px * dw) / source.width, dy + (py * dh) / source.height]
+        return [(ma * x + mc * y + me) / ratio, (mb * x + md * y + mf) / ratio]
+      }
+      for (const { style, path } of body) push({ k: 'stroke', style, alpha: ctx.globalAlpha, dash: [], path: moved(path, toCanvas) })
+      return
+    }
     const op: IOp = { k: 'img', d: sprite?.d ?? null, fill: sprite?.fill ?? null, alpha: ctx.globalAlpha, dx, dy, dw: dw ?? source.width, dh: dh ?? source.height }
     if (probe.pixels && !sprite && source instanceof HTMLCanvasElement) {
       const [sx, sy, sw, sh] = (a.length >= 9 ? a.slice(1, 5) : [0, 0, source.width, source.height]) as number[]

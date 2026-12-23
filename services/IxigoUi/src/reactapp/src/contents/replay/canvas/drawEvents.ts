@@ -1,4 +1,5 @@
 import { teamColor } from "../constants";
+import { IFloorMarks, ONE_FLOOR, opacityOf } from "../floors/FloorView";
 import { IMoment } from "../playback/moment";
 import { dotRadius } from "./drawPlayers";
 import { ICanvasSize, IProjection } from "./projection";
@@ -13,16 +14,17 @@ export const HEADSHOT_RING = 2.3;
 /**
  * Under the players: each bullet's line from the shooter along the bullet's direction (to the player
  * it hit, or a fixed length), each kill's line from the killer to where the victim died, and a white
- * ring around the X of a headshot. They fade out over the time they last.
+ * ring around the body of a headshot. They fade out over the time they last, and are fainter when the shooter
+ * (the victim, for the ring) is on another floor than the one shown.
  */
-export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment, projection: IProjection, canvas: ICanvasSize) => {
+export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment, projection: IProjection, canvas: ICanvasSize, marks: IFloorMarks = ONE_FLOOR) => {
   const r = dotRadius(canvas);
   ctx.save();
   ctx.lineCap = "round";
   for (const tracer of moment.tracers) {
     const [x0, y0] = projection.toCanvas(tracer.from.x, tracer.from.y);
     const [x1, y1] = projection.toCanvas(tracer.to.x, tracer.to.y);
-    const alpha = 0.25 + 0.75 * tracer.fade;
+    const alpha = (0.25 + 0.75 * tracer.fade) * opacityOf(marks.player(tracer.shooter));
     ctx.strokeStyle = `rgba(${TRACER_COLOR}, ${alpha})`;
     ctx.lineWidth = tracer.hit ? 1.5 : 1;
     ctx.beginPath();
@@ -33,8 +35,9 @@ export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment
 
   for (const kill of moment.kills) {
     const [x1, y1] = projection.toCanvas(kill.to.x, kill.to.y);
-    ctx.globalAlpha = 0.3 + 0.7 * kill.fade;
+    const fade = 0.3 + 0.7 * kill.fade;
     if (kill.from) {
+      ctx.globalAlpha = fade * (kill.killer === null ? 1 : opacityOf(marks.player(kill.killer)));
       const [x0, y0] = projection.toCanvas(kill.from.x, kill.from.y);
       const line = () => {
         ctx.beginPath();
@@ -50,6 +53,7 @@ export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment
       line();
     }
     if (kill.headshot) {
+      ctx.globalAlpha = fade * opacityOf(marks.player(kill.victim));
       // Wider than the red ring of the killing hit, drawn at the same place at the same moment
       ctx.strokeStyle = "#000";
       ctx.lineWidth = 3.5;
@@ -64,13 +68,13 @@ export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment
   ctx.restore();
 };
 
-/** Over the players: a red ring on each player just hit */
-export const drawHits = (ctx: CanvasRenderingContext2D, moment: IMoment, projection: IProjection, canvas: ICanvasSize) => {
+/** Over the players: a red ring on each player just hit, fainter on another floor */
+export const drawHits = (ctx: CanvasRenderingContext2D, moment: IMoment, projection: IProjection, canvas: ICanvasSize, marks: IFloorMarks = ONE_FLOOR) => {
   const r = dotRadius(canvas);
   ctx.save();
   for (const hit of moment.hits) {
     const [x, y] = projection.toCanvas(hit.at.x, hit.at.y);
-    ctx.strokeStyle = `rgba(${HIT_COLOR}, ${0.3 + 0.7 * hit.fade})`;
+    ctx.strokeStyle = `rgba(${HIT_COLOR}, ${(0.3 + 0.7 * hit.fade) * opacityOf(marks.player(hit.victim))})`;
     ctx.lineWidth = Math.max(2, r / 2.5);
     ctx.beginPath();
     ctx.arc(x, y, r * HIT_RING, 0, Math.PI * 2);

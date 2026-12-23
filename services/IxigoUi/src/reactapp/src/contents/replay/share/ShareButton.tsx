@@ -3,6 +3,7 @@ import ShareIcon from "@mui/icons-material/Share";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LANG_BASE_PATH } from "../constants";
+import { floorLabel } from "../floors/mapFloors";
 import { clockLabelAt } from "../playback/clockLabel";
 import { PlaybackClock } from "../playback/PlaybackClock";
 import { ReplayIndex } from "../playback/replayIndex";
@@ -17,10 +18,10 @@ interface IShare {
 }
 
 /**
- * Share (IX-048): the dialog with the replay's link and the moment's (5 seconds before the tick shown, not before its
- * round's start). Kept apart from its button, so the dialog stays open while the button moves to another arrangement
+ * Share (IX-048): the dialog with the replay's link and the moment's (the tick shown, on the floor
+ * shown). Kept apart from its button, so the dialog stays open while the button moves to another arrangement
  */
-export const useShare = (index: ReplayIndex, clock: PlaybackClock): IShare => {
+export const useShare = (index: ReplayIndex, clock: PlaybackClock, floor = 0): IShare => {
   const { t } = useTranslation();
   // Kept while the dialog closes, so its content does not empty during the animation
   const [links, setLinks] = useState<IShareLink[]>([]);
@@ -35,7 +36,7 @@ export const useShare = (index: ReplayIndex, clock: PlaybackClock): IShare => {
     if (moment) {
       const label = clockLabelAt(index, moment.tick);
       const clockText = label.phase === "freeze" || label.phase === "bomb" ? t(`${LANG_BASE_PATH}.share.${label.phase}Time`, { time: label.time }) : label.time;
-      found.push({ key: "moment", label: t(`${LANG_BASE_PATH}.share.moment`, { round: moment.round, clock: clockText }), url: momentLink(origin, file, moment) });
+      found.push({ key: "moment", label: t(`${LANG_BASE_PATH}.share.${floor === 0 ? "moment" : "momentOnFloor"}`, { round: moment.round, clock: clockText, floor: floorLabel(floor) }), url: momentLink(origin, file, moment, floor) });
     }
     setLinks(found);
     setShown(true);

@@ -56,7 +56,7 @@ The dots, names and icons follow the canvas's smaller side (`dotRadius`: the sma
 - **Its bar.** Held sideways, Safari keeps its address bar at the top while the page does not scroll; the page cannot hide it. `100dvh` (supported since iOS 15.4) is the height under the bar, which the page already uses.
 - **Full screen.** `requestFullscreen` works on iPhones for video elements only, iOS 26 included (WebKit bug 206854; Apple turned it off again in Safari 17.4 after a beta), so a full screen button is not possible. A site opened from a home screen icon has no Safari bar: `manifest.json` already says `display: standalone`.
 - **The notch.** Without `viewport-fit=cover` (the UI's `ui.html` has `width=device-width,initial-scale=1`), Safari keeps the page out of the notch's side (and the other side alike), and fills those bands with the page's background colour, the body's here, which is dark. With `cover` the page would reach under them and pad its own content with `env(safe-area-inset-*)`, which several WebKit bug reports of 2025 and 2026 say Safari 26 does not always respect; the width it would win is not what the map lacks.
-- **The light bands Marco saw** below the page and at its right were not reproduced here: in Chromium the page fills the window exactly and the bands' colour would be the body's dark one. Possible causes to tell apart with a screenshot: the page laid out for the upright phone and not again after turning it (an old `100dvh` until the next resize), a pinch zoom, or Safari's own bar in a light theme.
+- **The light bands Marco saw** below the page and at its right are a bug of Chrome for iPhone, not of the page or of Safari (found on 2026-12-22 with two test pages on his iPhone XS Max, iOS 18.7.12, Chrome 159). Held sideways, Chrome moves one of its toolbars to the right side but still takes it off the height: it tells the page 808 by 284 while 784 by 352 can be seen, in every measure a page can ask for (`innerWidth` and `innerHeight`, `visualViewport`, `vh`, `svh`, `dvh`, `lvh`; `viewport-fit=cover` changes nothing). So the page stops short of the bottom, its right edge is under the toolbar, and the grey around it is Chrome's own. In Safari the same page is right ("in safari works great"). Left as it is at Marco's word ("If it is a chrome bug let's leave it"): a page cannot know the difference without guessing the browser.
 
 ## Options
 
@@ -72,8 +72,7 @@ Option A, for a window held sideways and at most 500 px high (a phone; tablets a
 
 ## Open points
 
-- The light bands: a screenshot from Marco's iPhone, held sideways, of a replay on the live site.
-- The iPhone itself: Safari's bar and the notch on a real phone, in Marco's checklist (no WebKit here: Playwright's WebKit is not installed on the PC, and it would not show Safari's bars anyway).
+None left. The light bands are Chrome's (above), and Marco checked the page held sideways in Safari on his iPhone on 2026-12-22.
 
 ## Sources
 

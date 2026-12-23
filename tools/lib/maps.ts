@@ -139,6 +139,33 @@ export const RADAR_FIXES: ReadonlyArray<{ map: string; workshopId?: string; pos_
   },
 ];
 
+/** A storey of a building: its name as the game names a map's floors (`default` is the main one) and its ground's heights */
+export interface DrawnStorey {
+  name: string;
+  from: number;
+  to: number;
+}
+
+/**
+ * Buildings with several storeys on a map whose radar is one picture: radars/draw-floors.ts draws a picture for each
+ * storey from the navigation mesh, inside `walls` (left, top, right, bottom, in pixels of the radar). The storeys go
+ * from the lowest up; `site`, in pixels too, keeps the bomb site as the radar draws it, on the main one.
+ */
+export const DRAWN_FLOORS: ReadonlyArray<{ map: string; workshopId: string; walls: readonly [number, number, number, number]; site?: readonly [number, number, number, number]; storeys: readonly DrawnStorey[]; reason: string }> = [
+  ...["3219506727", "3070563536"].map((workshopId) => ({
+    map: "de_lake",
+    workshopId,
+    walls: [419, 592, 565, 785] as const,
+    site: [460, 636, 524, 715] as const,
+    storeys: [
+      { name: "lower", from: -400, to: -150 },
+      { name: "default", from: -150, to: 20 },
+      { name: "higher1", from: 20, to: 150 },
+    ],
+    reason: "the house: the boathouse at the water's height (-240), the ground floor with the bomb site (-72) and upstairs (80); two players in five are in it in our games, a fifth of them upstairs (IX-105)",
+  })),
+];
+
 /** The entry an alias copies: the item's entry, plain or `<map>@<item>`, never a copy; undefined when it is not there */
 export function aliasTarget(index: Index, alias: { map: string; workshopId: string }): string | undefined {
   for (const key of [alias.map, itemKey(alias.map, alias.workshopId)]) {

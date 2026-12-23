@@ -1,11 +1,33 @@
 import { test, expect } from '../../../fixtures/test'
 import { DEMOS } from '../../../lib/demos'
-import { radarIndex } from '../../../services/ui/maps'
+import { radarToCanvas } from '../../../lib/probe/frame'
+import { radarIndex, radarPicture, type IRadarEntry } from '../../../services/ui/maps'
 
 // Which map a replay is drawn on (ADR-006): the radar of the demo's Workshop item when the UI has that
 // item's own entry, else the map's; an alias for a map name the demos give differently; the walked
 // area with its note when there is no radar, when the radar does not fit the game, or while it loads.
-// The radar named by the hook is the one drawn: the picture on the map canvas is that entry's file.
+// The radar named by the hook is the one drawn: the map canvas has the colours of that entry's file (the two
+// Lakes' files are the same picture: their numbers differ, which positions.ui.spec.ts and the 5% guard check).
+
+/** Places a radar's picture paints in one colour all around, where only that picture is drawn (not the floors of a building on it), with their colour over the page's background */
+function plainPlaces(entry: IRadarEntry, { width, height, data }: { width: number; height: number; data: Uint8Array }) {
+  const colour = (px: number, py: number) => {
+    const i = (py * width + px) * 4
+    return [0, 1, 2].map((c) => (data.at(i + c)! * data.at(i + 3)! + 18 * (255 - data.at(i + 3)!)) / 255)
+  }
+  const [left, top, right, bottom] = entry.floors_within ?? [0, 0, 0, 0]
+  const places: { px: number; py: number; colour: number[] }[] = []
+  for (let py = 24; py < height - 24; py += 9) {
+    for (let px = 24; px < width - 24; px += 9) {
+      if (px > left - 8 && px < right + 8 && py > top - 8 && py < bottom + 8) continue
+      const here = colour(px, py)
+      const isPlain = [-3, 0, 3].every((dx) => [-3, 0, 3].every((dy) => colour(px + dx, py + dy).every((value, c) => Math.abs(value - here.at(c)!) < 6)))
+      // Lit ones: the empty ground is the same dark on every map
+      if (isPlain && Math.max(...here) > 50) places.push({ px, py, colour: here })
+    }
+  }
+  return places
+}
 
 for (const [name, demo, radar] of [
   ['the older Lake item', DEMOS.lakeOld, 'de_lake@3070563536'],
@@ -24,7 +46,15 @@ for (const [name, demo, radar] of [
     expect(state.note).toBeNull()
     await expect(replayPage.walkedAreaNote).toHaveCount(0)
     const drawn = await replayPage.mapDraw()
-    expect(decodeURIComponent(drawn.src?.split('/radars/').at(-1) ?? ''), 'the picture drawn on the map canvas').toBe(entry!.image)
+    const toCanvas = radarToCanvas(entry!, drawn)
+    const size = await replayPage.canvasSize()
+    const places = plainPlaces(entry!, await radarPicture(request, entry!.image))
+      .map((place) => ({ ...place, at: toCanvas(entry!.pos_x + (place.px + 0.5) * entry!.scale, entry!.pos_y - (place.py + 0.5) * entry!.scale) }))
+      .filter(({ at: [x, y] }) => x > 2 && y > 2 && x < size.width - 2 && y < size.height - 2)
+    expect(places.length, `lit places of ${entry!.image} on the screen`).toBeGreaterThan(40)
+    const colours = await replayPage.mapColours(places.map(({ at }) => at))
+    const right = colours.filter((drawnColour, i) => drawnColour.every((value, c) => Math.abs(value - places.at(i)!.colour.at(c)!) < 10)).length
+    expect(right / places.length, `the share of the ${places.length} places in the colours of ${entry!.image}`).toBeGreaterThan(0.97)
   })
 }
 

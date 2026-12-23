@@ -23,6 +23,8 @@ const DEFUSE_MOVE_UNITS = 24;
 interface IPoint {
   x: number;
   y: number;
+  /** The height, when the demo says it: which floor of the map it is on */
+  z: number | null;
 }
 
 /** A plant or a defuse under way, or stopped short */
@@ -89,7 +91,7 @@ export function bombStateAt(index: ReplayIndex, tick: number): IBombState {
     const fall = Math.min(1, (tick - drop.tick) / (DROP_FALL_SECONDS * tickRate));
     const fromX = drop.fromX ?? drop.x;
     const fromY = drop.fromY ?? drop.y;
-    state.dropped = { x: fromX + (drop.x - fromX) * fall, y: fromY + (drop.y - fromY) * fall };
+    state.dropped = { x: fromX + (drop.x - fromX) * fall, y: fromY + (drop.y - fromY) * fall, z: drop.z };
     state.carrier = null;
   }
   if (plantStart && plantStart.player !== null) {
@@ -100,7 +102,7 @@ export function bombStateAt(index: ReplayIndex, tick: number): IBombState {
   }
   if (plant && plant.x !== null && plant.y !== null) {
     const secondsLeft = Math.max(0, BOMB_TIMER_SECONDS - (tick - plant.tick) / tickRate);
-    state.planted = { x: plant.x, y: plant.y, site: plant.site ?? null, secondsLeft };
+    state.planted = { x: plant.x, y: plant.y, z: plant.z, site: plant.site ?? null, secondsLeft };
     state.carrier = null;
   }
   if (defuseStart && defuseStart.player !== null && !state.defused) {

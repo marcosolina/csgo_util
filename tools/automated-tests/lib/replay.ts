@@ -47,6 +47,7 @@ export interface IReplayKill {
   throughSmoke: boolean
   x: number | null
   y: number | null
+  z: number | null
 }
 
 export interface IReplayBombEvent {

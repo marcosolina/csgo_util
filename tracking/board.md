@@ -1,8 +1,10 @@
 # Board
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 ## Current iteration
+
+**Iteration 14: two-floor maps, Lake's house among them, a shared moment at its exact time, and a quicker Dem files page (IX-015, IX-105, IX-103, IX-104). On `main` since 2026-12-23; closes after Marco's checklist.** Merged at Marco's word of the night, UI only; the live site is still to be checked. Three evaluation rounds: round 1 failed on five points around the change, round 2 on the first tap of the Dem files page alone, all fixed; round 3 passed, with the whole default suite (669 tests). [Iteration file](iterations/iteration-14-two-floor-maps.md). Research: [IX-101](research/IX-101-two-floor-maps.md) (eight maps with several floors; on Vertigo and Palais our players are on two floors in over 80% of the moments).
 
 **Iteration 13: the players' panels, the clock, the kill feed and the timeline's marks (IX-013, IX-014), and a deploy that keeps the database when nothing of the statistics changed (IX-100, added by Marco on 2026-12-22). Live since 2026-12-22; closes after Marco's checklist.** Merged with PR #217, deployed by Jenkins #27 in about two minutes, the first deploy that kept the database, and checked on the live site. Research done on 2026-12-22: [IX-099](research/IX-099-player-panels.md). [Iteration file](iterations/iteration-13-player-panels.md).
 
@@ -37,10 +39,12 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | IX-045 | Iteration 7: live; Marco's checklist | Marco |
 | IX-048 | Iteration 8: live; Marco's checklist and the iPhone check | Marco |
 | IX-044 | Iteration 9: live; Marco's checklist and the iPhone's smoothness | Marco |
-| IX-062 | Iteration 10: live; Marco's checklist on the iPhone and a screenshot of the light bands | Marco |
+| IX-062 | Iteration 10: live; the iPhone held sideways is fine in Safari (Marco, 2026-12-22; the light bands are a bug of Chrome for iPhone, left as it is); left of his checklist: every control in the column, turning the phone while it plays | Marco |
 | IX-083 | Iteration 11, RCON: live; Marco's checklist (typing the password on the live site) | Marco |
 | IX-073 | Iteration 12: live; Marco's checklist on the PC and the iPhone | Marco |
 | IX-013 | Iteration 13: live; Marco's checklist on the PC and the iPhone (8x too) | Marco |
+| IX-015 | Iteration 14: merged; the check of the live site | Claude |
+| IX-015 | Iteration 14: merged; Marco's checklist on the PC and the iPhone | Marco |
 
 ## Iterations
 
@@ -59,9 +63,10 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | 11 | RCON back for the CS2 server, instead of server-helper typing into the `screen` session (Marco, 2026-12-18): a spike on a real CS2 server with `rcon_password` set (IX-082; the password added outside this repository on 2026-12-18, `ixi_go` PR #14, live from the next VM), then a Source RCON client of our own in rcon-api replacing Steam Condenser, the password no longer logged, the callers back on RCON (IX-083); before the game night's commands, which build on it, at Marco's choice; moved up to iteration 11 by Marco on 2026-12-18, to be tried on a CS2 server in Docker beside the local stack | Live since 2026-12-20 (PR #213); closes after Marco's checklist |
 | 12 | The Stats pages' tables kept as left after a replay: the recent matches on the page left (with its size, sort, grouping, filter and the place on the screen), a match's rounds opened as they were (IX-073, Marco's find of 2026-12-17; put after IX-062 at his choice) | Live since 2026-12-22 (PR #216); closes after Marco's checklist |
 | 13 | Milestone 3: player and team panels, round clock, score, kill feed, timeline markers; deploys that keep the database (IX-100) | Live since 2026-12-22 (PR #217); closes after Marco's checklist |
-| 14 | Milestone 4: two-floor maps (IX-015) | |
-| 15 | Milestone 5: what is left of merge and deploy (done early with iteration 3; each accepted iteration is now merged): the first view measured on the mini PC (IX-016), IX-029, IX-030 | |
-| 16 | Replays of the CSGO demos, 2020 to 2023 (IX-019); moved from Later by Marco on 2026-12-17 | |
-| 17 | The 3D replay viewer: the same replay on the map's geometry, and what a selected player sees (IX-017: IX-018, IX-020); moved from Later by Marco on 2026-12-17 | |
-| 18 | Game night on CS2, listing and moving players: the Players page's move with the plugin's `ixigo_move` through server-helper (IX-078), the RCON page's list of the players on the server (IX-079, research first: a plugin command writing a file server-helper serves, or real RCON), the teams balanced by who is on the server (IX-080); the Join us page's steps for CS2 and its password (IX-081); found on 2026-12-18, placed before the restyle by Marco, after RCON's return | |
-| 19 | The whole UI restyled in the style of ixico.com (IX-070, Marco's wish of 2026-12-17): the last iteration, on a branch of its own, thrown away if he does not like it | |
+| 14 | Milestone 4: two-floor maps, the floor chosen on the screen (IX-015); the storeys of Lake's house (IX-105); a shared moment opens at its exact time and on its floor (IX-103); the Dem files page's nights open without a stop (IX-104) | On `main` since 2026-12-23; closes after Marco's checklist |
+| 15 | The replay in 3D: a button that tilts the map as in Google Maps, on the walkable floor's real heights, for every map with a mesh (IX-102, Marco's wish of 2026-12-22, from his mock-up) | |
+| 16 | Milestone 5: what is left of merge and deploy (done early with iteration 3; each accepted iteration is now merged): the first view measured on the mini PC (IX-016), IX-029, IX-030 | |
+| 17 | Replays of the CSGO demos, 2020 to 2023 (IX-019); moved from Later by Marco on 2026-12-17 | |
+| 18 | The 3D replay viewer: the same replay on the map's geometry, and what a selected player sees (IX-017: IX-018, IX-020); moved from Later by Marco on 2026-12-17 | |
+| 19 | Game night on CS2, listing and moving players: the Players page's move with the plugin's `ixigo_move` through server-helper (IX-078), the RCON page's list of the players on the server (IX-079, research first: a plugin command writing a file server-helper serves, or real RCON), the teams balanced by who is on the server (IX-080); the Join us page's steps for CS2 and its password (IX-081); found on 2026-12-18, placed before the restyle by Marco, after RCON's return | |
+| 20 | The whole UI restyled in the style of ixico.com (IX-070, Marco's wish of 2026-12-17): the last iteration, on a branch of its own, thrown away if he does not like it | |

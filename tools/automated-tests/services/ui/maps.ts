@@ -14,6 +14,8 @@ export interface IRadarEntry {
   workshop_id?: string
   /** A two-floor map's pictures, by height (the default floor's is `image`). */
   floors?: { name: string; image: string; altitude_min: number; altitude_max: number }[]
+  /** The building the floors are of, on the picture: left, top, right, bottom; the rest of the map is one ground. */
+  floors_within?: number[]
 }
 
 /** An entry of the UI's navmeshes.json (public/navmeshes). */

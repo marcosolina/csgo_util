@@ -59,8 +59,8 @@ describe("bombStateAt", () => {
   it("a dropped bomb falls from the dropper to its spot in a second, and lies there until picked up", () => {
     const events = [event("drop", 1100, { x: 164, y: 0, fromX: 100, fromY: 0 }), event("pickup", 1400, { player: 0 })];
     const index = new ReplayIndex(replay([player(1, TEAM_T)], events));
-    expect(bombStateAt(index, 1132).dropped).toEqual({ x: 132, y: 0 });
-    expect(bombStateAt(index, 1300).dropped).toEqual({ x: 164, y: 0 });
+    expect(bombStateAt(index, 1132).dropped).toEqual({ x: 132, y: 0, z: 0 });
+    expect(bombStateAt(index, 1300).dropped).toEqual({ x: 164, y: 0, z: 0 });
     expect(bombStateAt(index, 1400).dropped).toBeNull();
   });
 
@@ -77,7 +77,7 @@ describe("bombStateAt", () => {
     const defusing = bombStateAt(index, 1660);
     expect(defusing.planting).toBeNull();
     expect(defusing.defusing).toEqual({ player: 1, progress: 0.5, stopped: false, kit: true });
-    expect(bombStateAt(index, 1300 + 64 * 10).planted).toEqual({ x: 500, y: 600, site: "B", secondsLeft: 31 });
+    expect(bombStateAt(index, 1300 + 64 * 10).planted).toEqual({ x: 500, y: 600, z: 0, site: "B", secondsLeft: 31 });
     expect(bombStateAt(index, 1830).defused).toBe(true);
     expect(bombStateAt(index, 1830).defusing).toBeNull();
   });

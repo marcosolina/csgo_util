@@ -9,7 +9,7 @@ import { viewData, type IMatchStats } from '../../../services/dem-manager/data'
 // Back to the Stats page's tables as they were left (IX-073): the page of the table, its sort, search, filters,
 // groups and hidden columns, the page's other tables, and the row used where it was on the screen, marked; after a
 // replay (its own button, the browser's back) and after a match's, a map's or a player's page. On the PC and the
-// phone. The matches are the named demos' (15), 5 a page, and the players' numbers those of the first answer, whatever
+// phone. The matches are the named demos', 5 a page, and the players' numbers those of the first answer, whatever
 // other tests add to the statistics meanwhile.
 
 /** Pixels the row may move between leaving and coming back. */
@@ -755,16 +755,20 @@ test('after coming back, a range changed on a later page opens on its first page
   const [min, max] = ['Min', 'Max'].map((name) => statsPage.table().getByPlaceholder(name, { exact: true }))
   await statsPage.showFilters()
   await statsPage.filterMode('CT Wins', /Between$/)
-  await min.fill('2')
+  // The table takes the range a moment after it is typed, the end typed first before the other: a match it leaves out
+  // has to be on the first page to tell (the count under the table is of every match, filtered or not)
+  const leftOut = statsPage.rows().filter({ hasText: 'de_train' })
+  await expect(leftOut, 'on the first page without a range').toHaveCount(1)
   await max.fill('12')
-  await expect(statsPage.rows().filter({ hasText: 'de_inferno' }), 'its CTs won 2 rounds').toHaveCount(0)
+  await min.fill('2')
+  await expect(leftOut, 'its CTs won 1 round').toHaveCount(0)
   await statsPage.nextPage()
   await watch(watchRow(statsPage, page, 1), replayPage)
   await page.getByTestId('replay-back').click()
   await expect(statsPage.range()).toHaveText(/^6-10 /)
   await expect(statsPage.markedRows()).toHaveCount(1)
 
-  // Nine matches are left, enough for the second page
+  // More than five matches are left, enough for the second page
   await max.fill('9')
 
   await expect(statsPage.range()).toHaveText(/^1-5 /)
@@ -804,9 +808,10 @@ for (const { what, before, use } of [
       await expect(statsPage.range()).toHaveText(/^1-5 /)
       await statsPage.nextPage()
     }
-    // On a later page of the sort by map and of the new search too: held, it would keep the table there
+    // On a later page of the sort by map (more than five matches are on the maps before de_i) and of the new search
+    // too: held, it would keep the table there
     const row = watchRow(statsPage, page, 3)
-    await expect(row).toContainText(/de_(inferno|mirage)/)
+    await expect(row).toContainText(/de_[i-z]/)
     const left = await leaving(statsPage, row)
     await watch(row, replayPage)
     await page.getByTestId('replay-back').click()

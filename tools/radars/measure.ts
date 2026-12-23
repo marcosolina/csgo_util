@@ -18,6 +18,8 @@ export interface RadarNumbers {
   scale: number;
   workshop_id?: string;
   floors?: Array<{ name: string; image: string; altitude_min: number; altitude_max: number }>;
+  /** The floors are of one building, drawn by draw-floors.ts: the entry's own picture is the whole map's */
+  floors_within?: number[];
 }
 
 /** A navigation mesh as the mesh tool writes it: x, y, z per vertex, and each area's vertex indices */
@@ -101,7 +103,7 @@ export const toPixel = (r: { pos_x: number; pos_y: number; scale: number }, x: n
 
 /** The floor a height is on, for a two-floor map; the default floor's picture otherwise */
 export const floorImage = (r: RadarNumbers, z: number): string =>
-  r.floors?.find((f) => z >= f.altitude_min && z < f.altitude_max)?.image ?? r.image;
+  (r.floors_within ? undefined : r.floors?.find((f) => z >= f.altitude_min && z < f.altitude_max)?.image) ?? r.image;
 
 /** The entries a demo asks for, in the viewer's order (ADR-006): `<map>@<item>` per Workshop id in `addons`, then `<map>` */
 export const entryKeys = (map: string, addons: string | null | undefined): string[] => [

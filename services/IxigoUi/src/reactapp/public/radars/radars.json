@@ -585,7 +585,33 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3219506727"
+    "workshop_id": "3219506727",
+    "floors": [
+      {
+        "name": "lower",
+        "image": "de_lake_lower.png",
+        "altitude_min": -16384,
+        "altitude_max": -150
+      },
+      {
+        "name": "default",
+        "image": "de_lake_main.png",
+        "altitude_min": -150,
+        "altitude_max": 20
+      },
+      {
+        "name": "higher1",
+        "image": "de_lake_higher1.png",
+        "altitude_min": 20,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      419,
+      592,
+      565,
+      785
+    ]
   },
   "de_lake@3070563536": {
     "image": "de_lake@3070563536.png",
@@ -595,7 +621,33 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3070563536"
+    "workshop_id": "3070563536",
+    "floors": [
+      {
+        "name": "lower",
+        "image": "de_lake@3070563536_lower.png",
+        "altitude_min": -16384,
+        "altitude_max": -150
+      },
+      {
+        "name": "default",
+        "image": "de_lake@3070563536_main.png",
+        "altitude_min": -150,
+        "altitude_max": 20
+      },
+      {
+        "name": "higher1",
+        "image": "de_lake@3070563536_higher1.png",
+        "altitude_min": 20,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      419,
+      592,
+      565,
+      785
+    ]
   },
   "de_maginot": {
     "image": "de_maginot.png",

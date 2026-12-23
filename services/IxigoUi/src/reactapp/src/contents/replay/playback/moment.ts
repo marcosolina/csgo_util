@@ -25,6 +25,8 @@ interface IPoint {
 
 /** A bullet's line, in world units; `fade` goes from 1 when fired to 0 when it leaves the screen */
 export interface ITracer {
+  /** The player who fired, an index into the replay's players */
+  shooter: number;
   from: IPoint;
   to: IPoint;
   hit: boolean;
@@ -41,6 +43,9 @@ export interface IKillMark {
   /** Null for deaths without a shooter (grenade, fire, fall, bomb): only the headshot ring, if any */
   from: IPoint | null;
   to: IPoint;
+  /** The killer, when there is a line, and the victim, as indexes into the replay's players */
+  killer: number | null;
+  victim: number;
   team: number | null;
   headshot: boolean;
   fade: number;
@@ -85,9 +90,9 @@ export function momentAt(index: ReplayIndex, tick: number, speed: number, playin
     const angle = (shot.yaw * Math.PI) / 180;
     if (victims.length === 0) {
       const to = { x: from.x + Math.cos(angle) * MISS_LENGTH_UNITS, y: from.y + Math.sin(angle) * MISS_LENGTH_UNITS };
-      tracers.push({ from, to, hit: false, fade: fade(shot.tick, shotTicks) });
+      tracers.push({ shooter: shot.player, from, to, hit: false, fade: fade(shot.tick, shotTicks) });
     }
-    for (const to of victims) tracers.push({ from, to, hit: true, fade: fade(shot.tick, shotTicks) });
+    for (const to of victims) tracers.push({ shooter: shot.player, from, to, hit: true, fade: fade(shot.tick, shotTicks) });
   }
 
   const hitMarks: IHitMark[] = [];
@@ -101,7 +106,7 @@ export function momentAt(index: ReplayIndex, tick: number, speed: number, playin
     const to = kill.x !== null && kill.y !== null ? { x: kill.x, y: kill.y } : index.positionAt(kill.victim, kill.tick);
     if (!to) continue;
     const from = hasShooter(index, kill) ? index.positionAt(kill.attacker as number, kill.tick) : null;
-    killMarks.push({ from, to, team: from ? index.sideAt(kill.attacker as number, kill.tick) : null, headshot: kill.headshot, fade: fade(kill.tick, killTicks) });
+    killMarks.push({ from, to, killer: from ? kill.attacker : null, victim: kill.victim, team: from ? index.sideAt(kill.attacker as number, kill.tick) : null, headshot: kill.headshot, fade: fade(kill.tick, killTicks) });
   }
 
   return { shooting, tracers, hits: hitMarks, kills: killMarks };

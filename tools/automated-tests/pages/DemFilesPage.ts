@@ -24,6 +24,11 @@ export class DemFilesPage {
     return this.page.locator(`[data-testid="dem-file"][data-file="${file}"]`)
   }
 
+  /** A demo's download button: disabled while its download runs. */
+  downloadButton(file: string): Locator {
+    return this.row(file).locator('.MuiLoadingButton-root')
+  }
+
   /** The rows marked as the replay just watched (`aria-current`). */
   markedRows(): Locator {
     return this.page.locator('[data-testid="dem-file"] [aria-current="true"]')

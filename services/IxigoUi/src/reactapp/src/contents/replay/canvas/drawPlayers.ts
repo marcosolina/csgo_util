@@ -1,5 +1,7 @@
 import { teamColor } from "../constants";
-import { IDeath, IPlayerSample } from "../playback/replayIndex";
+import { FloorMark, IFloorMarks, ONE_FLOOR, opacityOf } from "../floors/FloorView";
+import { IPlayerSample } from "../playback/replayIndex";
+import { BACKGROUND } from "./drawMap";
 import { ICanvasSize, IInsets, IProjection } from "./projection";
 import { ICON_OUTLINE, WeaponIcons } from "./weaponIcons";
 
@@ -37,6 +39,8 @@ export const labelInsets = (canvas: ICanvasSize): IInsets => {
 /** The colour of a shot: the flash at the gun and the weapon icon while shooting */
 export const SHOT_COLOR = "#ffd54f";
 const ICON_COLOR = "#fff";
+/** How much of their opacity the name, the weapon and the bomb of a player on another floor keep */
+export const ELSEWHERE_LABEL = 0.75;
 
 /** Longer names are cut, so that one name cannot run across the map */
 const MAX_NAME_LENGTH = 16;
@@ -46,7 +50,9 @@ export const shortName = (name: string): string => (name.length > MAX_NAME_LENGT
  * Each living player: a dot in the team's colour, a line where they look, the name above and the
  * weapon in hand above the name. A player shooting (in `shooting`: player index to the bullet's yaw)
  * has a flash at the end of the line, pointing where the bullet went, and the weapon in yellow. Every
- * name and icon is drawn first and every dot over them, so they never hide another player's dot.
+ * name and icon is drawn first and every dot over them, so they never hide another player's dot. On a map
+ * with several floors a player on another one than the floor shown is a hollow circle with an arrow beside
+ * it, up or down, under the name and the weapon a little fainter (IX-015).
  */
 export const drawPlayers = (
   ctx: CanvasRenderingContext2D,
@@ -54,7 +60,8 @@ export const drawPlayers = (
   projection: IProjection,
   canvas: ICanvasSize,
   icons: WeaponIcons | null = null,
-  shooting: Map<number, number> = new Map()
+  shooting: Map<number, number> = new Map(),
+  marks: IFloorMarks = ONE_FLOOR
 ) => {
   const r = dotRadius(canvas);
   const fontSize = nameFontSize(r);
@@ -72,14 +79,21 @@ export const drawPlayers = (
   ctx.fillStyle = "#fff";
   ctx.shadowColor = "#000";
   ctx.shadowBlur = NAME_SHADOW;
-  for (const label of labels) ctx.fillText(label.name, label.x, label.y);
+  const opacity = (sample: IPlayerSample) => (marks.player(sample.index) === 0 ? 1 : ELSEWHERE_LABEL);
+  for (const label of labels) {
+    ctx.globalAlpha = opacity(label.sample);
+    ctx.fillText(label.name, label.x, label.y);
+  }
   ctx.shadowBlur = 0;
   if (icons) {
     for (const label of labels) {
       const fill = shooting.has(label.sample.index) ? SHOT_COLOR : ICON_COLOR;
+      ctx.globalAlpha = opacity(label.sample);
       icons.draw(ctx, label.sample.weapon, label.x, label.y - fontSize - 2, box.width, box.height, fill);
     }
   }
+
+  ctx.globalAlpha = 1;
 
   for (const sample of samples) {
     const [x, y] = projection.toCanvas(sample.x, sample.y);
@@ -90,7 +104,12 @@ export const drawPlayers = (
     const tipX = x + Math.cos(angle) * r * 2.6;
     const tipY = y - Math.sin(angle) * r * 2.6;
     const bulletYaw = shooting.get(sample.index);
-    if (bulletYaw !== undefined) drawFlash(ctx, tipX, tipY, (bulletYaw * Math.PI) / 180, r);
+    const mark = marks.player(sample.index);
+    if (bulletYaw !== undefined) {
+      ctx.globalAlpha = opacityOf(mark);
+      drawFlash(ctx, tipX, tipY, (bulletYaw * Math.PI) / 180, r);
+      ctx.globalAlpha = 1;
+    }
 
     ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(1.5, r / 3);
@@ -99,15 +118,33 @@ export const drawPlayers = (
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    ctx.fillStyle = color;
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = DOT_OUTLINE;
+    ctx.fillStyle = mark === 0 ? color : BACKGROUND;
+    ctx.strokeStyle = mark === 0 ? "#000" : color;
+    ctx.lineWidth = mark === 0 ? DOT_OUTLINE : Math.max(2, r / 3);
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    if (mark !== 0) drawFloorArrow(ctx, x, y, r, mark);
   }
 };
+
+/** Beside a player on another floor, on the right: a white triangle pointing up for a floor above, down for one below */
+function drawFloorArrow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, mark: FloorMark) {
+  const half = Math.max(3.5, r * 0.75);
+  const left = x + r + Math.max(3, r * 0.5);
+  const base = y + mark * half;
+  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(left, base);
+  ctx.lineTo(left + 2 * half, base);
+  ctx.lineTo(left + half, y - mark * half);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
 
 /** The muzzle flash: a short yellow cone from the end of the facing line, along the bullet's direction */
 function drawFlash(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, r: number) {
@@ -125,27 +162,3 @@ function drawFlash(ctx: CanvasRenderingContext2D, x: number, y: number, angle: n
   ctx.fill();
   ctx.stroke();
 }
-
-/** Each death of the round so far: an X in the team's colour where the player died */
-export const drawDeaths = (ctx: CanvasRenderingContext2D, deaths: IDeath[], projection: IProjection, canvas: ICanvasSize) => {
-  const r = dotRadius(canvas);
-  const width = Math.max(2, r / 2.5);
-  for (const death of deaths) {
-    const [x, y] = projection.toCanvas(death.x, death.y);
-    const cross = () => {
-      ctx.beginPath();
-      ctx.moveTo(x - r, y - r);
-      ctx.lineTo(x + r, y + r);
-      ctx.moveTo(x + r, y - r);
-      ctx.lineTo(x - r, y + r);
-      ctx.stroke();
-    };
-    // A dark outline first, so the mark reads on the radar and on the bright walked area alike
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = width + 3;
-    cross();
-    ctx.strokeStyle = teamColor(death.team);
-    ctx.lineWidth = width;
-    cross();
-  }
-};

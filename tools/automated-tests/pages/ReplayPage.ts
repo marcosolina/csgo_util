@@ -112,6 +112,8 @@ export class ReplayPage {
   /** Share, beside the speeds, and the dialog it opens. */
   readonly share: Locator
   readonly shareDialog: Locator
+  /** The switch between a map's floors; not there on a map with one. */
+  readonly floors: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -141,6 +143,7 @@ export class ReplayPage {
     this.walkedAreaNote = page.getByTestId('replay-walked-area')
     this.share = page.getByTestId('replay-share')
     this.shareDialog = page.getByTestId('replay-share-dialog')
+    this.floors = page.getByTestId('replay-floors')
   }
 
   /** The page's address for a demo file, with a query string (`?round=7&t=83`) when given. */
@@ -262,6 +265,24 @@ export class ReplayPage {
     if (!value) return null
     const [minX, maxX, minY, maxY] = value.split(',').map(Number)
     return { minX, maxX, minY, maxY }
+  }
+
+  /** The switch's button for a floor, by its number (0 is the main one). */
+  floor(number: number): Locator {
+    return this.page.getByTestId(`replay-floor-${number}`)
+  }
+
+  /** The colour of the map's canvas at points given in its CSS pixels: red, green, blue. */
+  async mapColours(points: [number, number][]): Promise<number[][]> {
+    return this.map.evaluate((canvas, at) => {
+      const { width, height } = canvas.getBoundingClientRect()
+      const element = canvas as HTMLCanvasElement
+      const pixels = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
+      return at.map(([x, y]) => {
+        const i = (Math.floor((y * element.height) / height) * element.width + Math.floor((x * element.width) / width)) * 4
+        return [...pixels.data.slice(i, i + 3)]
+      })
+    }, points)
   }
 
   /** The canvas's size in CSS pixels. */

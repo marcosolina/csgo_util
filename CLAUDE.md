@@ -40,7 +40,7 @@ The code targets Java 11 and does not compile on a much newer JDK (Lombok from B
 ```bash
 mvn -B package                                     # everything
 mvn -B -pl services/IxigoDemManager -am package    # one service plus the modules it needs
-docker run --rm -v "E:/Workspaces/github-marco/csgo_util:/src" -v ixigo-m2:/root/.m2 -w /src maven:3.9-eclipse-temurin-11 mvn -B -ntp package
+docker run --rm -v "C:/Workspaces/github-marco/csgo_util:/src" -v ixigo-m2:/root/.m2 -w /src maven:3.9-eclipse-temurin-11 mvn -B -ntp package
 ```
 
 The `IxigoUi` POM copies `src/reactapp/build` into the static resources during `validate`, so build the React app first when packaging the UI: `npm install && npm run build` in `services/IxigoUi/src/reactapp`.

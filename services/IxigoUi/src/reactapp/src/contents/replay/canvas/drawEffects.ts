@@ -10,6 +10,7 @@ import { growthShare } from "../floor/spread";
 import { isShown, IShapeFeatures, shapeFeatures } from "./effects/shapeFeatures";
 import { fillTexture, warmTextures } from "./effects/textures";
 import { FloorShapes, IShape } from "./floorShapes";
+import { forgetWhenLost } from "./lostCanvases";
 import { IProjection } from "./projection";
 
 /** How open an HE's hole in a smoke is at the tick: 1 fully open, then closing evenly to 0 */
@@ -181,6 +182,36 @@ export const drawEffects = (ctx: CanvasRenderingContext2D, moment: IGrenadeMomen
   }
 };
 
+/** A smoke at a moment as its puffs, for the 3D view, which stands them on the ground, and how opaque it is; null once it is gone */
+export function smokeAt(effect: IEffect, tickRate: number, shapes: FloorShapes, pictures: EffectPictures): { puffs: IPuff[]; places: IPuffPlace[]; opacity: number } | null {
+  const seconds = effect.elapsed / tickRate;
+  const state = smokeState(seconds, effect.duration / tickRate);
+  const shape = state.opacity > 0 ? shapes.shapeOf(effect.grenade) : null;
+  const look = shape && pictures.prepare(shape, effect.grenade);
+  if (!shape || !look) return null;
+  return { puffs: look.puffs, places: placesAt(look, state, seconds, blastsAt(effect, shape, effect.elapsed, tickRate, shapes)), opacity: SMOKE_LOOK.alpha * state.opacity };
+}
+
+/** Each puff's place at a moment of the smoke's life */
+function placesAt({ puffs, features, thinning }: IShapeLook, state: { grow: number; thin: number }, time: number, blasts: IBlast[]): IPuffPlace[] {
+  const growBand = SMOKE_LOOK.growBand * features.frontReach;
+  const frontLimit = state.grow * (features.frontReach + growBand);
+  const thinLevel = state.thin > 0 ? thinLevelAt(thinning, state.thin) : -Infinity;
+  return puffs.map((puff) => puffAt(puff, time, frontLimit, growBand, thinLevel, state.thin, blasts));
+}
+
+/** The HEs that hold a smoke open `elapsed` ticks after its burst */
+function blastsAt(effect: IEffect, shape: IShape, elapsed: number, tickRate: number, shapes: FloorShapes): IBlast[] {
+  const burst = effect.grenade.detonateTick;
+  const blasts: IBlast[] = [];
+  if (burst === null) return blasts;
+  for (const he of shapes.holesOf(effect.grenade, shape, burst + effect.duration)) {
+    const opening = holeOpening(he, burst + elapsed, tickRate);
+    if (opening > 0 && he.x !== null && he.y !== null) blasts.push({ x: he.x, y: he.y, opening });
+  }
+  return blasts;
+}
+
 /** The replay's time a picture is composed at: whole steps, so that the same tick always gives the same picture */
 const stepped = (seconds: number, perSecond: number) => Math.floor(seconds * perSecond) / perSecond;
 
@@ -196,32 +227,21 @@ function drawSmoke(ctx: CanvasRenderingContext2D, effect: IEffect, projection: I
   if (!picture || !picture.composed) return;
   // Composed at whole steps of the replay's time: its growth, thinning and the HEs' holes there too
   const time = stepped(seconds, SMOKE_STEPS_PER_SECOND);
-  const burst = effect.grenade.detonateTick;
-  const blasts: IBlast[] = [];
-  if (burst !== null) {
-    const tick = burst + time * tickRate;
-    for (const he of shapes.holesOf(effect.grenade, shape, burst + effect.duration)) {
-      const opening = holeOpening(he, tick, tickRate);
-      if (opening > 0 && he.x !== null && he.y !== null) blasts.push({ x: he.x, y: he.y, opening });
-    }
-  }
+  const blasts = blastsAt(effect, shape, time * tickRate, tickRate, shapes);
   const composedFor = `${time}|${blasts.map((blast) => blast.opening.toFixed(3)).join(",")}`;
   if (picture.composedFor !== composedFor) {
     if (!composeSmoke(picture, smokeState(time, total), time, blasts, pictures)) return;
     picture.composedFor = composedFor;
   }
-  put(ctx, picture.composed, picture, projection, SMOKE_LOOK.alpha * state.opacity * shown);
+  put(ctx, picture.composed.canvas, picture, projection, SMOKE_LOOK.alpha * state.opacity * shown);
 }
 
 /** Composes a smoke at a moment of its life into its picture: its puffs' shadow, then the puffs from the top down; false without the sprites */
 function composeSmoke(picture: IPicture, state: { grow: number; thin: number }, time: number, blasts: IBlast[], pictures: EffectPictures): boolean {
   const sprites = puffSprites();
   if (!sprites || !picture.composed) return false;
-  const { w, h, features, puffs } = picture;
-  const growBand = SMOKE_LOOK.growBand * features.frontReach;
-  const frontLimit = state.grow * (features.frontReach + growBand);
-  const thinLevel = state.thin > 0 ? thinLevelAt(picture.thinning, state.thin) : -Infinity;
-  const places = puffs.map((puff) => puffAt(puff, time, frontLimit, growBand, thinLevel, state.thin, blasts));
+  const { w, h, puffs } = picture;
+  const places = placesAt(picture, state, time, blasts);
   const g = picture.composed.ctx;
   g.globalCompositeOperation = "source-over";
   g.globalAlpha = 1;
@@ -257,6 +277,7 @@ interface ISprites {
   shadow: HTMLCanvasElement;
 }
 let sprites: ISprites | null | undefined;
+forgetWhenLost(() => (sprites = undefined));
 
 /** The puffs' sprites, made once: a soft disc, solid to 78% of its radius, lit from the top left; null where the browser gives no canvas */
 function puffSprites(): ISprites | null {
@@ -297,34 +318,58 @@ function puffSprites(): ISprites | null {
   return sprites;
 }
 
-/** A fire (its scorch mark under moving, flickering flames, a thin smoke and sparks), or only its scorch once it has ended */
+/** Where a picture lies on the map: its top left corner, and its size in pixels of PICTURE_UNITS game units */
+interface IPicturePlace {
+  originX: number;
+  originY: number;
+  w: number;
+  h: number;
+}
+
+/** A fire's picture at a moment: it is composed anew when `version` changes */
+export interface IFirePicture extends IPicturePlace {
+  picture: HTMLCanvasElement;
+  version: string;
+  alpha: number;
+  shape: IShape;
+  /** How far its front has come, against each cell's in `fronts`, and how much of its flames is left, from 0 to 1 */
+  frontLimit: number;
+  fronts: ArrayLike<number>;
+  flames: number;
+}
+
 function drawFire(ctx: CanvasRenderingContext2D, effect: IEffect, ended: boolean, projection: IProjection, tickRate: number, shapes: FloorShapes, pictures: EffectPictures, shown: number) {
+  const fire = fireAt(effect, ended, tickRate, shapes, pictures);
+  if (fire) put(ctx, fire.picture, fire, projection, fire.alpha * shown);
+}
+
+/** A fire at a moment (its scorch mark under moving, flickering flames, a thin smoke and sparks), or only its scorch once it has ended; null with nothing left */
+export function fireAt(effect: IEffect, ended: boolean, tickRate: number, shapes: FloorShapes, pictures: EffectPictures): IFirePicture | null {
   const seconds = effect.elapsed / tickRate;
   const burn = effect.duration / tickRate;
   // Once it has ended, its scorch covers what burned (a fire put out early had not spread all the way)
   const state = ended ? { grow: growthShare(burn, FIRE_TIMING.growSeconds), thin: 0, opacity: 0 } : fireState(seconds, burn);
   const scorch = scorchAlpha(seconds, burn);
-  if (state.opacity <= 0 && scorch <= 0) return;
+  if (state.opacity <= 0 && scorch <= 0) return null;
   const shape = shapes.shapeOf(effect.grenade);
-  if (!shape) return;
+  if (!shape) return null;
   const picture = pictures.pictureOf(shape, effect.grenade, false, state.grow, 0);
-  if (!picture) return;
-  if (state.opacity <= 0) {
-    // Only the scorch mark is left
-    if (picture.scorch) put(ctx, picture.scorch, picture, projection, scorch * shown);
-    return;
-  }
+  if (!picture) return null;
+  const { originX, originY, w, h, frontLimit } = picture;
+  const fire = { originX, originY, w, h, shape, frontLimit, fronts: picture.features.front, flames: state.opacity };
+  // Only the scorch mark is left
+  if (state.opacity <= 0) return picture.scorch && { ...fire, picture: picture.scorch.canvas, version: "scorch", alpha: scorch };
   const time = stepped(seconds, FIRE_STEPS_PER_SECOND);
   const opacity = Math.round(state.opacity * 32) / 32;
   const scorchShown = Math.round(scorch * 32) / 32;
   const composedFor = `${picture.painted}|${time}|${opacity}|${scorchShown}`;
   const composed = picture.composed;
-  if (!composed) return;
+  if (!composed) return null;
   if (picture.composedFor !== composedFor) {
-    if (!composeFire(picture, shape, time, opacity, scorchShown, pictures)) return;
+    if (!composeFire(picture, shape, time, opacity, scorchShown, pictures)) return null;
     picture.composedFor = composedFor;
   }
-  put(ctx, composed, picture, projection, shown);
+  return { ...fire, picture: composed.canvas, version: composedFor, alpha: 1 };
 }
 
 /** Composes a burning fire at a moment of its life into its picture's `composed`; false without the scratch canvas */
@@ -396,12 +441,12 @@ function drawSparks(g: CanvasRenderingContext2D, picture: IPicture, shape: IShap
   }
 }
 
-/** Draws the composed picture onto the players canvas where its shape lies */
-function put(ctx: CanvasRenderingContext2D, composed: ICanvas, picture: IPicture, projection: IProjection, alpha: number) {
-  const [x, y] = projection.toCanvas(picture.originX, picture.originY);
+/** Draws a composed picture onto the players canvas where its shape lies */
+function put(ctx: CanvasRenderingContext2D, composed: HTMLCanvasElement, place: IPicturePlace, projection: IProjection, alpha: number) {
+  const [x, y] = projection.toCanvas(place.originX, place.originY);
   const scale = projection.pixelsPerUnit * PICTURE_UNITS;
   ctx.globalAlpha = alpha;
-  ctx.drawImage(composed.canvas, 0, 0, picture.w, picture.h, x, y, picture.w * scale, picture.h * scale);
+  ctx.drawImage(composed, 0, 0, place.w, place.h, x, y, place.w * scale, place.h * scale);
 }
 
 /** The look of a shape: a picture large enough for every cell with its margin and the padding, centred on the shape; null for an empty shape */

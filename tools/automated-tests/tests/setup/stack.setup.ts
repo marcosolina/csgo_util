@@ -1,6 +1,6 @@
 import { test, expect } from '../../fixtures/test'
 import { downloadMissingDemos } from '../../lib/demoDownloads'
-import { ALL_DEMOS, DEMOS } from '../../lib/demos'
+import { PLAYED_DEMOS, DEMOS } from '../../lib/demos'
 import { removeScratchNights } from '../../lib/scratchDemos'
 import { settings } from '../../lib/settings'
 import { pollUntil } from '../../lib/wait'
@@ -53,7 +53,7 @@ test('the named demos are in the local stack, downloaded from the live dem-manag
   // The local folder is temporary (`local-stack.ps1 down` empties it, and so does Windows): what is
   // gone comes back from the live dem-manager, about a gigabyte in a minute and a half after a `down`.
   test.setTimeout(20 * 60_000)
-  const downloaded = await downloadMissingDemos(ALL_DEMOS)
+  const downloaded = await downloadMissingDemos(PLAYED_DEMOS)
   const megabytes = Math.round(downloaded.reduce((sum, d) => sum + d.bytes, 0) / 1e6)
   const seconds = Math.round(downloaded.reduce((sum, d) => sum + d.seconds, 0))
   test.info().annotations.push({
@@ -62,7 +62,7 @@ test('the named demos are in the local stack, downloaded from the live dem-manag
   })
   // By name: dem-manager lists a file under the date in its name.
   const listed = new Set(Object.values(await listDemFiles(request)).flatMap((files) => files.map((f) => f.name)))
-  const missing = ALL_DEMOS.filter((demo) => !listed.has(demo.file)).map((demo) => `${demo.night}/${demo.file}`)
+  const missing = PLAYED_DEMOS.filter((demo) => !listed.has(demo.file)).map((demo) => `${demo.night}/${demo.file}`)
   expect(missing, `named demos dem-manager does not list, though in ${settings().demFolder}`).toEqual([])
 })
 
@@ -94,7 +94,7 @@ test('the named CS2 demos have their replays built', async ({ request }) => {
   // dem-manager keeps the 30 replays used last; building them here, one after the other, keeps the
   // browser tests from waiting on a build (at most about 8 s a demo, 2 minutes in all from cold).
   test.setTimeout(10 * 60_000)
-  for (const demo of ALL_DEMOS.filter((d) => d.game === 'cs2')) {
+  for (const demo of PLAYED_DEMOS.filter((d) => d.game === 'cs2')) {
     const { json } = await waitForReplay(request, demo.file)
     expect(json.demo.map, demo.file).toBe(demo.map)
   }

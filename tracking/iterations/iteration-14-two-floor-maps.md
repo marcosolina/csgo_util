@@ -1,6 +1,6 @@
 # Iteration 14: two-floor maps
 
-**Status:** On `main` since 2026-12-23, waits for Marco's checklist · **Started:** 2026-12-22
+**Status:** Live since 2026-12-23, waits for Marco's checklist · **Started:** 2026-12-22
 
 ## Goal
 
@@ -138,4 +138,4 @@ On the live site, on the PC and the iPhone, after the release:
 - 2026-12-22, Evaluate. Marco tried the live replay on his iPhone held sideways: grey bands and a cut edge, found to be a bug of Chrome for iPhone and left as it is at his word; Safari "works great" (iteration 10's [IX-077](../research/IX-077-phone-sideways.md)).
 - 2026-12-23, Evaluate. Round 2: fail, on the first tap of the Dem files page alone (see task 05). Marco, going to sleep: apply the suggestions, and release if everything holds. The night's opening split into steps, round 3 started.
 - 2026-12-23, Evaluate. Round 3: pass. Two gaps of the suite around the Dem files page went to the backlog (IX-108).
-- 2026-12-23, Release. Merged into `main` at Marco's word of the night ("If everything is ok commit, push, raise and merge the PR"). The live site is still to be checked.
+- 2026-12-23, Release. Merged into `main` at Marco's word of the night ("If everything is ok commit, push, raise and merge the PR"). PR #220, deployed by Jenkins #30 in about two minutes, a quick deploy that kept the database (1,436 matches). Checked on the live site on the PC: a Nuke replay opened at a moment on floor -1, Lake's three floors in the game of 2026-12-21, and the Dem files page with one night open at a time and no stop of 50 ms.

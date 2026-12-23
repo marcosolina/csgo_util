@@ -25,6 +25,16 @@ describe("a smoke's puffs", () => {
     expect(layPuffs(disc, features, SEED)).toEqual(puffs);
   });
 
+  it("know their floor's height and how deep inside they are, for the 3D view", () => {
+    const high = layPuffs({ ...disc, z: disc.z.map(() => 64) }, features, SEED);
+    expect(new Set(high.map((p) => p.z))).toEqual(new Set([64]));
+    expect(Math.min(...puffs.map((p) => p.deep))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...puffs.map((p) => p.deep))).toBeLessThanOrEqual(1);
+    // The nearer to the middle, the deeper
+    const [middle] = [...puffs].sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+    expect(middle.deep).toBeGreaterThan(0.8);
+  });
+
   it("reach the shape's drawn edge at rest and no further", () => {
     // The disc's drawn edge: its farthest cell's centre, half a cell and the margin (a cell's leeway: depths are chamfer distances)
     let farthest = 0;

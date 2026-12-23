@@ -21,6 +21,8 @@ export const visibleTicks = (minTicks: number, realMs: number, speed: number, ti
 interface IPoint {
   x: number;
   y: number;
+  /** The height of the feet, when the demo says it */
+  z: number | null;
 }
 
 /** A bullet's line, in world units; `fade` goes from 1 when fired to 0 when it leaves the screen */
@@ -29,7 +31,8 @@ export interface ITracer {
   shooter: number;
   from: IPoint;
   to: IPoint;
-  hit: boolean;
+  /** The player it hit, null for a bullet that hit no one */
+  victim: number | null;
   fade: number;
 }
 
@@ -85,14 +88,22 @@ export function momentAt(index: ReplayIndex, tick: number, speed: number, playin
     // A bullet's hits fall on its tick; a shotgun shell or a wall bang can hit several players
     const victims = hits
       .filter((h) => h.tick === shot.tick && h.attacker === shot.player && h.victim !== shot.player && h.item !== null)
-      .map((h) => index.positionAt(h.victim, h.tick))
-      .filter((at): at is IPoint => at !== null);
+      .flatMap((h) => {
+        const to = index.positionAt(h.victim, h.tick);
+        return to ? [{ to, victim: h.victim }] : [];
+      });
     const angle = (shot.yaw * Math.PI) / 180;
     if (victims.length === 0) {
-      const to = { x: from.x + Math.cos(angle) * MISS_LENGTH_UNITS, y: from.y + Math.sin(angle) * MISS_LENGTH_UNITS };
-      tracers.push({ shooter: shot.player, from, to, hit: false, fade: fade(shot.tick, shotTicks) });
+      // A positive pitch looks down; no steeper than 45 degrees, or the line of a shot at one's feet would leave the map
+      const slope = Math.min(1, Math.max(-1, Math.tan((shot.pitch * Math.PI) / 180)));
+      const to = {
+        x: from.x + Math.cos(angle) * MISS_LENGTH_UNITS,
+        y: from.y + Math.sin(angle) * MISS_LENGTH_UNITS,
+        z: from.z === null ? null : from.z - slope * MISS_LENGTH_UNITS,
+      };
+      tracers.push({ shooter: shot.player, from, to, victim: null, fade: fade(shot.tick, shotTicks) });
     }
-    for (const to of victims) tracers.push({ shooter: shot.player, from, to, hit: true, fade: fade(shot.tick, shotTicks) });
+    for (const { to, victim } of victims) tracers.push({ shooter: shot.player, from, to, victim, fade: fade(shot.tick, shotTicks) });
   }
 
   const hitMarks: IHitMark[] = [];
@@ -103,7 +114,7 @@ export function momentAt(index: ReplayIndex, tick: number, speed: number, playin
 
   const killMarks: IKillMark[] = [];
   for (const kill of kills) {
-    const to = kill.x !== null && kill.y !== null ? { x: kill.x, y: kill.y } : index.positionAt(kill.victim, kill.tick);
+    const to = kill.x !== null && kill.y !== null ? { x: kill.x, y: kill.y, z: kill.z } : index.positionAt(kill.victim, kill.tick);
     if (!to) continue;
     const from = hasShooter(index, kill) ? index.positionAt(kill.attacker as number, kill.tick) : null;
     killMarks.push({ from, to, killer: from ? kill.attacker : null, victim: kill.victim, team: from ? index.sideAt(kill.attacker as number, kill.tick) : null, headshot: kill.headshot, fade: fade(kill.tick, killTicks) });

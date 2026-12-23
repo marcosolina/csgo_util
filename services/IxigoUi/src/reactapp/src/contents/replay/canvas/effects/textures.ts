@@ -1,3 +1,4 @@
+import { forgetWhenLost } from "../lostCanvases";
 import { IDrift, TILE_SIZE } from "./effectLook";
 import { noiseTile } from "./noise";
 
@@ -34,7 +35,11 @@ const RECIPES: Record<TextureName, IRecipe> = {
 };
 
 const tiles = new Map<TextureName, HTMLCanvasElement | null>();
-const patterns = new WeakMap<CanvasRenderingContext2D, Map<TextureName, CanvasPattern | null>>();
+let patterns = new WeakMap<CanvasRenderingContext2D, Map<TextureName, CanvasPattern | null>>();
+forgetWhenLost(() => {
+  tiles.clear();
+  patterns = new WeakMap();
+});
 
 /** The texture's tile, made on the first call; null where the browser gives no canvas */
 function tileOf(name: TextureName): HTMLCanvasElement | null {

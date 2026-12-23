@@ -80,6 +80,16 @@ const PAGE_BACKGROUND = '#121212'
 const CHALK = '#f5f5f5'
 const CHALK_DARK = '#8c8c8c'
 
+/** A grenade in the air is a disc of its type's colour (canvas/drawGrenades.ts); an HE's burst and a decoy are rings of theirs. */
+export const GRENADE_COLOURS = new Map([
+  ['he', '#ef5350'],
+  ['flash', '#ffffff'],
+  ['smoke', '#b0bec5'],
+  ['molotov', '#ff9800'],
+  ['incendiary', '#ffb74d'],
+  ['decoy', '#81c784'],
+])
+
 export type Team = 'CT' | 'T'
 /** The teams' colours as the canvas reads them back (CT `#90caf9`, T `orange`). */
 const TEAM_OF_STYLE = new Map<string, Team>([

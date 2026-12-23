@@ -25,6 +25,8 @@ export interface IUseReplayContentResult {
   radarLoading: boolean;
   /** The map's navigation mesh; null without one or with a broken file (smokes and fires as discs) */
   navMesh: INavMesh | null;
+  /** It is still on its way, as the radar can be */
+  navMeshLoading: boolean;
   retry: () => void;
 }
 

@@ -67,7 +67,9 @@ describe("the moment to share", () => {
 describe("the links", () => {
   it("are whole addresses: the replay's, and the moment's with its round and time", () => {
     expect(replayLink("https://marco.selfip.net", "auto-a b.dem")).toBe("https://marco.selfip.net/replay/auto-a%20b.dem");
-    expect(momentLink("http://192.168.1.10:8086", "auto-x.dem", { round: 7, seconds: 78, tick: 0 })).toBe("http://192.168.1.10:8086/replay/auto-x.dem?round=7&t=78");
-    expect(momentLink("https://h", "a.dem", { round: 2, seconds: 30.55, tick: 0 }, -1)).toBe("https://h/replay/a.dem?round=2&t=30.55&floor=-1");
+    expect(momentLink("http://192.168.1.10:8086", "auto-x.dem", { round: 7, seconds: 78, tick: 0 }, { floor: 0, isThree: false })).toBe("http://192.168.1.10:8086/replay/auto-x.dem?round=7&t=78");
+    expect(momentLink("https://h", "a.dem", { round: 2, seconds: 30.55, tick: 0 }, { floor: -1, isThree: false })).toBe("https://h/replay/a.dem?round=2&t=30.55&floor=-1");
+    // The 3D view shows every floor: the one chosen on the flat map is not in its link
+    expect(momentLink("https://h", "a.dem", { round: 2, seconds: 30.55, tick: 0 }, { floor: -1, isThree: true })).toBe("https://h/replay/a.dem?round=2&t=30.55&view=3d");
   });
 });

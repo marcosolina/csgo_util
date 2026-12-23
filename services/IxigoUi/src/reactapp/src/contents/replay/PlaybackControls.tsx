@@ -32,6 +32,8 @@ interface IPlaybackControlsProps {
   clock: PlaybackClock;
   /** The floor shown, for Share; 0 on a map with one */
   floor?: number;
+  /** Whether the 3D view is shown, for Share too */
+  isThree?: boolean;
   /** Rows under the map (upright phones, tablets and PCs), or a column beside it on a phone held sideways (IX-062) */
   layout?: "rows" | "column";
   /** The column's top: the way back, the title and a note (the walked area's); in rows the page's header shows the first two, and the viewer the note above the map */
@@ -59,6 +61,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
   index,
   clock,
   floor = 0,
+  isThree = false,
   layout = "rows",
   back,
   title,
@@ -68,7 +71,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
 }) => {
   const { t } = useTranslation();
   const { tick, playing, speed } = usePlaybackState(clock);
-  const share = useShare(index, clock, floor);
+  const share = useShare(index, clock, { floor, isThree });
   const column = layout === "column";
   const roundIndex = index.roundIndexAt(tick);
   const roundsRef = useRef<HTMLDivElement>(null);

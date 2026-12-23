@@ -68,12 +68,31 @@ describe("visibleTicks", () => {
   });
 });
 
+describe("a bullet that hit no one", () => {
+  const missed = (pitch: number) => {
+    const shots = [{ tick: 1100, player: 0, item: 7, yaw: 90, pitch }];
+    return momentAt(new ReplayIndex({ ...index.replay, shots, hits: [], kills: [] }), 1100, 1, false).tracers[0].to;
+  };
+
+  it("ends higher or lower as it was aimed, never steeper than 45 degrees", () => {
+    expect(missed(0).z).toBeCloseTo(0);
+    // A positive pitch looks down
+    expect(missed(30).z).toBeCloseTo(-MISS_LENGTH_UNITS * Math.tan(Math.PI / 6));
+    expect(missed(-30).z).toBeCloseTo(MISS_LENGTH_UNITS * Math.tan(Math.PI / 6));
+    expect(missed(89).z).toBeCloseTo(-MISS_LENGTH_UNITS);
+    // On the flat map nothing changes with the aim
+    expect([missed(89).x, missed(89).y]).toEqual([missed(0).x, missed(0).y]);
+  });
+});
+
 describe("momentAt", () => {
   it("paused a few ticks after a shot that hit: the flash, the line to the victim, the red ring", () => {
     const moment = momentAt(index, 1104, 1, false);
     expect(Array.from(moment.shooting.entries())).toEqual([[0, 0.4]]);
     expect(moment.tracers).toHaveLength(1);
-    expect(moment.tracers[0]).toMatchObject({ from: { x: 0, y: 0 }, to: { x: 500, y: 0 }, hit: true });
+    // The heights of both, for the 3D view
+    expect([moment.tracers[0].from.z, moment.tracers[0].to.z, moment.kills[0].to.z]).toEqual([0, 0, 0]);
+    expect(moment.tracers[0]).toMatchObject({ from: { x: 0, y: 0 }, to: { x: 500, y: 0 }, victim: 1 });
     expect(moment.tracers[0].fade).toBeCloseTo(0.5);
     expect(moment.hits.map((h) => h.victim)).toEqual([1]);
   });
@@ -92,7 +111,7 @@ describe("momentAt", () => {
 
   it("a bullet that hit no one is drawn a fixed length along its direction", () => {
     const [tracer] = momentAt(index, 1242, 1, false).tracers;
-    expect(tracer.hit).toBe(false);
+    expect(tracer.victim).toBeNull();
     expect(tracer.to.x).toBeCloseTo(0);
     expect(tracer.to.y).toBeCloseTo(MISS_LENGTH_UNITS);
   });
@@ -111,9 +130,9 @@ describe("momentAt", () => {
 
   it("a shotgun shell that hit two players draws a line to each", () => {
     const moment = momentAt(index, 1182, 1, false);
-    expect(moment.tracers.map((t) => [t.to.x, t.to.y, t.hit])).toEqual([
-      [500, 0, true],
-      [900, 300, true],
+    expect(moment.tracers.map((t) => [t.to.x, t.to.y, t.victim])).toEqual([
+      [500, 0, 1],
+      [900, 300, 2],
     ]);
     expect(moment.hits.map((h) => h.victim)).toEqual([1, 2]);
   });

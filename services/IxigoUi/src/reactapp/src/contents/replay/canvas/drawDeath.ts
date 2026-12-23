@@ -2,6 +2,7 @@ import { teamColor } from "../constants";
 import { IFloorMarks, ONE_FLOOR } from "../floors/FloorView";
 import { IDeath } from "../playback/replayIndex";
 import { dotRadius } from "./drawPlayers";
+import { forgetWhenLost } from "./lostCanvases";
 import { ICanvasSize, IProjection } from "./projection";
 
 /** From the head to the feet, in dot radii */
@@ -71,6 +72,7 @@ const PICTURE_SIDE = 1.2;
 const FINER = 2;
 /** The bodies' pictures at one size: one for each side, here and on another floor */
 let pictures: { size: string; made: Map<string, HTMLCanvasElement | null> } = { size: "", made: new Map() };
+forgetWhenLost(() => pictures.made.clear());
 
 /** A body's picture, made once for a size: stroking up to ten outlines at every frame was most of what this iteration added to playing at 8x */
 const bodyPicture = (length: number, chalkColor: string, inside: string): HTMLCanvasElement | null => {
@@ -91,6 +93,17 @@ const bodyPicture = (length: number, chalkColor: string, inside: string): HTMLCa
   }
   pictures.made.set(key, g && canvas);
   return g && canvas;
+};
+
+/** A side's chalk outline as a picture this many pixels wide, the head at its top, for the ground of the 3D view */
+export const chalkPicture = (team: number, side: number): HTMLCanvasElement | null => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = side;
+  const g = canvas.getContext("2d");
+  if (!g) return null;
+  g.translate(side / 2, side / 2);
+  drawBody(g, side / PICTURE_SIDE, CHALK_COLOR, darker(teamColor(team), 0.7));
+  return canvas;
 };
 
 /**

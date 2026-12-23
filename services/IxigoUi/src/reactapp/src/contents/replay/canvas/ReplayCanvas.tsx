@@ -1,12 +1,18 @@
 import { Box } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { IRadar } from "../../../services/radars";
 import { useGetWeapons } from "../../../services/weapons";
+import { LANG_BASE_PATH } from "../constants";
 import { bombStateAt } from "../playback/bombState";
 import { grenadeMomentAt } from "../playback/grenadeMoment";
 import { momentAt } from "../playback/moment";
 import { PlaybackClock } from "../playback/PlaybackClock";
 import { ReplayIndex } from "../playback/replayIndex";
+import { installTestHook3d } from "../playback/testHook";
+import { holdWithHand } from "../view3d/hand";
+import { Stage, StageNews } from "../view3d/Stage";
+import { IFrame, IView3dInputs } from "../view3d/View3d";
 import { drawBombOnMap, drawBombOnPlayers } from "./drawBomb";
 import { INavMesh } from "../floor/navMesh";
 import { IFloorView } from "../floors/FloorView";
@@ -17,6 +23,7 @@ import { drawDeaths } from "./drawDeath";
 import { drawRadar, drawWalkedArea, RadarImage } from "./drawMap";
 import { drawPlayers, labelInsets } from "./drawPlayers";
 import { FloorShapes } from "./floorShapes";
+import { canvasesAreLost } from "./lostCanvases";
 import { boundsProjection, floorBounds, ICanvasSize, IProjection, radarProjection, radarView, worldBounds } from "./projection";
 import { WeaponIcons } from "./weaponIcons";
 
@@ -35,6 +42,12 @@ interface IReplayCanvasProps {
   floorView: IFloorView;
   /** The map's navigation mesh, which smokes and fires spread over; null draws them as discs */
   navMesh: INavMesh | null;
+  /** What the 3D view of the map is made from (IX-102); null where there can be none */
+  three?: IView3dInputs | null;
+  /** Whether it is shown instead of the flat map */
+  isThree?: boolean;
+  /** It cannot be made here, whatever its inputs promised, or the browser took it away or gave it back */
+  onThreeNews?: (news: StageNews) => void;
   /** What lies on the map under the players (the floor switch): no control may hide a player */
   children?: React.ReactNode;
 }
@@ -46,11 +59,15 @@ interface IReplayCanvasProps {
  * fitted inside, as large as the space allows: the area of play, not the radar's whole picture (IX-054).
  * The weapon icons come when their file has loaded; until then, or without it, the players are drawn
  * without them. `children` go between the two: the players are drawn over them, and clicks pass through to them.
+ * The 3D view (view3d/) has a canvas of its own over the map's, and draws the names, the shots and the bomb on the
+ * players' canvas in place of the flat view.
  */
-const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radarImage, floor: floorShown, floorView, navMesh, children }) => {
+const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radarImage, floor: floorShown, floorView, navMesh, three = null, isThree = false, onThreeNews, children }) => {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLCanvasElement>(null);
   const playersRef = useRef<HTMLCanvasElement>(null);
+  const threeRef = useRef<HTMLCanvasElement>(null);
   const [canvas, setCanvas] = useState<ICanvasSize>({ width: 0, height: 0 });
   // The pixel ratio can change without a resize (a window dragged to a screen with another scaling)
   const [ratio, setRatio] = useState(() => window.devicePixelRatio || 1);
@@ -61,12 +78,25 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
   }, [ratio]);
+  // Counts the times the browser lost every canvas and gave them back, empty: all that was drawn on one is made again
+  const [timesLost, setTimesLost] = useState(0);
+  useEffect(() => {
+    const onRestored = () => {
+      canvasesAreLost();
+      setTimesLost((times) => times + 1);
+    };
+    const canvases = [mapRef.current, playersRef.current];
+    canvases.forEach((element) => element?.addEventListener("contextrestored", onRestored));
+    return () => canvases.forEach((element) => element?.removeEventListener("contextrestored", onRestored));
+  }, []);
   const { data: weapons } = useGetWeapons();
-  const icons = useMemo(() => (weapons ? new WeaponIcons(weapons) : null), [weapons]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- its pictures are on canvases
+  const icons = useMemo(() => (weapons ? new WeaponIcons(weapons) : null), [weapons, timesLost]);
   // Each smoke's and fire's shape is worked out once, the first time it shows
   const shapes = useMemo(() => new FloorShapes(navMesh, index.replay.grenades), [navMesh, index]);
   // Their pictures are keyed by shape: those of a mesh or replay left behind are let go at the next frame
-  const pictures = useMemo(() => new EffectPictures(), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- they are on canvases
+  const pictures = useMemo(() => new EffectPictures(), [timesLost]);
 
   // The shapes and their looks (and the textures) are worked out ahead, a few milliseconds at a time, so
   // that a smoke's first draw does not cost a frame (on a slow phone a spread takes several milliseconds)
@@ -116,40 +146,54 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
     if (!ctx || !projection) return;
     if (radar && radarImage) drawRadar(ctx, radarImage, radar, canvas, view, insets, bounds);
     else drawWalkedArea(ctx, index.replay, projection, canvas);
-  }, [canvas, projection, radar, radarImage, index, ratio, view, insets, bounds]);
+  }, [canvas, projection, radar, radarImage, index, ratio, view, insets, bounds, timesLost]);
+
+  // The 3D view is made when it is first shown; another map or another replay has another one
+  const [stage, setStage] = useState<Stage | null>(null);
+  const onNews = useRef(onThreeNews);
+  onNews.current = onThreeNews;
+  useEffect(() => {
+    const element = threeRef.current;
+    if (!element || !three) return;
+    const made = new Stage(element, index, three, (news) => onNews.current?.(news));
+    const letGo = holdWithHand(element, made);
+    const removeHook = installTestHook3d(window, () => made.drawn);
+    setStage(made);
+    return () => {
+      setStage(null);
+      removeHook();
+      letGo();
+      made.dispose();
+    };
+  }, [index, three]);
+  useEffect(() => stage?.show(isThree), [stage, isThree]);
 
   useEffect(() => {
     const ctx = prepare(playersRef.current, canvas);
     if (!ctx || !projection) return;
     let frame = 0;
     let drawn = "";
+    let before = performance.now();
     const draw = () => {
+      const now = performance.now();
+      // A tab that was hidden comes back after a long time: nothing glides that far at once
+      const since = Math.min(0.1, (now - before) / 1000);
+      before = now;
       const tick = clock.getTick();
       const playing = clock.isPlaying();
       const speed = clock.getSpeed();
       // How long the shots and kills last depends on the speed and on whether it plays
       const key = `${tick}|${playing}|${speed}`;
       try {
-        if (key !== drawn) {
+        const isMoving = stage?.advance(since) ?? false;
+        if (key !== drawn || isMoving) {
           drawn = key;
-          const moment = momentAt(index, tick, speed, playing);
-          const grenades = grenadeMomentAt(index, tick, speed, playing);
-          const bomb = bombStateAt(index, tick);
-          const samples = index.samplesAt(tick);
-          const tickRate = index.replay.demo.tickRate;
-          const marks = floorView.at(Math.floor(index.playersFrameAt(tick)));
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          // Under the players: scorch marks, fires and smokes, deaths, the bomb on the ground, grenades in the air, bullets and kills
-          drawEffects(ctx, grenades, projection, tickRate, shapes, pictures, marks);
-          drawDeaths(ctx, index.deathsAt(tick), projection, canvas, marks);
-          drawBombOnMap(ctx, bomb, icons, projection, canvas, marks);
-          drawGrenadeFlights(ctx, grenades, projection, canvas, marks);
-          drawShotsAndKills(ctx, moment, projection, canvas, marks);
-          drawPlayers(ctx, samples, projection, canvas, icons, moment.shooting, marks);
-          // Over them: hits, bursts and the blinded, the bomb's carrier and progress
-          drawHits(ctx, moment, projection, canvas, marks);
-          drawBurstsAndBlinded(ctx, grenades, samples, projection, canvas, marks);
-          drawBombOnPlayers(ctx, bomb, samples, icons, projection, canvas, marks);
+          const shown: IFrame = { tick, playing, speed, canvas, flat: projection, icons, shapes, pictures, since };
+          if (stage?.isShown) stage.draw(ctx, shown);
+          else {
+            stage?.hide();
+            drawFlat(ctx, index, shown, floorView);
+          }
         }
       } finally {
         // An error in one frame's drawing must not stop the replay: the next frame is always asked for
@@ -158,7 +202,7 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [canvas, projection, clock, index, icons, ratio, shapes, pictures, floorView]);
+  }, [canvas, projection, clock, index, icons, ratio, shapes, pictures, floorView, stage, timesLost]);
 
   return (
     <Box ref={containerRef} data-testid="replay-canvas" sx={{ position: "relative", width: "100%", flex: 1, minHeight: 0 }}>
@@ -170,10 +214,44 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
         data-floor={floorShown}
         style={{ position: "absolute", left: 0, top: 0 }}
       />
+      {three && (
+        <canvas
+          ref={threeRef}
+          data-testid="replay-3d"
+          // The hand and the keyboard move the map: only while it is shown
+          role="application"
+          aria-label={t(`${LANG_BASE_PATH}.view.map`) as string}
+          aria-hidden={!isThree}
+          tabIndex={isThree ? 0 : -1}
+          style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", touchAction: "none", cursor: "grab", pointerEvents: isThree ? "auto" : "none" }}
+        />
+      )}
       {children}
       <canvas ref={playersRef} data-testid="replay-players" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} />
     </Box>
   );
+};
+
+/** The flat map's moment on the players' canvas */
+const drawFlat = (ctx: CanvasRenderingContext2D, index: ReplayIndex, { tick, playing, speed, canvas, flat: projection, icons, shapes, pictures }: IFrame, floorView: IFloorView) => {
+  const moment = momentAt(index, tick, speed, playing);
+  const grenades = grenadeMomentAt(index, tick, speed, playing);
+  const bomb = bombStateAt(index, tick);
+  const samples = index.samplesAt(tick);
+  const tickRate = index.replay.demo.tickRate;
+  const marks = floorView.at(Math.floor(index.playersFrameAt(tick)));
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Under the players: scorch marks, fires and smokes, deaths, the bomb on the ground, grenades in the air, bullets and kills
+  drawEffects(ctx, grenades, projection, tickRate, shapes, pictures, marks);
+  drawDeaths(ctx, index.deathsAt(tick), projection, canvas, marks);
+  drawBombOnMap(ctx, bomb, icons, projection, canvas, marks);
+  drawGrenadeFlights(ctx, grenades, projection, canvas, marks);
+  drawShotsAndKills(ctx, moment, projection, canvas, marks);
+  drawPlayers(ctx, samples, projection, canvas, icons, moment.shooting, marks);
+  // Over them: hits, bursts and the blinded, the bomb's carrier and progress
+  drawHits(ctx, moment, projection, canvas, marks);
+  drawBurstsAndBlinded(ctx, grenades, samples, projection, canvas, marks);
+  drawBombOnPlayers(ctx, bomb, samples, icons, projection, canvas, marks);
 };
 
 /**

@@ -71,16 +71,23 @@ export const createTestHook = ({ file, index, clock, radar, note }: ITestHookInp
   pause: () => clock.pause(),
 });
 
-type HookHost = { [TEST_HOOK]?: IReplayTestHook };
+/**
+ * The 3D view's hook on `window` (IX-102): a function that gives what it drew last, null while the flat map is shown. The
+ * tests cannot read the drawing from the graphics card, as they do from the players' canvas.
+ */
+export const TEST_HOOK_3D = "__ixigoReplay3d";
 
-/** Puts the hook on the window; the returned function takes it off again, unless another replaced it */
-export const installTestHook = (host: object, hook: IReplayTestHook): (() => void) => {
-  const target = host as HookHost;
-  target[TEST_HOOK] = hook;
+/** Puts a hook on the window; the returned function takes it off again, unless another replaced it */
+const install = (host: object, name: string, hook: unknown): (() => void) => {
+  const target = host as Record<string, unknown>;
+  target[name] = hook;
   return () => {
-    if (target[TEST_HOOK] === hook) delete target[TEST_HOOK];
+    if (target[name] === hook) delete target[name];
   };
 };
+
+export const installTestHook = (host: object, hook: IReplayTestHook): (() => void) => install(host, TEST_HOOK, hook);
+export const installTestHook3d = (host: object, drawn: () => unknown): (() => void) => install(host, TEST_HOOK_3D, drawn);
 
 /** The note shown over the walked area for a page's map state */
 export const noteFor = (radarShown: boolean, radarMismatch: boolean, radarLoading: boolean): ReplayNote | null => {

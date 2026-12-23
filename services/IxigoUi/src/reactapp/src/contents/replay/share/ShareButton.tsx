@@ -8,7 +8,7 @@ import { clockLabelAt } from "../playback/clockLabel";
 import { PlaybackClock } from "../playback/PlaybackClock";
 import { ReplayIndex } from "../playback/replayIndex";
 import ShareDialog, { IShareLink } from "./ShareDialog";
-import { momentLink, momentOf, replayLink } from "./shareLinks";
+import { ISharedView, momentLink, momentOf, replayLink } from "./shareLinks";
 
 interface IShare {
   /** Pauses the replay, so the map shows the moment shared, and opens the dialog */
@@ -18,10 +18,10 @@ interface IShare {
 }
 
 /**
- * Share (IX-048): the dialog with the replay's link and the moment's (the tick shown, on the floor
+ * Share (IX-048): the dialog with the replay's link and the moment's (the tick shown, in the view
  * shown). Kept apart from its button, so the dialog stays open while the button moves to another arrangement
  */
-export const useShare = (index: ReplayIndex, clock: PlaybackClock, floor = 0): IShare => {
+export const useShare = (index: ReplayIndex, clock: PlaybackClock, view: ISharedView): IShare => {
   const { t } = useTranslation();
   // Kept while the dialog closes, so its content does not empty during the animation
   const [links, setLinks] = useState<IShareLink[]>([]);
@@ -36,7 +36,7 @@ export const useShare = (index: ReplayIndex, clock: PlaybackClock, floor = 0): I
     if (moment) {
       const label = clockLabelAt(index, moment.tick);
       const clockText = label.phase === "freeze" || label.phase === "bomb" ? t(`${LANG_BASE_PATH}.share.${label.phase}Time`, { time: label.time }) : label.time;
-      found.push({ key: "moment", label: t(`${LANG_BASE_PATH}.share.${floor === 0 ? "moment" : "momentOnFloor"}`, { round: moment.round, clock: clockText, floor: floorLabel(floor) }), url: momentLink(origin, file, moment, floor) });
+      found.push({ key: "moment", label: t(`${LANG_BASE_PATH}.share.${view.isThree ? "momentInThree" : view.floor === 0 ? "moment" : "momentOnFloor"}`, { round: moment.round, clock: clockText, floor: floorLabel(view.floor) }), url: momentLink(origin, file, moment, view) });
     }
     setLinks(found);
     setShown(true);

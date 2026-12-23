@@ -24,6 +24,7 @@
         "replay": "This replay, from round 1",
         "moment": "This moment: round {{round}} from {{clock}}",
         "momentOnFloor": "This moment: round {{round}} from {{clock}}, floor {{floor}}",
+        "momentInThree": "This moment: round {{round}} from {{clock}}, in 3D",
         "freezeTime": "freeze time {{time}}",
         "bombTime": "bomb {{time}}",
         "copy": "Copy",
@@ -38,11 +39,18 @@
         "badTime": "Round {{round}} lasts {{length}}, so \"{{time}}\" seconds is not in it: playing from the round's start.",
         "noRounds": "This replay has no rounds: playing from its start.",
         "badFloor": "This map has no floor \"{{floor}}\" (it has {{floors}}): showing floor 0.",
-        "noFloors": "There are no floors to choose from here, so floor \"{{floor}}\" cannot be shown: showing the whole map."
+        "noFloors": "There are no floors to choose from here, so floor \"{{floor}}\" cannot be shown: showing the whole map.",
+        "noThree": "There is no 3D view of this map here: showing the flat map.",
+        "noThreeNow": "The browser cannot show the 3D view right now: try again in a moment."
       },
       "floors": {
         "label": "Floor of the map",
         "floor": "Floor {{number}}"
+      },
+      "view": {
+        "toThree": "See the map in 3D",
+        "toFlat": "Back to the flat map",
+        "map": "The map in 3D: the arrows turn and tilt it, with Shift they move it, plus and minus zoom, Home shows it as at first"
       },
       "errors": {
         "notFound": "This demo does not exist.",

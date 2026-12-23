@@ -1,25 +1,31 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { SnackbarProvider } from "notistack";
 import { IReplay } from "../../services/dem-manager";
 import { PlaybackClock } from "./playback/PlaybackClock";
 import { IReplayTestHook } from "./playback/testHook";
 import ReplayViewer from "./ReplayViewer";
+import { INavMesh } from "./floor/navMesh";
+import { IRadar } from "../../services/radars";
 
 // The canvas draws nothing in jsdom: keep the clock it is given, to see what the viewer did with it, and count
 // its mounts, to see whether the phone turning made a new one
 const mockClocks: unknown[] = [];
 const mockMounts = { count: 0 };
+const mockCanvas: { isThree?: boolean; three?: unknown; onThreeNews?: (news: string) => void } = {};
 jest.mock("./canvas/ReplayCanvas", () => ({
   __esModule: true,
-  default: function MockReplayCanvas(props: { clock: unknown }) {
+  default: function MockReplayCanvas(props: { clock: unknown; isThree: boolean; three: unknown; onThreeNews: (news: string) => void; children: React.ReactNode }) {
     const { useEffect } = jest.requireActual("react");
     useEffect(() => {
       mockMounts.count += 1;
     }, []);
     mockClocks.push(props.clock);
-    return null;
+    Object.assign(mockCanvas, { isThree: props.isThree, three: props.three, onThreeNews: props.onThreeNews });
+    return <>{props.children}</>;
   },
 }));
+let mockWebGl2 = true;
+jest.mock("./view3d/Stage", () => ({ hasWebGl2: () => mockWebGl2 }));
 jest.mock("./PlaybackControls", () => ({ __esModule: true, default: (props: { players?: React.ReactNode }) => <>{props.players}</> }));
 // No icons: nothing is asked of the network
 jest.mock("../../services/weapons", () => ({ useGetWeapons: () => ({ data: null }) }));
@@ -132,5 +138,85 @@ describe("ReplayViewer", () => {
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     expect(clock.getTick()).toBeLessThan(1008);
     expect(await screen.findByText("page.replay.address.badRound")).toBeTruthy();
+  });
+});
+
+describe("the 3D view's button", () => {
+  const radar: IRadar = { image: "de_test.png", pos_x: 0, pos_y: 0, scale: 1, width: 1, height: 1, source: "official" };
+  const mesh: INavMesh = { map: "de_test", areas: [], grid: new Map() };
+  const viewer = (props: Partial<React.ComponentProps<typeof ReplayViewer>>) =>
+    inPage(<ReplayViewer replay={replay} radar={radar} radarKey="de_test" radarImage={new Image()} floors={[]} floorPictures={null} radarMismatch={false} radarLoading={false} navMesh={mesh} search="" {...props} />);
+  const button = () => screen.queryByTestId("replay-view");
+
+  beforeEach(() => {
+    mockWebGl2 = true;
+  });
+
+  it("goes to the 3D view and back, naming the other one", () => {
+    render(viewer({}));
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["3D", false]);
+    fireEvent.click(button() as HTMLElement);
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["2D", true]);
+    fireEvent.click(button() as HTMLElement);
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["3D", false]);
+  });
+
+  it("opens in 3D from an address that asks for it", () => {
+    render(viewer({ search: "?round=1&view=3d" }));
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["2D", true]);
+    expect(screen.queryByText(/page\.replay\.address/)).toBeNull();
+  });
+
+  it.each([
+    ["the map's heights", { navMesh: null }],
+    ["a radar", { radar: null, radarImage: null }],
+  ])("is not there without %s, and an address that asks for 3D is told so", async (_, missing) => {
+    render(viewer({ search: "?view=3d", ...missing }));
+    expect([button(), mockCanvas.isThree, mockCanvas.three]).toEqual([null, false, null]);
+    expect(await screen.findByText("page.replay.address.noThree")).toBeTruthy();
+  });
+
+  it("is not there without WebGL2", () => {
+    mockWebGl2 = false;
+    render(viewer({}));
+    expect(button()).toBeNull();
+    expect(screen.queryByText("page.replay.address.noThree")).toBeNull();
+  });
+
+  it("says nothing while the map's heights can still come, and shows them in 3D when they do", () => {
+    const { rerender } = render(viewer({ search: "?view=3d", navMesh: null, navMeshLoading: true }));
+    expect(button()).toBeNull();
+    expect(screen.queryByText("page.replay.address.noThree")).toBeNull();
+    rerender(viewer({ search: "?view=3d" }));
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["2D", true]);
+  });
+
+  it("is not there on a map in two pieces far over each other", () => {
+    const pieces = [0, 8192].map((minZ) => ({ minZ, maxZ: minZ + 10 })) as INavMesh["areas"];
+    render(viewer({ navMesh: { ...mesh, areas: pieces } }));
+    expect(button()).toBeNull();
+  });
+
+  it("offers the 3D view again while the browser has its memory, and shows it when it is back", async () => {
+    render(viewer({ search: "?view=3d" }));
+    act(() => mockCanvas.onThreeNews?.("lost"));
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["3D", false]);
+    expect(screen.queryByText(/page\.replay\.address/)).toBeNull();
+    act(() => mockCanvas.onThreeNews?.("back"));
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["2D", true]);
+    // Asked for while it is gone, it does not come: the flat map again, and the button to try once more
+    act(() => mockCanvas.onThreeNews?.("lost"));
+    fireEvent.click(button() as HTMLElement);
+    act(() => mockCanvas.onThreeNews?.("late"));
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["3D", false]);
+    expect(await screen.findByText("page.replay.address.noThreeNow")).toBeTruthy();
+  });
+
+  it("goes when the browser cannot make the view after all, with a word about it", async () => {
+    render(viewer({}));
+    fireEvent.click(button() as HTMLElement);
+    act(() => mockCanvas.onThreeNews?.("failed"));
+    expect([button(), mockCanvas.isThree]).toEqual([null, false]);
+    expect(await screen.findByText("page.replay.address.noThree")).toBeTruthy();
   });
 });

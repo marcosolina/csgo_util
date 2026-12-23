@@ -7,10 +7,13 @@ export const ROUND_PARAM = "round";
 export const TIME_PARAM = "t";
 /** `&floor=-1` shows that floor of a map with several (IX-103) */
 export const FLOOR_PARAM = "floor";
+/** `&view=3d` opens the 3D view (IX-102) */
+export const VIEW_PARAM = "view";
+export const VIEW_3D = "3d";
 
 /** Why the address's round or time was not taken, by its text's key under `page.replay.address`, with the text's values */
 export interface IAddressWarning {
-  key: "badRound" | "badTime" | "noRounds" | "badFloor" | "noFloors";
+  key: "badRound" | "badTime" | "noRounds" | "badFloor" | "noFloors" | "noThree" | "noThreeNow";
   values: Record<string, string | number>;
 }
 
@@ -58,6 +61,9 @@ export const addressStart = (index: ReplayIndex, search: string): IAddressStart 
   }
   return { tick, warning: null };
 };
+
+/** Whether the address asks for the 3D view */
+export const addressIsThree = (search: string): boolean => new URLSearchParams(search).get(VIEW_PARAM)?.toLowerCase() === VIEW_3D;
 
 /**
  * The floor the address asks for, among the map's floors (`numbers`): 0, the main one, without the parameter, and,

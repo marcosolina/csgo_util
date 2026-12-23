@@ -1,5 +1,5 @@
 import { IReplay } from "../../../services/dem-manager";
-import { addressFloor, addressStart } from "./addressStart";
+import { addressFloor, addressIsThree, addressStart } from "./addressStart";
 import { ReplayIndex } from "./replayIndex";
 
 // From tick 900 at 64 ticks a second, the last frame at 8892: round 1's timeline is 1000 to 5448 (69.5 s), round 2's
@@ -97,5 +97,12 @@ describe("the floor an address asks for", () => {
 
   it("says nothing while the map's floors are not known", () => {
     expect(addressFloor("?floor=-1", null)).toEqual({ floor: 0, warning: null });
+  });
+});
+
+describe("the view an address asks for", () => {
+  it("is the 3D one with view=3d alone", () => {
+    expect(["?view=3d", "?round=2&t=3&view=3D"].map(addressIsThree)).toEqual([true, true]);
+    expect(["", "?view=", "?view=2d", "?view=33d", "?round=3"].map(addressIsThree)).toEqual([false, false, false, false, false]);
   });
 });

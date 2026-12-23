@@ -1,6 +1,6 @@
 import { test, expect } from '../../../fixtures/test'
 import { DEMOS, type IDemo } from '../../../lib/demos'
-import { radarToCanvas, readFrame, type IFrameContent } from '../../../lib/probe/frame'
+import { GRENADE_COLOURS, radarToCanvas, readFrame, type IFrameContent } from '../../../lib/probe/frame'
 import { frameOf, tickOf, type IReplay, type IReplayBombEvent } from '../../../lib/replay'
 import { settings } from '../../../lib/settings'
 import { C4_ITEM, iconOfItem } from '../../../lib/weapons'
@@ -22,14 +22,6 @@ const STOPPED_GREY = '#9e9e9e'
 const PLANT_SECONDS = 3.125
 const BLIND_HALO = 2.4
 const BOMB_SECONDS = 41
-const GRENADE_COLOURS = new Map([
-  ['he', '#ef5350'],
-  ['flash', '#ffffff'],
-  ['smoke', '#b0bec5'],
-  ['molotov', '#ff9800'],
-  ['incendiary', '#ffb74d'],
-  ['decoy', '#81c784'],
-])
 const C4_ICON = iconOfItem(C4_ITEM)
 
 interface IOpened {

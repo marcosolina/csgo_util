@@ -1,6 +1,6 @@
 # Iteration 15: the replay in 3D
 
-**Status:** Passed its evaluation on 2026-12-23, to be released · **Started:** 2026-12-23
+**Status:** Live since 2026-12-23, waits for Marco's checklist · **Started:** 2026-12-23
 
 ## Goal
 
@@ -128,3 +128,4 @@ On the live site, on the PC and the iPhone, after the release:
 - 2026-12-23, fixed: a grenade leaves from where its thrower is drawn, also when they are between two floors, glides from there, and is on the floor it goes off on by then; a dropped bomb falls from the feet of who had it (it was given the height it lands at from the start); a grenade that passes low over another floor and comes back within a second stays on its own (9 flights on Train and the old Lake went there and back). None of the 269 throws is away from its hand now, by the evaluator's own script. The suite checks the place of everything it counted (`lib/threePlaces.ts`), the throws, flights, smokes, fires, bursts and bombs on three maps with floors, the outlines' floor, and Pool Day's missing button. 24 more pages broken on purpose and the page of round 2, each seen.
 - 2026-12-23, Marco, while the suite ran: a black gap under Nuke's silo. A wall went down to the ground beside it but never more than 220 units, and the silo's roof is 370 over the yard, so it floated. 45 of the 70 maps had a place like it (Mission, Assault, Museum, Rialto). A wall now goes down to the ground however deep, with a check of the silo's foot on the screen.
 - 2026-12-23, Evaluate, round 3: pass, on all eleven criteria ([report](../evaluations/IX-102-06-r3.md)); the whole default suite 749 passed, 6 skipped. Three things it saw outside the contract went to the backlog: high ground at a map's outer edge still floats over nothing, seen from outside (IX-112), small holes where a slope meets a wall (IX-113), a smoke whose grenade fell off the map drawn on the ledge, in 2D too (IX-114).
+- 2026-12-23, Release. Merged into `main` at Marco's word of the day ("if it passes, commit, push, raise the PR and merge it"). PR #221, deployed by Jenkins #31 in about two minutes, a quick deploy that replaced the UI alone and kept the database (1,436 matches). Checked on the live site on the PC: it serves the script the evaluator tested; Nuke's round 6 opened in 3D from its address, the silo on the yard, to 2D and back, turned by a drag; an Inferno game in 3D; the Dem files and Stats pages.

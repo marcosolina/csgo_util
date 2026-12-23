@@ -9,11 +9,13 @@ import { PlaybackClock } from "../playback/PlaybackClock";
 import { ReplayIndex } from "../playback/replayIndex";
 import { drawBombOnMap, drawBombOnPlayers } from "./drawBomb";
 import { INavMesh } from "../floor/navMesh";
+import { IFloorView } from "../floors/FloorView";
 import { drawEffects, EffectPictures } from "./drawEffects";
 import { drawHits, drawShotsAndKills } from "./drawEvents";
 import { drawBurstsAndBlinded, drawGrenadeFlights } from "./drawGrenades";
-import { drawRadar, drawWalkedArea } from "./drawMap";
-import { drawDeaths, drawPlayers, labelInsets } from "./drawPlayers";
+import { drawDeaths } from "./drawDeath";
+import { drawRadar, drawWalkedArea, RadarImage } from "./drawMap";
+import { drawPlayers, labelInsets } from "./drawPlayers";
 import { FloorShapes } from "./floorShapes";
 import { boundsProjection, floorBounds, ICanvasSize, IProjection, radarProjection, radarView, worldBounds } from "./projection";
 import { WeaponIcons } from "./weaponIcons";
@@ -27,9 +29,14 @@ interface IReplayCanvasProps {
   clock: PlaybackClock;
   /** The map's radar and its loaded picture; both null for the walked area */
   radar: IRadar | null;
-  radarImage: HTMLImageElement | null;
+  radarImage: RadarImage | null;
+  /** The floor the picture shows, on a map with several: its number, for the automated tests, and what is on it */
+  floor: number;
+  floorView: IFloorView;
   /** The map's navigation mesh, which smokes and fires spread over; null draws them as discs */
   navMesh: INavMesh | null;
+  /** What lies on the map under the players (the floor switch): no control may hide a player */
+  children?: React.ReactNode;
 }
 
 /**
@@ -38,9 +45,9 @@ interface IReplayCanvasProps {
  * frames where the clock's time, play state or speed has changed (nothing while paused). The map is
  * fitted inside, as large as the space allows: the area of play, not the radar's whole picture (IX-054).
  * The weapon icons come when their file has loaded; until then, or without it, the players are drawn
- * without them.
+ * without them. `children` go between the two: the players are drawn over them, and clicks pass through to them.
  */
-const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radarImage, navMesh }) => {
+const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radarImage, floor: floorShown, floorView, navMesh, children }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLCanvasElement>(null);
   const playersRef = useRef<HTMLCanvasElement>(null);
@@ -130,18 +137,19 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
           const bomb = bombStateAt(index, tick);
           const samples = index.samplesAt(tick);
           const tickRate = index.replay.demo.tickRate;
+          const marks = floorView.at(Math.floor(index.playersFrameAt(tick)));
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           // Under the players: scorch marks, fires and smokes, deaths, the bomb on the ground, grenades in the air, bullets and kills
-          drawEffects(ctx, grenades, projection, tickRate, shapes, pictures);
-          drawDeaths(ctx, index.deathsAt(tick), projection, canvas);
-          drawBombOnMap(ctx, bomb, icons, projection, canvas);
-          drawGrenadeFlights(ctx, grenades, projection, canvas);
-          drawShotsAndKills(ctx, moment, projection, canvas);
-          drawPlayers(ctx, samples, projection, canvas, icons, moment.shooting);
+          drawEffects(ctx, grenades, projection, tickRate, shapes, pictures, marks);
+          drawDeaths(ctx, index.deathsAt(tick), projection, canvas, marks);
+          drawBombOnMap(ctx, bomb, icons, projection, canvas, marks);
+          drawGrenadeFlights(ctx, grenades, projection, canvas, marks);
+          drawShotsAndKills(ctx, moment, projection, canvas, marks);
+          drawPlayers(ctx, samples, projection, canvas, icons, moment.shooting, marks);
           // Over them: hits, bursts and the blinded, the bomb's carrier and progress
-          drawHits(ctx, moment, projection, canvas);
-          drawBurstsAndBlinded(ctx, grenades, samples, projection, canvas);
-          drawBombOnPlayers(ctx, bomb, samples, icons, projection, canvas);
+          drawHits(ctx, moment, projection, canvas, marks);
+          drawBurstsAndBlinded(ctx, grenades, samples, projection, canvas, marks);
+          drawBombOnPlayers(ctx, bomb, samples, icons, projection, canvas, marks);
         }
       } finally {
         // An error in one frame's drawing must not stop the replay: the next frame is always asked for
@@ -150,18 +158,20 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [canvas, projection, clock, index, icons, ratio, shapes, pictures]);
+  }, [canvas, projection, clock, index, icons, ratio, shapes, pictures, floorView]);
 
   return (
     <Box ref={containerRef} data-testid="replay-canvas" sx={{ position: "relative", width: "100%", flex: 1, minHeight: 0 }}>
-      {/* data-view: the part of the map the radar is fitted to, in game units (minX,maxX,minY,maxY), for the automated tests */}
+      {/* For the automated tests, data-view: the part of the map the radar is fitted to, in game units (minX,maxX,minY,maxY); data-floor: the floor shown */}
       <canvas
         ref={mapRef}
         data-testid="replay-map"
         data-view={view ? [view.minX, view.maxX, view.minY, view.maxY].join(",") : undefined}
+        data-floor={floorShown}
         style={{ position: "absolute", left: 0, top: 0 }}
       />
-      <canvas ref={playersRef} data-testid="replay-players" style={{ position: "absolute", left: 0, top: 0 }} />
+      {children}
+      <canvas ref={playersRef} data-testid="replay-players" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} />
     </Box>
   );
 };

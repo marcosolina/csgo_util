@@ -14,6 +14,8 @@ export const DECOY_SECONDS = 15;
 interface IPoint {
   x: number;
   y: number;
+  /** The height, when the demo says it: which floor of the map it is on */
+  z: number | null;
 }
 
 /** A grenade in the air: where it is and the trail behind it, newest last */
@@ -65,13 +67,15 @@ export function positionOnPath(grenade: IReplayGrenade, tick: number): IPoint | 
   let i = Math.min(Math.floor((tick - grenade.throwTick) / GRENADE_PATH_EVERY), points - 1);
   // The last point can lie closer than one step after the one before it
   while (i > 0 && tickOf(i) > tick) i--;
-  if (i >= points - 1) return { x: grenade.path[(points - 1) * 3], y: grenade.path[(points - 1) * 3 + 1] };
+  if (i >= points - 1) return { x: grenade.path[(points - 1) * 3], y: grenade.path[(points - 1) * 3 + 1], z: grenade.path[(points - 1) * 3 + 2] };
   const t0 = tickOf(i);
   const t1 = tickOf(i + 1);
   const a = t1 > t0 ? (tick - t0) / (t1 - t0) : 0;
   const x0 = grenade.path[i * 3];
   const y0 = grenade.path[i * 3 + 1];
-  return { x: x0 + (grenade.path[(i + 1) * 3] - x0) * a, y: y0 + (grenade.path[(i + 1) * 3 + 1] - y0) * a };
+  const z0 = grenade.path[i * 3 + 2];
+  const [x1, y1, z1] = grenade.path.slice((i + 1) * 3, (i + 2) * 3);
+  return { x: x0 + (x1 - x0) * a, y: y0 + (y1 - y0) * a, z: z0 + (z1 - z0) * a };
 }
 
 /**
@@ -105,7 +109,7 @@ export function grenadeMomentAt(index: ReplayIndex, tick: number, speed: number,
 
     const burst = grenade.detonateTick;
     if (burst === null || grenade.x === null || grenade.y === null || tick < burst || burst < roundStart) continue;
-    const at = { x: grenade.x, y: grenade.y };
+    const at = { x: grenade.x, y: grenade.y, z: grenade.z };
     if (grenade.type === "he" || grenade.type === "flash") {
       if (tick - burst < burstTicks) moment.bursts.push({ grenade, at, age: (tick - burst) / burstTicks });
       continue;

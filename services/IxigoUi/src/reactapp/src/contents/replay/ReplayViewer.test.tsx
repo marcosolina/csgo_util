@@ -59,7 +59,7 @@ describe("ReplayViewer", () => {
     const slot = document.createElement("div");
     document.body.appendChild(slot);
     const viewer = (sideways: boolean) => (
-      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" sideways={sideways} scoreSlot={slot} />
+      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} floors={[]} floorPictures={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" sideways={sideways} scoreSlot={slot} />
     );
     const { rerender } = render(inPage(viewer(false)));
     const shown = () => ({ layout: screen.getByTestId("replay-viewer").getAttribute("data-layout"), inHeader: slot.contains(screen.getByTestId("replay-scoreboard")) });
@@ -75,7 +75,7 @@ describe("ReplayViewer", () => {
   });
 
   it("plays the replay as soon as it shows, from its first tick at 1x", () => {
-    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" />));
+    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} floors={[]} floorPictures={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" />));
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     expect(clock.isPlaying()).toBe(true);
     expect(clock.getSpeed()).toBe(1);
@@ -84,14 +84,14 @@ describe("ReplayViewer", () => {
   });
 
   it("pauses the replay when it goes away", () => {
-    const { unmount } = render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" />));
+    const { unmount } = render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} floors={[]} floorPictures={null} radarMismatch={false} radarLoading={false} navMesh={null} search="" />));
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     unmount();
     expect(clock.isPlaying()).toBe(false);
   });
 
   it("tells a test what it shows on window.__ixigoReplay, and takes it off when it goes away", () => {
-    const { unmount } = render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={true} radarLoading={false} navMesh={null} search="" />));
+    const { unmount } = render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} floors={[]} floorPictures={null} radarMismatch={true} radarLoading={false} navMesh={null} search="" />));
     const hook = (window as unknown as { __ixigoReplay?: IReplayTestHook }).__ixigoReplay;
     expect(hook?.file).toBe("auto-test.dem");
     expect(hook?.radar).toBeNull();
@@ -104,7 +104,7 @@ describe("ReplayViewer", () => {
   });
 
   it("opens at the round and time its address names, and plays from there", () => {
-    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="?round=1&t=0.125" />));
+    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} floors={[]} floorPictures={null} radarMismatch={false} radarLoading={false} navMesh={null} search="?round=1&t=0.125" />));
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     expect(clock.isPlaying()).toBe(true);
     expect(clock.getTick()).toBeGreaterThanOrEqual(1008);
@@ -114,7 +114,7 @@ describe("ReplayViewer", () => {
 
   it("keeps the map and its clock when the phone turns: the canvas is not made again", () => {
     const viewer = (sideways: boolean) => (
-      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={true} radarLoading={false} navMesh={null} search="" sideways={sideways} />
+      <ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} floors={[]} floorPictures={null} radarMismatch={true} radarLoading={false} navMesh={null} search="" sideways={sideways} />
     );
     const { rerender } = render(inPage(viewer(false)));
     expect(screen.getByTestId("replay-walked-area")).toBeTruthy();
@@ -128,7 +128,7 @@ describe("ReplayViewer", () => {
   });
 
   it("warns in a toast when the address names a round the replay does not have, and opens at round 1", async () => {
-    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} radarMismatch={false} radarLoading={false} navMesh={null} search="?round=4" />));
+    render(inPage(<ReplayViewer replay={replay} radar={null} radarKey={null} radarImage={null} floors={[]} floorPictures={null} radarMismatch={false} radarLoading={false} navMesh={null} search="?round=4" />));
     const clock = mockClocks[mockClocks.length - 1] as PlaybackClock;
     expect(clock.getTick()).toBeLessThan(1008);
     expect(await screen.findByText("page.replay.address.badRound")).toBeTruthy();

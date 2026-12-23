@@ -2,12 +2,17 @@ import { IReplay } from "../../../services/dem-manager";
 import { IRadar } from "../../../services/radars";
 import { ICanvasSize, IInsets, IProjection, isInPlay, IWorldBounds, NO_INSETS, radarRect } from "./projection";
 
-const BACKGROUND = "#121212";
+/** The page's background, under every map */
+export const BACKGROUND = "#121212";
+export const BACKGROUND_RGB: [number, number, number] = [18, 18, 18];
+
+/** A radar's picture as its file gives it, or the picture of the floor chosen on a map with several */
+export type RadarImage = HTMLImageElement | HTMLCanvasElement;
 
 /** Each radar picture less its outermost ring of pixels, made once: see drawRadar */
-const innerPictures = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+const innerPictures = new WeakMap<RadarImage, HTMLCanvasElement>();
 
-const innerPicture = (image: HTMLImageElement, width: number, height: number): HTMLCanvasElement | null => {
+const innerPicture = (image: RadarImage, width: number, height: number): HTMLCanvasElement | null => {
   const made = innerPictures.get(image);
   if (made) return made;
   const inner = document.createElement("canvas");
@@ -30,7 +35,7 @@ const innerPicture = (image: HTMLImageElement, width: number, height: number): H
  */
 export const drawRadar = (
   ctx: CanvasRenderingContext2D,
-  image: HTMLImageElement,
+  image: RadarImage,
   radar: IRadar,
   canvas: ICanvasSize,
   view?: IWorldBounds | null,
@@ -40,8 +45,8 @@ export const drawRadar = (
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const [left, top, width, height] = radarRect(radar, canvas, view, insets, players);
-  const imageWidth = image.naturalWidth || radar.width;
-  const imageHeight = image.naturalHeight || radar.height;
+  const imageWidth = (image instanceof HTMLImageElement ? image.naturalWidth : image.width) || radar.width;
+  const imageHeight = (image instanceof HTMLImageElement ? image.naturalHeight : image.height) || radar.height;
   const kx = width / imageWidth;
   const ky = height / imageHeight;
   const inner = innerPicture(image, imageWidth, imageHeight);

@@ -1,11 +1,8 @@
 import { ReplayIndex } from "../playback/replayIndex";
-import { ROUND_PARAM, TIME_PARAM } from "../playback/addressStart";
+import { FLOOR_PARAM, ROUND_PARAM, TIME_PARAM } from "../playback/addressStart";
 import { replayPath } from "../navigation";
 
-/** How far before the moment a shared moment starts, so whoever opens it sees it coming (IX-048) */
-export const LEAD_SECONDS = 5;
-
-/** A moment of a replay as its address gives it: the round, and whole seconds from the start of its timeline */
+/** A moment of a replay as its address gives it: the round, and seconds from the start of its timeline, to a hundredth */
 export interface IShareMoment {
   round: number;
   seconds: number;
@@ -14,8 +11,8 @@ export interface IShareMoment {
 }
 
 /**
- * The moment to share for the tick shown: its round, and the seconds from the round's start (freeze time included)
- * less 5, not before the round's start; before the first round (the warmup), round 1 from its start. A tick past the
+ * The moment to share, exactly the one shown (IX-103; 5 seconds before it until iteration 14): its round, and the
+ * seconds from the round's start (freeze time included), to a hundredth, less than a tick away; before the first round (the warmup), round 1 from its start. A tick past the
  * end of the round's timeline (a demo that records on after its last round's official end) counts as the round's
  * last tick, so the link always lands inside the round, which is all the address accepts. Null for a replay with no
  * rounds.
@@ -25,14 +22,14 @@ export const momentOf = (index: ReplayIndex, tick: number): IShareMoment | null 
   const roundIndex = Math.max(index.roundIndexAt(tick), 0);
   const { start, end } = index.roundSpan(roundIndex);
   const tickRate = index.replay.demo.tickRate;
-  const shown = Math.min(tick, end - 1);
-  const seconds = shown < start ? 0 : Math.max(0, Math.floor((shown - start) / tickRate) - LEAD_SECONDS);
+  const shown = Math.max(start, Math.min(tick, end - 1));
+  const seconds = Math.round(((shown - start) / tickRate) * 100) / 100;
   return { round: index.rounds[roundIndex].number, seconds, tick: start + seconds * tickRate };
 };
 
 /** The replay's link, whole (with the site's origin), from round 1 */
 export const replayLink = (origin: string, fileName: string): string => `${origin}${replayPath(fileName)}`;
 
-/** The link to a moment of the replay */
-export const momentLink = (origin: string, fileName: string, moment: IShareMoment): string =>
-  `${origin}${replayPath(fileName, `?${ROUND_PARAM}=${moment.round}&${TIME_PARAM}=${moment.seconds}`)}`;
+/** The link to a moment of the replay, on the floor shown when it is not the main one */
+export const momentLink = (origin: string, fileName: string, moment: IShareMoment, floor = 0): string =>
+  `${origin}${replayPath(fileName, `?${ROUND_PARAM}=${moment.round}&${TIME_PARAM}=${moment.seconds}${floor === 0 ? "" : `&${FLOOR_PARAM}=${floor}`}`)}`;

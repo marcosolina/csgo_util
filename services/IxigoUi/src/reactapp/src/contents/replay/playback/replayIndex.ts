@@ -41,6 +41,10 @@ export interface IDeath {
   tick: number;
   x: number;
   y: number;
+  /** The height, when the demo says it: which floor of the map it is on */
+  z: number | null;
+  /** Where the player looked, in degrees */
+  yaw: number;
 }
 
 /**
@@ -245,7 +249,7 @@ function deathsFromKills(replay: IReplay): IDeath[] {
     const x = kill.x ?? player.x[frame];
     const y = kill.y ?? player.y[frame];
     if (x === null || y === null || team === null) continue;
-    deaths.push({ playerId: player.id, name: player.name, team, tick: kill.tick, x, y });
+    deaths.push({ playerId: player.id, name: player.name, team, tick: kill.tick, x, y, z: kill.z ?? player.z[frame], yaw: player.yaw[frame] ?? 0 });
   }
   return deaths;
 }
@@ -260,7 +264,7 @@ function deathsFromFrames(replay: IReplay): IDeath[] {
       const y = player.y[i - 1];
       const team = player.team[i - 1];
       if (x === null || y === null || team === null) continue;
-      deaths.push({ playerId: player.id, name: player.name, team, tick: replay.firstTick + i * replay.sampleEvery, x, y });
+      deaths.push({ playerId: player.id, name: player.name, team, tick: replay.firstTick + i * replay.sampleEvery, x, y, z: player.z[i - 1], yaw: player.yaw[i - 1] ?? 0 });
     }
   }
   return deaths.sort((d1, d2) => d1.tick - d2.tick);

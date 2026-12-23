@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGetReplay } from "../../services/dem-manager";
 import { useGetRadars } from "../../services/radars";
+import { useFloorPictures } from "./floors/useFloorPictures";
 import { useGetNavMesh, useGetNavMeshIndex } from "./floor/useNavMesh";
 import { IUseReplayContentResult, ReplayPageState } from "./interfaces";
 import { chooseMap } from "./mapEntry";
@@ -12,7 +13,7 @@ const GIVE_UP_AFTER_MS = 3 * 60 * 1000;
 
 /**
  * Everything the replay page needs: the replay (asking again while dem-manager builds it), the map's
- * radar when the UI has one, and its picture loaded, and the map's navigation mesh when the UI has one
+ * radar when the UI has one, and its picture loaded (with those of its other floors, when it has several), and the map's navigation mesh when the UI has one
  * (without it, or with a broken file, smokes and fires are drawn as discs). Both are taken for the demo's
  * Workshop item when the UI has that item's own entry (ADR-006); a radar the players' positions fall
  * outside of is not this game's map, and neither it nor its mesh is used (the walked area and discs).
@@ -34,6 +35,7 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
   const navMeshQuery = useGetNavMesh(navMeshEntry);
   const navMeshLoading = navMeshIndex.isLoading || (navMeshEntry !== undefined && navMeshQuery.isLoading);
   const { image: radarImage, done: radarImageDone } = useRadarPicture(radar);
+  const { floors, pictures: floorPictures, done: floorsDone } = useFloorPictures(radar);
   // After Try again the error stays on the query until an answer comes: show the spinner meanwhile
   const showError = replayQuery.isError && !replayQuery.isFetching;
   const building = !showError && replayQuery.data?.status === "building";
@@ -46,7 +48,7 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
     const timer = window.setTimeout(() => setMapWaitOver(true), MAP_WAIT_MS);
     return () => window.clearTimeout(timer);
   }, [replay]);
-  const mapReady = !radarsQuery.isLoading && radarImageDone && !navMeshLoading;
+  const mapReady = !radarsQuery.isLoading && radarImageDone && floorsDone && !navMeshLoading;
 
   // Counted from the first "preparing" answer, and again from a retry
   useEffect(() => {
@@ -72,6 +74,8 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
     radar: radarShown ? radar : null,
     radarKey: radarShown ? radarKey : null,
     radarImage,
+    floors,
+    floorPictures: radarShown ? floorPictures : null,
     radarMismatch,
     radarLoading: radarsQuery.isLoading || (radar !== null && !radarImageDone),
     navMesh: navMeshQuery.data ?? null,

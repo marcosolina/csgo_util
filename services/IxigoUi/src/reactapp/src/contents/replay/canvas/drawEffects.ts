@@ -1,5 +1,6 @@
 import { IReplayGrenade } from "../../../services/dem-manager/replayInterfaces";
 import { FIRE_TIMING, HE_HOLE } from "../floor/floorConstants";
+import { IFloorMarks, ONE_FLOOR, opacityOf } from "../floors/FloorView";
 import { IEffect, IGrenadeMoment } from "../playback/grenadeMoment";
 import { FIRE_LOOK, FIRE_STEPS_PER_SECOND, PAINT_STEPS, PICTURE_PAD, PICTURE_UNITS, SCORCH_LOOK, SMOKE_LOOK, SMOKE_STEPS_PER_SECOND, TILE_SIZE } from "./effects/effectLook";
 import { fireState, scorchAlpha, smokeState } from "./effects/effectTiming";
@@ -166,13 +167,14 @@ export class EffectPictures {
  * Every smoke and fire of the moment, scorch marks under fires under smokes (IX-044): spread over the
  * floor where the map has a mesh, a disc elsewhere; each composed into one picture and drawn once.
  */
-export const drawEffects = (ctx: CanvasRenderingContext2D, moment: IGrenadeMoment, projection: IProjection, tickRate: number, shapes: FloorShapes, pictures: EffectPictures) => {
+export const drawEffects = (ctx: CanvasRenderingContext2D, moment: IGrenadeMoment, projection: IProjection, tickRate: number, shapes: FloorShapes, pictures: EffectPictures, marks: IFloorMarks = ONE_FLOOR) => {
+  const shown = ({ at }: IEffect) => opacityOf(marks.point(at.x, at.y, at.z));
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   try {
-    for (const effect of moment.scorches) drawFire(ctx, effect, true, projection, tickRate, shapes, pictures);
-    for (const effect of moment.fires) drawFire(ctx, effect, false, projection, tickRate, shapes, pictures);
-    for (const effect of moment.smokes) drawSmoke(ctx, effect, projection, tickRate, shapes, pictures);
+    for (const effect of moment.scorches) drawFire(ctx, effect, true, projection, tickRate, shapes, pictures, shown(effect));
+    for (const effect of moment.fires) drawFire(ctx, effect, false, projection, tickRate, shapes, pictures, shown(effect));
+    for (const effect of moment.smokes) drawSmoke(ctx, effect, projection, tickRate, shapes, pictures, shown(effect));
   } finally {
     ctx.restore();
     pictures.sweep();
@@ -183,7 +185,7 @@ export const drawEffects = (ctx: CanvasRenderingContext2D, moment: IGrenadeMomen
 const stepped = (seconds: number, perSecond: number) => Math.floor(seconds * perSecond) / perSecond;
 
 /** A smoke: its puffs swelling and swaying, lit from the top left, over a shadow seen only around them; an HE blows them away */
-function drawSmoke(ctx: CanvasRenderingContext2D, effect: IEffect, projection: IProjection, tickRate: number, shapes: FloorShapes, pictures: EffectPictures) {
+function drawSmoke(ctx: CanvasRenderingContext2D, effect: IEffect, projection: IProjection, tickRate: number, shapes: FloorShapes, pictures: EffectPictures, shown: number) {
   const seconds = effect.elapsed / tickRate;
   const total = effect.duration / tickRate;
   const state = smokeState(seconds, total);
@@ -208,7 +210,7 @@ function drawSmoke(ctx: CanvasRenderingContext2D, effect: IEffect, projection: I
     if (!composeSmoke(picture, smokeState(time, total), time, blasts, pictures)) return;
     picture.composedFor = composedFor;
   }
-  put(ctx, picture.composed, picture, projection, SMOKE_LOOK.alpha * state.opacity);
+  put(ctx, picture.composed, picture, projection, SMOKE_LOOK.alpha * state.opacity * shown);
 }
 
 /** Composes a smoke at a moment of its life into its picture: its puffs' shadow, then the puffs from the top down; false without the sprites */
@@ -296,7 +298,7 @@ function puffSprites(): ISprites | null {
 }
 
 /** A fire (its scorch mark under moving, flickering flames, a thin smoke and sparks), or only its scorch once it has ended */
-function drawFire(ctx: CanvasRenderingContext2D, effect: IEffect, ended: boolean, projection: IProjection, tickRate: number, shapes: FloorShapes, pictures: EffectPictures) {
+function drawFire(ctx: CanvasRenderingContext2D, effect: IEffect, ended: boolean, projection: IProjection, tickRate: number, shapes: FloorShapes, pictures: EffectPictures, shown: number) {
   const seconds = effect.elapsed / tickRate;
   const burn = effect.duration / tickRate;
   // Once it has ended, its scorch covers what burned (a fire put out early had not spread all the way)
@@ -309,7 +311,7 @@ function drawFire(ctx: CanvasRenderingContext2D, effect: IEffect, ended: boolean
   if (!picture) return;
   if (state.opacity <= 0) {
     // Only the scorch mark is left
-    if (picture.scorch) put(ctx, picture.scorch, picture, projection, scorch);
+    if (picture.scorch) put(ctx, picture.scorch, picture, projection, scorch * shown);
     return;
   }
   const time = stepped(seconds, FIRE_STEPS_PER_SECOND);
@@ -322,7 +324,7 @@ function drawFire(ctx: CanvasRenderingContext2D, effect: IEffect, ended: boolean
     if (!composeFire(picture, shape, time, opacity, scorchShown, pictures)) return;
     picture.composedFor = composedFor;
   }
-  put(ctx, composed, picture, projection, 1);
+  put(ctx, composed, picture, projection, shown);
 }
 
 /** Composes a burning fire at a moment of its life into its picture's `composed`; false without the scratch canvas */

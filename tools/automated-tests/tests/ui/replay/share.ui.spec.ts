@@ -5,7 +5,7 @@ import type { ReplayPage } from '../../../pages/ReplayPage'
 import { waitForReplay } from '../../../services/dem-manager/replays'
 
 // The Share dialog (IX-048): Share pauses the replay and offers two links, the replay's and the
-// moment's (5 seconds before the tick shown, not before the round's start), each with Copy (the
+// moment's (exactly the tick shown since iteration 14, IX-103), each with Copy (the
 // Clipboard API, else the older copy command, as on plain http) and, where the browser has its own
 // share panel, Share. The browser's share panel and plain http are stood in for by init scripts: the
 // suite runs on localhost, a secure page.
@@ -38,14 +38,14 @@ test('Share pauses the replay and opens the dialog', async ({ replayPage }) => {
   expect((await replayPage.hook())?.playing, 'paused, so the map shows the moment shared').toBe(false)
 })
 
-test("the replay's link, and the moment's 5 seconds before the tick shown", async ({ request, replayPage }) => {
+test("the replay's link, and the moment's, at the tick shown", async ({ request, replayPage }) => {
   const replay = (await waitForReplay(request, demo.file)).json
   await openUnplayed(replayPage, '?round=2&t=30')
 
   await replayPage.share.click()
 
   await expect(replayPage.shareLink('replay')).toHaveValue(replayAddress)
-  await expect(replayPage.shareLink('moment')).toHaveValue(`${replayAddress}?round=2&t=25`)
+  await expect(replayPage.shareLink('moment')).toHaveValue(`${replayAddress}?round=2&t=30`)
   // The moment's label names its round and its time as the page's clock shows it there
   await expect(replayPage.shareDialog).toContainText('This moment: round 2 from')
   expect(replay.rounds.length).toBeGreaterThan(2)
@@ -53,23 +53,30 @@ test("the replay's link, and the moment's 5 seconds before the tick shown", asyn
 
 // The warmup (round 1 from its start) is in the Jest tests (share/shareLinks.test.ts): every replay of
 // the named demos starts at its match's start, so none has a warmup to share from.
-test("near a round's start, the moment is the round's start", async ({ replayPage }) => {
+test("a moment within a round's first seconds, and between two whole ones, is kept as it is", async ({ replayPage }) => {
   await openUnplayed(replayPage, '?round=3&t=3.5')
   await replayPage.share.click()
-  await expect(replayPage.shareLink('moment')).toHaveValue(`${replayAddress}?round=3&t=0`)
+  await expect(replayPage.shareLink('moment')).toHaveValue(`${replayAddress}?round=3&t=3.5`)
 })
 
-test("the moment's link opens the replay at that moment", async ({ request, replayPage }) => {
+test("the moment's link opens the replay within a tick of that moment, wherever it is in the round", async ({ request, replayPage }) => {
+  test.setTimeout(90_000)
   const replay = (await waitForReplay(request, demo.file)).json
-  await openUnplayed(replayPage, '?round=2&t=30')
-  await replayPage.share.click()
-  const link = await replayPage.shareLink('moment').inputValue()
+  const { startTick } = replay.rounds[1]
+  const end = replay.rounds[1].officialEndTick ?? replay.rounds[2].startTick
+  for (const tick of [startTick, startTick + 1, startTick + 777, startTick + 1921, end - 1]) {
+    await openUnplayed(replayPage, '?round=2')
+    await replayPage.pauseAt(tick)
+    await replayPage.share.click()
+    const link = await replayPage.shareLink('moment').inputValue()
 
-  await replayPage.page.goto(link)
-  const state = await replayPage.ready()
+    await replayPage.page.goto('about:blank')
+    await replayPage.page.goto(link)
+    const state = await replayPage.ready()
 
-  expect(state.round).toBe(2)
-  expect(state.tick).toBe(replay.rounds[1].startTick + 25 * replay.demo.tickRate)
+    expect(state.round, `tick ${tick}`).toBe(2)
+    expect(Math.abs(state.tick - tick), `tick ${tick}: ticks away`).toBeLessThan(1)
+  }
 })
 
 test('Copy puts each link on the clipboard, and says so', async ({ replayPage }) => {
@@ -82,7 +89,7 @@ test('Copy puts each link on the clipboard, and says so', async ({ replayPage })
   expect(await clipboard(replayPage)).toBe(replayAddress)
 
   await replayPage.shareCopy('moment').click()
-  expect(await clipboard(replayPage)).toBe(`${replayAddress}?round=2&t=25`)
+  expect(await clipboard(replayPage)).toBe(`${replayAddress}?round=2&t=30`)
   await expect(replayPage.shareCopy('replay'), 'back to Copy after 2 seconds').toHaveText('Copy', { timeout: 4_000 })
 })
 
@@ -106,7 +113,7 @@ test('Copy works on a page that is not secure, with the older copy command', asy
 
   await expect(replayPage.shareCopy('moment')).toHaveText('Copied')
   expect(await replayPage.page.evaluate(() => (window as unknown as { __copyCommands: string[] }).__copyCommands)).toEqual(['copy'])
-  expect(await clipboard(replayPage)).toBe(`${replayAddress}?round=2&t=25`)
+  expect(await clipboard(replayPage)).toBe(`${replayAddress}?round=2&t=30`)
 })
 
 test("no Share button where the browser has no share panel", async ({ replayPage }) => {
@@ -133,7 +140,7 @@ test("Share opens the browser's share panel with the link, where it has one", as
 
   await expect
     .poll(() => replayPage.page.evaluate(() => (window as unknown as { __shared?: ShareData[] }).__shared?.map((d) => d.url)))
-    .toEqual([`${replayAddress}?round=2&t=25`])
+    .toEqual([`${replayAddress}?round=2&t=30`])
 })
 
 test('Escape, a click outside and Close each close the dialog', async ({ replayPage }) => {
@@ -160,6 +167,6 @@ test("the space bar in the dialog presses its buttons and leaves the replay paus
   await replayPage.shareCopy('moment').focus()
   await replayPage.page.keyboard.press('Space')
   await expect(replayPage.shareCopy('moment')).toHaveText('Copied')
-  expect(await clipboard(replayPage)).toBe(`${replayAddress}?round=2&t=25`)
+  expect(await clipboard(replayPage)).toBe(`${replayAddress}?round=2&t=30`)
   expect((await replayPage.hook())?.playing, 'the space bar on Copy').toBe(false)
 })

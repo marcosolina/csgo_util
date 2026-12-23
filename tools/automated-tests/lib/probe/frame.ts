@@ -64,8 +64,6 @@ export interface IMapDraw {
   dy: number
   dw: number
   dh: number
-  /** The picture's address (radars/<image>), or null when the probe could not tell. */
-  src: string | null
   /** The map canvas's size in device pixels when it drew the picture. */
   cw: number
   ch: number
@@ -77,6 +75,10 @@ export interface IMapDraw {
  */
 const HIT_RED = '#f44336'
 const TRACER_YELLOW = '#ffec96'
+/** The page's background, inside a hollow dot, and a chalk outline's white, on the floor shown and on another. */
+const PAGE_BACKGROUND = '#121212'
+const CHALK = '#f5f5f5'
+const CHALK_DARK = '#8c8c8c'
 
 export type Team = 'CT' | 'T'
 /** The teams' colours as the canvas reads them back (CT `#90caf9`, T `orange`). */
@@ -92,12 +94,17 @@ export interface IDot {
   team: Team
   /** The end of the facing line, the stroke in the team's colour drawn from the dot just before it. */
   facing: { x: number; y: number } | null
+  /** 0 for a full dot; for a hollow one (a player on another floor), 1 with its arrow up, -1 with it down, null without one. */
+  mark: 1 | 0 | -1 | null
 }
 
-export interface ICross {
-  x: number
-  y: number
+/** A death's chalk outline: the body's trunk, from the shoulders' middle to the hips', and the side's colour inside it. */
+export interface IBody {
+  shoulders: { x: number; y: number }
+  hips: { x: number; y: number }
   team: Team
+  /** Drawn dark: on another floor. */
+  dark: boolean
 }
 
 export interface IText {
@@ -147,7 +154,7 @@ export interface IFrameContent {
   /** The radar picture's draw this frame's positions land on (IRecordedFrame.map). */
   map: IMapDraw | null
   dots: IDot[]
-  crosses: ICross[]
+  bodies: IBody[]
   texts: IText[]
   icons: IIcon[]
   /** White rings stroked around a point: headshots. */
@@ -172,11 +179,30 @@ export interface IFrameContent {
   rays: IRay[]
 }
 
+/** The trunk of a chalk outline's path: its only closed line, whose corners go round from a shoulder */
+function trunkOf(path: PathOp[]): Pick<IBody, 'shoulders' | 'hips'> | null {
+  const lines: [number, number][][] = []
+  for (const op of path) {
+    if (op[0] === 'M') lines.push([[op[1], op[2]]])
+    else if (op[0] === 'L') lines.at(-1)?.push([op[1], op[2]])
+  }
+  const trunk = lines.find((line) => line.length === 5 && line[0][0] === line[4][0] && line[0][1] === line[4][1])
+  if (!trunk) return null
+  const middle = (a: [number, number], b: [number, number]) => ({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 })
+  return { shoulders: middle(trunk[0], trunk[1]), hips: middle(trunk[2], trunk[3]) }
+}
+
+/** The side of a colour that is one of the teams' made darker: blue for CT, orange for T */
+const sideOf = (style: string): Team => {
+  const [r, , b] = [1, 3, 5].map((i) => Number.parseInt(style.slice(i, i + 2), 16))
+  return b > r ? 'CT' : 'T'
+}
+
 const isArcOnly = (path: PathOp[] | undefined): path is [['A', number, number, number, number, number]] => path?.length === 1 && path[0][0] === 'A'
 
 /** Sorts a redraw's operations into what they draw. */
 export function readFrame(frame: IRecordedFrame): IFrameContent {
-  const content: IFrameContent = { tick: frame.tick, map: frame.map ?? null, dots: [], crosses: [], texts: [], icons: [], whiteRings: [], hitRings: [], tracers: [], killLines: [], progressArcs: [], glows: [], layers: [], discs: [], rings: [], rays: [] }
+  const content: IFrameContent = { tick: frame.tick, map: frame.map ?? null, dots: [], bodies: [], texts: [], icons: [], whiteRings: [], hitRings: [], tracers: [], killLines: [], progressArcs: [], glows: [], layers: [], discs: [], rings: [], rays: [] }
   const ops = frame.ops
   ops.forEach((op, i) => {
     const previous = i > 0 ? ops.at(i - 1) : undefined
@@ -204,13 +230,21 @@ export function readFrame(frame: IRecordedFrame): IFrameContent {
       // The facing line is stroked from the dot's centre in the team's colour just before the dot.
       const line = previous?.k === 'stroke' && previous.style === op.style && previous.path?.length === 2 ? previous.path : null
       const tip = line && line[0][1] === x && line[0][2] === y && line[1][0] === 'L' ? { x: line[1][1], y: line[1][2] } : null
-      content.dots.push({ x, y, r, team, facing: tip })
+      content.dots.push({ x, y, r, team, facing: tip, mark: 0 })
+    } else if (op.k === 'fill' && op.style === PAGE_BACKGROUND && isArcOnly(op.path) && TEAM_OF_STYLE.has(ops.at(i + 1)?.style ?? '')) {
+      // A hollow dot: the page's background ringed in the team's colour, after its facing line and before its arrow
+      const [, x, y, r] = op.path[0]
+      const ringed = TEAM_OF_STYLE.get(ops.at(i + 1)!.style!)!
+      const line = previous?.k === 'stroke' && previous.path?.length === 2 && previous.path[0][1] === x && previous.path[0][2] === y ? previous.path[1] : null
+      const arrow = ops.at(i + 2)
+      const tip = arrow?.k === 'fill' && arrow.style === '#ffffff' && arrow.path?.length === 3 ? arrow.path : null
+      content.dots.push({ x, y, r, team: ringed, facing: line ? { x: line[1], y: line[2] } : null, mark: !tip ? null : tip[2][2] < tip[0][2] ? 1 : -1 })
     } else if (op.k === 'fill' && isArcOnly(op.path)) {
       const [, x, y, r] = op.path[0]
       content.discs.push({ x, y, r, style: op.style ?? '', alpha: op.alpha ?? 1 })
-    } else if (op.k === 'stroke' && team && op.path?.length === 4 && op.path.every((p) => p[0] !== 'A')) {
-      const [a, b] = op.path as ['M' | 'L', number, number][]
-      content.crosses.push({ x: (a[1] + b[1]) / 2, y: (a[2] + b[2]) / 2, team })
+    } else if (op.k === 'stroke' && (op.style === CHALK || op.style === CHALK_DARK) && trunkOf(op.path ?? [])) {
+      // The chalk, over its dark edge and under the side's colour
+      content.bodies.push({ ...trunkOf(op.path ?? [])!, team: sideOf(ops.at(i + 1)?.style ?? ''), dark: op.style === CHALK_DARK })
     } else if (op.k === 'stroke' && op.style === '#ffffff' && isArcOnly(op.path)) {
       const [, x, y, r] = op.path[0]
       content.whiteRings.push({ x, y, r })
@@ -249,4 +283,11 @@ export function radarToCanvas(radar: { pos_x: number; pos_y: number; scale: numb
     const py = (radar.pos_y - y) / radar.scale
     return [draw.dx + (px - 1) * kx, draw.dy + (py - 1) * ky]
   }
+}
+
+/** The pixels from a point to a body's trunk (from the shoulders to the hips): the place of a death is on it */
+export function distanceToTrunk({ shoulders, hips }: IBody, x: number, y: number): number {
+  const [dx, dy] = [hips.x - shoulders.x, hips.y - shoulders.y]
+  const along = Math.min(1, Math.max(0, ((x - shoulders.x) * dx + (y - shoulders.y) * dy) / (dx * dx + dy * dy)))
+  return Math.hypot(x - shoulders.x - along * dx, y - shoulders.y - along * dy)
 }

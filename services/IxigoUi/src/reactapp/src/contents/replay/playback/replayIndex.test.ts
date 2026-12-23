@@ -102,7 +102,7 @@ describe("ReplayIndex", () => {
     });
     const index = new ReplayIndex(replay([victim]));
     expect(index.deathsAt(1015)).toEqual([]);
-    expect(index.deathsAt(1016)).toEqual([{ playerId: 5, name: "p5", team: TEAM_T, tick: 1016, x: 20, y: 0 }]);
+    expect(index.deathsAt(1016)).toMatchObject([{ playerId: 5, name: "p5", team: TEAM_T, tick: 1016, x: 20, y: 0, yaw: 0 }]);
     // The next round starts at 1024: the mark goes
     expect(index.deathsAt(1030)).toEqual([]);
   });
@@ -147,7 +147,7 @@ describe("ReplayIndex with the events of format 2", () => {
   it("marks a death at the kill's tick and where the demo says the victim died", () => {
     const index = new ReplayIndex(replay([shooter, victim], { kills: [kill({})] }));
     expect(index.deathsAt(1011)).toEqual([]);
-    expect(index.deathsAt(1012)).toEqual([{ playerId: 2, name: "p2", team: TEAM_T, tick: 1012, x: 33, y: 4 }]);
+    expect(index.deathsAt(1012)).toEqual([{ playerId: 2, name: "p2", team: TEAM_T, tick: 1012, x: 33, y: 4, z: 0, yaw: 0 }]);
   });
 
   it("removes the victim's dot from the kill's tick, not from the next frame", () => {

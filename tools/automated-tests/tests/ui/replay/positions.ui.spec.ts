@@ -1,14 +1,14 @@
 import { test, expect } from '../../../fixtures/test'
 import { DEMOS } from '../../../lib/demos'
-import { radarToCanvas, readFrame } from '../../../lib/probe/frame'
-import { deathsSoFar, framesInPlay, livingAt, tickOf, type IReplay } from '../../../lib/replay'
+import { distanceToTrunk, radarToCanvas, readFrame } from '../../../lib/probe/frame'
+import { deathsSoFar, frameOf, framesInPlay, livingAt, tickOf, type IReplay } from '../../../lib/replay'
 import { settings } from '../../../lib/settings'
 import { waitForReplay } from '../../../services/dem-manager/replays'
 
 // Every living player drawn where the demo puts them: a dot in the team's colour on the radar, at the
 // game position projected through the radar's own numbers (radars.json) onto where the page drew the
-// picture; the facing line along the player's yaw; the name above; an X in the team's colour where each
-// player of the round so far died. At moments spread over the game, paused on a frame's tick.
+// picture; the facing line along the player's yaw; the name above; the chalk outline of a body, in the
+// team's colour, where each player of the round so far died, its feet where they looked. At moments spread over the game, paused on a frame's tick.
 const TOLERANCE_PX = 0.5
 
 for (const demo of [DEMOS.quickInferno, DEMOS.longInferno]) {
@@ -48,10 +48,18 @@ for (const demo of [DEMOS.quickInferno, DEMOS.longInferno]) {
       }
 
       const deaths = deathsSoFar(replay, tick)
-      expect(drawn.crosses, `tick ${tick}: one X per death of the round so far`).toHaveLength(deaths.length)
+      expect(drawn.bodies, `tick ${tick}: one chalk outline per death of the round so far`).toHaveLength(deaths.length)
       for (const death of deaths) {
         const [x, y] = toCanvas(death.x!, death.y!)
-        expect(drawn.crosses.some((c) => Math.hypot(c.x - x, c.y - y) < TOLERANCE_PX), `tick ${tick}: an X where player ${death.victim} died`).toBe(true)
+        const at = frameOf(replay, death.tick)
+        const where = `tick ${tick}, player ${death.victim}, dead`
+        const body = drawn.bodies.find((b) => distanceToTrunk(b, x, y) < TOLERANCE_PX)
+        expect(body, `${where}: an outline over the place`).toBeDefined()
+        expect(body!.team, `${where}: the side`).toBe(replay.players.at(death.victim)!.team.at(at) === 3 ? 'CT' : 'T')
+        expect(body!.dark, `${where}: on the only floor`).toBe(false)
+        const lies = (Math.atan2(-(body!.hips.y - body!.shoulders.y), body!.hips.x - body!.shoulders.x) * 180) / Math.PI
+        const off = Math.abs(((lies - (replay.players.at(death.victim)!.yaw.at(at) ?? 0) + 540) % 360) - 180)
+        expect(off, `${where}: degrees between the way the body lies and where they looked`).toBeLessThan(0.5)
       }
     }
   })

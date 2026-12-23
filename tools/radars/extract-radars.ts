@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { addAliases, type Index, type IndexEntry, keysOf, moveDisplaced, officialNamesOf, type Origin, plainOwner, RADAR_FIXES } from "../lib/maps.ts";
+import { addAliases, DRAWN_FLOORS, type Index, type IndexEntry, keysOf, moveDisplaced, officialNamesOf, type Origin, plainOwner, RADAR_FIXES } from "../lib/maps.ts";
 import {
   extractFile,
   gameVersion,
@@ -52,6 +52,8 @@ interface RadarEntry extends IndexEntry {
   game_version?: string;
   workshop_id?: string;
   floors?: Floor[];
+  /** The building the floors are of (draw-floors.ts), in pixels of the picture: left, top, right, bottom */
+  floors_within?: number[];
   corrected?: string;
 }
 
@@ -273,6 +275,11 @@ function main(): number {
         for (const [png, image] of files) {
           fs.copyFileSync(png, path.join(opts.out, image));
           pictures++;
+        }
+        if (DRAWN_FLOORS.some((d) => d.map === map && d.workshopId === entry.workshop_id)) {
+          // Drawn from the mesh, not by the game: kept until they are drawn again on the new picture
+          if (old?.floors) Object.assign(entry, { floors: old.floors, floors_within: old.floors_within });
+          console.log(`  note: ${key} has floors of our own: run radars/draw-floors.ts again`);
         }
         radars[key] = entry;
         const floors = c.floors.length > 1 ? `, ${c.floors.length} floors` : "";

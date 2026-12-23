@@ -131,13 +131,15 @@ On the live site, on the iPhone:
 3. Turning the phone upright and sideways again while it plays: the layout follows, the replay goes on.
 4. No light band around the page.
 
+2026-12-22: in Safari the page held sideways "works great" (Marco: points 1 and 4). In Chrome for iPhone the bands stay and the page's right edge is cut: Chrome's own bug, left as it is at his word ([IX-077](../research/IX-077-phone-sideways.md)).
+
 ## Retrospective
 
 Written on 2026-12-18, at the release.
 
 - **What went well.** The research measured the map's share at seven sizes before any code, so the plan's choice (the column) came with its gain in numbers, and the page itself held every criterion in all three rounds. Keeping the canvas and the Share dialog in fixed slots across the two layouts kept the replay playing and the dialog open through a turn without any state moved.
 - **What did not.** Three rounds failed on the suite alone: each evaluator broke the page in ways the new spec let through (22 broken builds in all), because the spec checked the layout's numbers and not each control's working, nor its order, nor the map's fill after a turn. Criterion 1's factor came from the research's model instead of a measure on the built page. A spec for a layout should be broken on purpose against every control and every turn before the first round, and a target written from what the built page measures.
-- **Carried forward.** Marco's checklist on the iPhone and the light bands' screenshot; the code review's three leftovers (IX-084); the broken IX-062 and IX-077 rows of the backlog fixed after the merge.
+- **Carried forward.** Marco's checklist on the iPhone and the light bands' screenshot (their cause found on 2026-12-22: Chrome for iPhone, see the checklist); the code review's three leftovers (IX-084); the broken IX-062 and IX-077 rows of the backlog fixed after the merge.
 
 ## Research
 

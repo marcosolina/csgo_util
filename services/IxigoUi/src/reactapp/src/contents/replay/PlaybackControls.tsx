@@ -30,6 +30,8 @@ export interface IBackAction {
 interface IPlaybackControlsProps {
   index: ReplayIndex;
   clock: PlaybackClock;
+  /** The floor shown, for Share; 0 on a map with one */
+  floor?: number;
   /** Rows under the map (upright phones, tablets and PCs), or a column beside it on a phone held sideways (IX-062) */
   layout?: "rows" | "column";
   /** The column's top: the way back, the title and a note (the walked area's); in rows the page's header shows the first two, and the viewer the note above the map */
@@ -56,6 +58,7 @@ const ROUNDS_A_LINE = 5;
 const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
   index,
   clock,
+  floor = 0,
   layout = "rows",
   back,
   title,
@@ -65,7 +68,7 @@ const PlaybackControls: React.FC<IPlaybackControlsProps> = ({
 }) => {
   const { t } = useTranslation();
   const { tick, playing, speed } = usePlaybackState(clock);
-  const share = useShare(index, clock);
+  const share = useShare(index, clock, floor);
   const column = layout === "column";
   const roundIndex = index.roundIndexAt(tick);
   const roundsRef = useRef<HTMLDivElement>(null);

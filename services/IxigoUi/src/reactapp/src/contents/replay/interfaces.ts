@@ -1,6 +1,8 @@
 import { IReplay } from "../../services/dem-manager";
 import { IRadar } from "../../services/radars";
 import { INavMesh } from "./floor/navMesh";
+import { IFloorPictures } from "./floors/floorPicture";
+import { IMapFloor } from "./floors/mapFloors";
 import { ReplayOrigin } from "./navigation";
 
 /** What the replay page shows: one message per state, the viewer when ready */
@@ -14,6 +16,9 @@ export interface IUseReplayContentResult {
   /** The radar's key in radars.json (`<map>` or `<map>@<item>`), null with the walked area */
   radarKey: string | null;
   radarImage: HTMLImageElement | null;
+  /** The radar's floors, from the lowest up, and their pictures; none on a map with one, or when a picture did not load */
+  floors: IMapFloor[];
+  floorPictures: IFloorPictures | null;
   /** The UI has a radar for the map, but the players' positions fall outside it: the walked area is drawn instead */
   radarMismatch: boolean;
   /** The radar is still on its way (radars.json or its picture): the walked area is drawn meanwhile */

@@ -1,4 +1,5 @@
 import { GrenadeType } from "../../../services/dem-manager/replayInterfaces";
+import { IFloorMarks, ONE_FLOOR, opacityOf } from "../floors/FloorView";
 import { IGrenadeMoment } from "../playback/grenadeMoment";
 import { IPlayerSample } from "../playback/replayIndex";
 import { dotRadius } from "./drawPlayers";
@@ -18,17 +19,18 @@ export const GRENADE_COLORS: Record<GrenadeType, string> = {
 /** How far an HE's burst ring reaches, in world units */
 const HE_BURST_UNITS = 200;
 
-/** Under the players: each grenade in the air as a small marker of its colour with a fading trail, and the decoys at work */
-export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrenadeMoment, projection: IProjection, canvas: ICanvasSize) => {
+/** Under the players: each grenade in the air as a small marker of its colour with a fading trail, and the decoys at work; fainter on another floor */
+export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrenadeMoment, projection: IProjection, canvas: ICanvasSize, marks: IFloorMarks = ONE_FLOOR) => {
   const r = dotRadius(canvas);
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const flight of moment.flights) {
     const color = GRENADE_COLORS[flight.grenade.type];
+    const shown = opacityOf(marks.air(flight.at.x, flight.at.y, flight.at.z));
     const points = flight.trail.map((p) => projection.toCanvas(p.x, p.y));
     for (let i = 1; i < points.length; i++) {
-      ctx.globalAlpha = 0.15 + (0.6 * i) / points.length;
+      ctx.globalAlpha = (0.15 + (0.6 * i) / points.length) * shown;
       ctx.strokeStyle = color;
       ctx.lineWidth = Math.max(1.5, r / 3);
       ctx.beginPath();
@@ -37,7 +39,7 @@ export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrena
       ctx.stroke();
     }
     const [x, y] = projection.toCanvas(flight.at.x, flight.at.y);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = shown;
     ctx.fillStyle = color;
     ctx.strokeStyle = "#000";
     ctx.lineWidth = 1.5;
@@ -50,7 +52,7 @@ export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrena
     const [x, y] = projection.toCanvas(decoy.at.x, decoy.at.y);
     // A pulse every half second while it plays
     const pulse = (decoy.elapsed % 32) / 32;
-    ctx.globalAlpha = 1 - pulse;
+    ctx.globalAlpha = (1 - pulse) * opacityOf(marks.point(decoy.at.x, decoy.at.y, decoy.at.z));
     ctx.strokeStyle = GRENADE_COLORS.decoy;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -66,20 +68,22 @@ export const drawBurstsAndBlinded = (
   moment: IGrenadeMoment,
   samples: IPlayerSample[],
   projection: IProjection,
-  canvas: ICanvasSize
+  canvas: ICanvasSize,
+  marks: IFloorMarks = ONE_FLOOR
 ) => {
   const r = dotRadius(canvas);
   const scale = projection.pixelsPerUnit;
   ctx.save();
   for (const burst of moment.bursts) {
     const [x, y] = projection.toCanvas(burst.at.x, burst.at.y);
+    const shown = opacityOf(marks.air(burst.at.x, burst.at.y, burst.at.z));
     if (burst.grenade.type === "flash") {
-      drawFlash(ctx, x, y, burst.age, scale, burst.grenade.throwTick);
+      drawFlash(ctx, x, y, burst.age, scale, burst.grenade.throwTick, shown);
       continue;
     }
     const reach = HE_BURST_UNITS * scale;
     const eased = 1 - (1 - burst.age) ** 3;
-    ctx.globalAlpha = 1 - burst.age;
+    ctx.globalAlpha = (1 - burst.age) * shown;
     ctx.strokeStyle = GRENADE_COLORS.he;
     ctx.lineWidth = Math.max(2, r / 2);
     ctx.beginPath();
@@ -91,7 +95,7 @@ export const drawBurstsAndBlinded = (
     const sample = byIndex.get(blinded.player);
     if (!sample) continue;
     const [x, y] = projection.toCanvas(sample.x, sample.y);
-    ctx.globalAlpha = 0.25 + 0.75 * blinded.left;
+    ctx.globalAlpha = (0.25 + 0.75 * blinded.left) * opacityOf(marks.player(blinded.player));
     const glow = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.4);
     glow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
     glow.addColorStop(1, "rgba(255, 255, 255, 0)");
@@ -106,10 +110,10 @@ export const drawBurstsAndBlinded = (
 /**
  * A flashbang going off (IX-044): a white to pale blue glare that blooms quickly, eight rays (four long,
  * four short) at an angle of the grenade's own and a hot core, all fading out over the burst's time
- * (`age` from 0 to 1). No ring: the game has none.
+ * (`age` from 0 to 1). No ring: the game has none. `shown` is its opacity: less than 1 on another floor.
  */
-function drawFlash(ctx: CanvasRenderingContext2D, x: number, y: number, age: number, scale: number, seed: number) {
-  const fade = (1 - age) ** 1.6;
+function drawFlash(ctx: CanvasRenderingContext2D, x: number, y: number, age: number, scale: number, seed: number, shown: number) {
+  const fade = (1 - age) ** 1.6 * shown;
   const bloom = Math.min(1, age / FLASH_LOOK.bloomShare);
   const glare = Math.max(4, FLASH_LOOK.glareUnits * scale * (0.4 + 0.6 * (1 - (1 - bloom) ** 3)));
   ctx.globalAlpha = fade;
@@ -143,7 +147,7 @@ function drawFlash(ctx: CanvasRenderingContext2D, x: number, y: number, age: num
   }
 
   const core = Math.max(1.5, FLASH_LOOK.coreShare * FLASH_LOOK.glareUnits * scale * (1 - age));
-  ctx.globalAlpha = Math.min(1, fade * 1.2);
+  ctx.globalAlpha = Math.min(shown, fade * 1.2);
   ctx.fillStyle = "rgb(255, 253, 245)";
   ctx.beginPath();
   ctx.arc(x, y, core, 0, Math.PI * 2);

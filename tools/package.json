@@ -8,7 +8,7 @@
   },
   "scripts": {
     "check": "tsc -p tsconfig.json",
-    "test": "node --test lib/maps.test.ts maps/picker.test.ts radars/measure.test.ts"
+    "test": "node --test lib/maps.test.ts maps/picker.test.ts radars/measure.test.ts radars/draw-floors.test.ts"
   },
   "devDependencies": {
     "@laihoe/demoparser2": "^0.42.3",

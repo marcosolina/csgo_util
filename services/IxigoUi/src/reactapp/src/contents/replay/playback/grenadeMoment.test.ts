@@ -43,10 +43,10 @@ const replayWith = (grenades: IReplayGrenade[], blinds: IReplay["blinds"] = []):
 describe("positionOnPath", () => {
   it("places the grenade between two points of its path, the last one closer than a step", () => {
     const g = grenade({});
-    expect(positionOnPath(g, 1100)).toEqual({ x: 0, y: 0 });
-    expect(positionOnPath(g, 1102)).toEqual({ x: 20, y: 0 });
-    expect(positionOnPath(g, 1109)).toEqual({ x: 90, y: 0 });
-    expect(positionOnPath(g, 1110)).toEqual({ x: 100, y: 0 });
+    expect(positionOnPath(g, 1100)).toEqual({ x: 0, y: 0, z: 0 });
+    expect(positionOnPath(g, 1102)).toEqual({ x: 20, y: 0, z: 0 });
+    expect(positionOnPath(g, 1109)).toEqual({ x: 90, y: 0, z: 0 });
+    expect(positionOnPath(g, 1110)).toEqual({ x: 100, y: 0, z: 0 });
     expect(positionOnPath(g, 1099)).toBeNull();
     expect(positionOnPath(g, 1111)).toBeNull();
   });
@@ -57,12 +57,12 @@ describe("grenadeMomentAt", () => {
     const index = new ReplayIndex(replayWith([grenade({})]));
     const flying = grenadeMomentAt(index, 1106, 1, false);
     expect(flying.flights).toHaveLength(1);
-    expect(flying.flights[0].at).toEqual({ x: 60, y: 0 });
-    expect(flying.flights[0].trail[0]).toEqual({ x: 0, y: 0 });
+    expect(flying.flights[0].at).toEqual({ x: 60, y: 0, z: 0 });
+    expect(flying.flights[0].trail[0]).toEqual({ x: 0, y: 0, z: 0 });
     expect(flying.bursts).toEqual([]);
     const burst = grenadeMomentAt(index, 1112, 1, false);
     expect(burst.flights).toEqual([]);
-    expect(burst.bursts.map((b) => b.at)).toEqual([{ x: 100, y: 0 }]);
+    expect(burst.bursts.map((b) => b.at)).toEqual([{ x: 100, y: 0, z: 0 }]);
     expect(grenadeMomentAt(index, 1140, 1, false).bursts).toEqual([]);
   });
 

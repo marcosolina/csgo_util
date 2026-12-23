@@ -21,7 +21,7 @@ const ReplayContent = () => {
   // The page the replay was opened from: back there through the history, else (a link, a new tab) to the Dem files
   const from = originOf(location.state);
   const back = t(`${LANG_BASE_PATH}.${BACK_LABEL[from ?? "demFiles"]}`) as string;
-  const { state, replay, radar, radarKey, radarImage, radarMismatch, radarLoading, navMesh, retry } = useReplayContent(fileName);
+  const { state, replay, radar, radarKey, radarImage, floors, floorPictures, radarMismatch, radarLoading, navMesh, retry } = useReplayContent(fileName);
   const sideways = useSideways();
   const isWide = useWide();
   // Where the viewer puts the score and the clock: in the header, so they take nothing of the map's height
@@ -83,6 +83,8 @@ const ReplayContent = () => {
             radar={radar}
             radarKey={radarKey}
             radarImage={radarImage}
+            floors={floors}
+            floorPictures={floorPictures}
             radarMismatch={radarMismatch}
             radarLoading={radarLoading}
             navMesh={navMesh}

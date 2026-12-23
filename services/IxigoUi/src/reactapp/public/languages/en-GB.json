@@ -23,6 +23,7 @@
         "title": "Share",
         "replay": "This replay, from round 1",
         "moment": "This moment: round {{round}} from {{clock}}",
+        "momentOnFloor": "This moment: round {{round}} from {{clock}}, floor {{floor}}",
         "freezeTime": "freeze time {{time}}",
         "bombTime": "bomb {{time}}",
         "copy": "Copy",
@@ -35,7 +36,13 @@
       "address": {
         "badRound": "This replay has no round \"{{round}}\" (it has {{count}}): playing from round 1.",
         "badTime": "Round {{round}} lasts {{length}}, so \"{{time}}\" seconds is not in it: playing from the round's start.",
-        "noRounds": "This replay has no rounds: playing from its start."
+        "noRounds": "This replay has no rounds: playing from its start.",
+        "badFloor": "This map has no floor \"{{floor}}\" (it has {{floors}}): showing floor 0.",
+        "noFloors": "There are no floors to choose from here, so floor \"{{floor}}\" cannot be shown: showing the whole map."
+      },
+      "floors": {
+        "label": "Floor of the map",
+        "floor": "Floor {{number}}"
       },
       "errors": {
         "notFound": "This demo does not exist.",

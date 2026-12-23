@@ -42,6 +42,9 @@ export const DEMOS = {
   mirageFit: demo('2025-12-15', 'auto-20251215-2029-de_mirage-Counter-Strike_2.dem', 'de_mirage', 'the map fit'),
   cobblestoneCsgo: demo('2025-06-30', 'auto-20250630-1833-de_cbble_csgo-Counter-Strike_2.dem', 'de_cbble_csgo', 'no radar: the walked area and its note'),
   onePosition: demo('2024-12-16', 'auto-20241216-2054-de_inferno-Counter-Strike_2.dem', 'de_inferno', 'one player who never moves: the fit must not zoom into one point'),
+  vertigo: demo('2026-01-05', 'auto-20260105-1952-de_vertigo-Counter-Strike_2.dem', 'de_vertigo', 'two floors, players on both most of the time', 'cs2', 'de_vertigo'),
+  palais: demo('2025-09-01', 'auto-20250901-1914-de_palais-Counter-Strike_2.dem', 'de_palais', 'three floors, stairs between them', 'cs2', 'de_palais'),
+  train: demo('2026-12-07', 'auto-20261207-1956-de_train-Counter-Strike_2.dem', 'de_train', 'two floors drawn alike nearly everywhere', 'cs2', 'de_train'),
   csgoMirage: demo('2020-08-24', 'auto0-20200824-194807-729935008-de_mirage-IXI-GO__Monday_Nights.dem', 'de_mirage', 'a CSGO demo: no Watch button, 422 DEM0011', 'csgo'),
 } as const satisfies Record<string, IDemo>
 

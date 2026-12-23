@@ -4,6 +4,8 @@ Last updated: 2026-12-23
 
 ## Current iteration
 
+**Iteration 15: the replay in 3D (IX-102). Plan approved by Marco on 2026-12-23; coded, the code review's nine findings fixed, round 1 of the evaluation failed on three criteria, fixed with a fault of the floors Marco found; round 2 failed on two (throws at the edge of a floor, and what the suite did not look at), fixed with a gap under Nuke's silo Marco found; round 3 passed on all eleven, with the whole default suite (749 tests). To be merged at Marco's word of the day ("if it passes, commit, push, raise the PR and merge it").** Research done on 2026-12-23: [IX-109](research/IX-109-3d-view.md) (under 1 ms of work a frame on the PC, every map with a mesh, everything the flat view shows). [Iteration file](iterations/iteration-15-3d-view.md).
+
 **Iteration 14: two-floor maps, Lake's house among them, a shared moment at its exact time, and a quicker Dem files page (IX-015, IX-105, IX-103, IX-104). Live since 2026-12-23; closes after Marco's checklist.** Merged with PR #220 at Marco's word of the night, deployed by Jenkins #30 (quick, the database kept) and checked on the live site. Three evaluation rounds: round 1 failed on five points around the change, round 2 on the first tap of the Dem files page alone, all fixed; round 3 passed, with the whole default suite (669 tests). [Iteration file](iterations/iteration-14-two-floor-maps.md). Research: [IX-101](research/IX-101-two-floor-maps.md) (eight maps with several floors; on Vertigo and Palais our players are on two floors in over 80% of the moments).
 
 **Iteration 13: the players' panels, the clock, the kill feed and the timeline's marks (IX-013, IX-014), and a deploy that keeps the database when nothing of the statistics changed (IX-100, added by Marco on 2026-12-22). Live since 2026-12-22; closes after Marco's checklist.** Merged with PR #217, deployed by Jenkins #27 in about two minutes, the first deploy that kept the database, and checked on the live site. Research done on 2026-12-22: [IX-099](research/IX-099-player-panels.md). [Iteration file](iterations/iteration-13-player-panels.md).
@@ -43,6 +45,7 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | IX-083 | Iteration 11, RCON: live; Marco's checklist (typing the password on the live site) | Marco |
 | IX-073 | Iteration 12: live; Marco's checklist on the PC and the iPhone | Marco |
 | IX-013 | Iteration 13: live; Marco's checklist on the PC and the iPhone (8x too) | Marco |
+| IX-102 | Iteration 15: passed, to be merged | Claude |
 | IX-015 | Iteration 14: live; Marco's checklist on the PC and the iPhone | Marco |
 
 ## Iterations
@@ -63,7 +66,7 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | 12 | The Stats pages' tables kept as left after a replay: the recent matches on the page left (with its size, sort, grouping, filter and the place on the screen), a match's rounds opened as they were (IX-073, Marco's find of 2026-12-17; put after IX-062 at his choice) | Live since 2026-12-22 (PR #216); closes after Marco's checklist |
 | 13 | Milestone 3: player and team panels, round clock, score, kill feed, timeline markers; deploys that keep the database (IX-100) | Live since 2026-12-22 (PR #217); closes after Marco's checklist |
 | 14 | Milestone 4: two-floor maps, the floor chosen on the screen (IX-015); the storeys of Lake's house (IX-105); a shared moment opens at its exact time and on its floor (IX-103); the Dem files page's nights open without a stop (IX-104) | Live since 2026-12-23 (PR #220); closes after Marco's checklist |
-| 15 | The replay in 3D: a button that tilts the map as in Google Maps, on the walkable floor's real heights, for every map with a mesh (IX-102, Marco's wish of 2026-12-22, from his mock-up) | |
+| 15 | The replay in 3D: a button that tilts the map as in Google Maps, on the walkable floor's real heights, for every map with a mesh (IX-102, Marco's wish of 2026-12-22, from his mock-up) | In progress |
 | 16 | Milestone 5: what is left of merge and deploy (done early with iteration 3; each accepted iteration is now merged): the first view measured on the mini PC (IX-016), IX-029, IX-030 | |
 | 17 | Replays of the CSGO demos, 2020 to 2023 (IX-019); moved from Later by Marco on 2026-12-17 | |
 | 18 | The 3D replay viewer: the same replay on the map's geometry, and what a selected player sees (IX-017: IX-018, IX-020); moved from Later by Marco on 2026-12-17 | |

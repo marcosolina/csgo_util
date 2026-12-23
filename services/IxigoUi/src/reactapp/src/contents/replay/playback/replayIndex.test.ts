@@ -147,7 +147,7 @@ describe("ReplayIndex with the events of format 2", () => {
   it("marks a death at the kill's tick and where the demo says the victim died", () => {
     const index = new ReplayIndex(replay([shooter, victim], { kills: [kill({})] }));
     expect(index.deathsAt(1011)).toEqual([]);
-    expect(index.deathsAt(1012)).toEqual([{ playerId: 2, name: "p2", team: TEAM_T, tick: 1012, x: 33, y: 4, z: 0, yaw: 0 }]);
+    expect(index.deathsAt(1012)).toEqual([{ playerId: 2, index: 1, name: "p2", team: TEAM_T, tick: 1012, x: 33, y: 4, z: 0, yaw: 0 }]);
   });
 
   it("removes the victim's dot from the kill's tick, not from the next frame", () => {
@@ -157,11 +157,12 @@ describe("ReplayIndex with the events of format 2", () => {
   });
 
   it("places any player, dead or alive, between two frames", () => {
-    const index = new ReplayIndex(replay([shooter, victim]));
-    expect(index.positionAt(1, 1020)).toEqual({ x: 35, y: 0 });
-    expect(index.positionAt(0, 1036)).toEqual({ x: 2050, y: 0 });
-    // A teleport between two frames: no gliding
-    expect(index.positionAt(0, 1028)).toEqual({ x: 300, y: 0 });
+    const climbing = shooter.x.map((_, i) => i * 16);
+    const index = new ReplayIndex(replay([{ ...shooter, z: climbing }, { ...victim, z: climbing }]));
+    expect(index.positionAt(1, 1020)).toEqual({ x: 35, y: 0, z: 40 });
+    expect(index.positionAt(0, 1036)).toEqual({ x: 2050, y: 0, z: 72 });
+    // A teleport between two frames: no gliding, in height neither
+    expect(index.positionAt(0, 1028)).toEqual({ x: 300, y: 0, z: 48 });
     expect(index.positionAt(7, 1000)).toBeNull();
   });
 

@@ -100,6 +100,8 @@ test('a CSGO match has no Watch', async ({ page, request, statsPage }) => {
   const demosAnswered = page.waitForResponse((response) => response.url().includes('/charts/view/MATCH_STATS'))
   await statsPage.gotoRecentMatches()
   await demosAnswered
+  // The newest matches are CS2's and have theirs, so the page has drawn the answer (the last page can hold the 2020 game alone)
+  await expect(statsPage.rows().getByTestId('watch-replay').first()).toBeVisible()
   const row = statsPage.matchRow(id)
   // Newest first, 10 a page: the 2020 game is on a later page
   for (let pages = 0; pages < 5 && (await row.count()) === 0; pages++) {
@@ -107,8 +109,6 @@ test('a CSGO match has no Watch', async ({ page, request, statsPage }) => {
     if ((await row.count()) === 0) await statsPage.nextPage()
   }
   await expect(row).toHaveCount(1)
-  // The page's CS2 matches have theirs, so the page has drawn the answer
-  await expect(statsPage.rows().getByTestId('watch-replay').first()).toBeVisible()
   await expect(row.getByTestId('watch-replay')).toHaveCount(0)
 })
 

@@ -1,5 +1,5 @@
 import { ReplayIndex } from "../playback/replayIndex";
-import { FLOOR_PARAM, ROUND_PARAM, TIME_PARAM } from "../playback/addressStart";
+import { FLOOR_PARAM, ROUND_PARAM, TIME_PARAM, VIEW_3D, VIEW_PARAM } from "../playback/addressStart";
 import { replayPath } from "../navigation";
 
 /** A moment of a replay as its address gives it: the round, and seconds from the start of its timeline, to a hundredth */
@@ -30,6 +30,14 @@ export const momentOf = (index: ReplayIndex, tick: number): IShareMoment | null 
 /** The replay's link, whole (with the site's origin), from round 1 */
 export const replayLink = (origin: string, fileName: string): string => `${origin}${replayPath(fileName)}`;
 
-/** The link to a moment of the replay, on the floor shown when it is not the main one */
-export const momentLink = (origin: string, fileName: string, moment: IShareMoment, floor = 0): string =>
-  `${origin}${replayPath(fileName, `?${ROUND_PARAM}=${moment.round}&${TIME_PARAM}=${moment.seconds}${floor === 0 ? "" : `&${FLOOR_PARAM}=${floor}`}`)}`;
+/** What a moment is shared in: the 3D view (IX-102), or the flat map on one of its floors */
+export interface ISharedView {
+  floor: number;
+  isThree: boolean;
+}
+
+/** The link to a moment of the replay: in the 3D view when it is shown, else on the floor shown when it is not the main one */
+export const momentLink = (origin: string, fileName: string, moment: IShareMoment, { floor, isThree }: ISharedView): string => {
+  const view = isThree ? `&${VIEW_PARAM}=${VIEW_3D}` : floor === 0 ? "" : `&${FLOOR_PARAM}=${floor}`;
+  return `${origin}${replayPath(fileName, `?${ROUND_PARAM}=${moment.round}&${TIME_PARAM}=${moment.seconds}${view}`)}`;
+};

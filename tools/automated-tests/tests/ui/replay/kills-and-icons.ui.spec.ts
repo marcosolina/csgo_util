@@ -116,6 +116,8 @@ test("the icon above each name is the weapon in the player's hand", async ({ req
   await replayPage.recordDrawing()
   await replayPage.goto(demo.file)
   await replayPage.ready()
+  // The icons' file can come after the map
+  await replayPage.page.waitForLoadState('networkidle')
   const numbers = new Map(Object.entries(radars)).get(demo.map)!
 
   let checked = 0

@@ -2,7 +2,7 @@ import { teamColor } from "../constants";
 import { IFloorMarks, ONE_FLOOR, opacityOf } from "../floors/FloorView";
 import { IMoment } from "../playback/moment";
 import { dotRadius } from "./drawPlayers";
-import { ICanvasSize, IProjection } from "./projection";
+import { bodyOn, ICanvasSize, IProjection } from "./projection";
 
 /** A bullet's line: a paler yellow than the flash at the gun, so the line does not hide the map */
 const TRACER_COLOR = "255, 236, 150";
@@ -22,11 +22,12 @@ export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment
   ctx.save();
   ctx.lineCap = "round";
   for (const tracer of moment.tracers) {
-    const [x0, y0] = projection.toCanvas(tracer.from.x, tracer.from.y);
-    const [x1, y1] = projection.toCanvas(tracer.to.x, tracer.to.y);
+    const [x0, y0] = bodyOn(projection, tracer.from, tracer.shooter);
+    // A bullet that hit no one stays on the floor it was fired on
+    const [x1, y1] = bodyOn(projection, tracer.to, tracer.victim ?? tracer.shooter);
     const alpha = (0.25 + 0.75 * tracer.fade) * opacityOf(marks.player(tracer.shooter));
     ctx.strokeStyle = `rgba(${TRACER_COLOR}, ${alpha})`;
-    ctx.lineWidth = tracer.hit ? 1.5 : 1;
+    ctx.lineWidth = tracer.victim === null ? 1 : 1.5;
     ctx.beginPath();
     ctx.moveTo(x0, y0);
     ctx.lineTo(x1, y1);
@@ -34,11 +35,11 @@ export const drawShotsAndKills = (ctx: CanvasRenderingContext2D, moment: IMoment
   }
 
   for (const kill of moment.kills) {
-    const [x1, y1] = projection.toCanvas(kill.to.x, kill.to.y);
+    const [x1, y1] = bodyOn(projection, kill.to, kill.victim);
     const fade = 0.3 + 0.7 * kill.fade;
     if (kill.from) {
       ctx.globalAlpha = fade * (kill.killer === null ? 1 : opacityOf(marks.player(kill.killer)));
-      const [x0, y0] = projection.toCanvas(kill.from.x, kill.from.y);
+      const [x0, y0] = bodyOn(projection, kill.from, kill.killer);
       const line = () => {
         ctx.beginPath();
         ctx.moveTo(x0, y0);
@@ -73,7 +74,7 @@ export const drawHits = (ctx: CanvasRenderingContext2D, moment: IMoment, project
   const r = dotRadius(canvas);
   ctx.save();
   for (const hit of moment.hits) {
-    const [x, y] = projection.toCanvas(hit.at.x, hit.at.y);
+    const [x, y] = bodyOn(projection, hit.at, hit.victim);
     ctx.strokeStyle = `rgba(${HIT_COLOR}, ${(0.3 + 0.7 * hit.fade) * opacityOf(marks.player(hit.victim))})`;
     ctx.lineWidth = Math.max(2, r / 2.5);
     ctx.beginPath();

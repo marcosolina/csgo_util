@@ -1,5 +1,6 @@
 import { IReplay } from "../../../services/dem-manager";
 import { IRadar } from "../../../services/radars";
+import { forgetWhenLost } from "./lostCanvases";
 import { ICanvasSize, IInsets, IProjection, isInPlay, IWorldBounds, NO_INSETS, radarRect } from "./projection";
 
 /** The page's background, under every map */
@@ -10,7 +11,8 @@ export const BACKGROUND_RGB: [number, number, number] = [18, 18, 18];
 export type RadarImage = HTMLImageElement | HTMLCanvasElement;
 
 /** Each radar picture less its outermost ring of pixels, made once: see drawRadar */
-const innerPictures = new WeakMap<RadarImage, HTMLCanvasElement>();
+let innerPictures = new WeakMap<RadarImage, HTMLCanvasElement>();
+forgetWhenLost(() => (innerPictures = new WeakMap()));
 
 const innerPicture = (image: RadarImage, width: number, height: number): HTMLCanvasElement | null => {
   const made = innerPictures.get(image);

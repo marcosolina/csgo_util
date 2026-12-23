@@ -3,6 +3,7 @@ import { installCanvasProbe } from '../lib/probe/canvasProbe'
 import type { ICard, IKillLine } from '../lib/panels'
 import type { IMapDraw, IRecordedFrame } from '../lib/probe/frame'
 import { settings } from '../lib/settings'
+import type { IStanding, IThreeDrawn } from '../lib/three'
 
 /** A box in game units. */
 export interface IWorldBox {
@@ -112,8 +113,11 @@ export class ReplayPage {
   /** Share, beside the speeds, and the dialog it opens. */
   readonly share: Locator
   readonly shareDialog: Locator
-  /** The switch between a map's floors; not there on a map with one. */
+  /** The switch between a map's floors; not there on a map with one, nor in the 3D view. */
   readonly floors: Locator
+  /** The button from the flat map to the 3D view and back, and the 3D view's canvas. */
+  readonly viewSwitch: Locator
+  readonly three: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -144,6 +148,8 @@ export class ReplayPage {
     this.share = page.getByTestId('replay-share')
     this.shareDialog = page.getByTestId('replay-share-dialog')
     this.floors = page.getByTestId('replay-floors')
+    this.viewSwitch = page.getByTestId('replay-view')
+    this.three = page.getByTestId('replay-3d')
   }
 
   /** The page's address for a demo file, with a query string (`?round=7&t=83`) when given. */
@@ -270,6 +276,93 @@ export class ReplayPage {
   /** The switch's button for a floor, by its number (0 is the main one). */
   floor(number: number): Locator {
     return this.page.getByTestId(`replay-floor-${number}`)
+  }
+
+  /** What the 3D view drew last, or null while the flat map is shown. */
+  async threeDrawn(): Promise<IThreeDrawn | null> {
+    return this.page.evaluate(() => {
+      type Drawn = {
+        camera: { matrix: Float32Array }
+        hold: { turn: number; tilt: number; zoom: number }
+        change: number
+        living: number[]
+        moment: {
+          men: (IStanding & { dead?: number })[]
+          outlines: (IStanding & { team: number; ink: number })[]
+          decals: { lift: number; squares(): Float32Array }[]
+          puffs: { at: [number, number, number]; radius: number }[]
+          flames: { at: [number, number, number]; height: number }[]
+          seconds: number
+        }
+      }
+      const drawn = (window as unknown as { __ixigoReplay3d?: () => Drawn | null }).__ixigoReplay3d?.()
+      if (!drawn) return null
+      const { men, outlines, decals, puffs, flames, seconds } = drawn.moment
+      const standing = ({ at, size, yaw }: IStanding): IStanding => ({ at, size, yaw })
+      /** The middle of what its squares cover: x, y, z and two more numbers for each corner */
+      const middleOf = ({ lift, squares }: Drawn['moment']['decals'][number]): [number, number, number] => {
+        const corners = squares()
+        const middle = (axis: number) => {
+          const values = corners.filter((_, i) => i % 5 === axis)
+          return values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
+        }
+        return [middle(0), middle(1), middle(2) + lift]
+      }
+      const alive = men.filter((man) => man.dead === undefined)
+      return {
+        matrix: [...drawn.camera.matrix],
+        turn: drawn.hold.turn,
+        tilt: drawn.hold.tilt,
+        zoom: drawn.hold.zoom,
+        change: drawn.change,
+        seconds,
+        living: alive.map((man, i) => ({ ...standing(man), player: drawn.living.at(i)! })),
+        fallen: men.flatMap((man) => (man.dead === undefined ? [] : [{ ...standing(man), dead: man.dead }])),
+        outlines: outlines.map((outline) => ({ ...standing(outline), team: outline.team, ink: outline.ink })),
+        decals: decals.map(middleOf),
+        puffs: puffs.map(({ at, radius }) => ({ at, radius })),
+        flames: flames.map(({ at, height }) => ({ at, height })),
+      }
+    })
+  }
+
+  /** Waits until the 3D view is there, the change from the flat map over, and returns what it drew. */
+  async threeShown(): Promise<IThreeDrawn> {
+    await this.page.waitForFunction(() => (window as unknown as { __ixigoReplay3d?: () => { change: number } | null }).__ixigoReplay3d?.()?.change === 1, undefined, { timeout: 20_000 })
+    return (await this.threeDrawn())!
+  }
+
+  /** Waits until the flat map is back. */
+  async flatShown(): Promise<void> {
+    await this.page.waitForFunction(() => (window as unknown as { __ixigoReplay3d?: () => unknown }).__ixigoReplay3d?.() === null, undefined, { timeout: 10_000 })
+  }
+
+  /**
+   * Pauses at a tick in the 3D view and returns what stands on its map and what is drawn over it, once the names have
+   * come to rest.
+   */
+  async threeAt(tick: number, tickRate: number): Promise<{ drawn: IThreeDrawn; frame: IRecordedFrame }> {
+    await this.pauseAt(tick)
+    // In one go in the page: waitForFunction does not wait for an answer that itself takes a few frames
+    const isAtRest = await this.page.evaluate(
+      async (seconds) => {
+        const drawn = () => (window as unknown as { __ixigoReplay3d?: () => { moment: { seconds: number }; labels: unknown } | null }).__ixigoReplay3d?.()
+        let before = ''
+        let same = 0
+        for (const until = performance.now() + 15_000; same < 5 && performance.now() < until; ) {
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+          const shown = drawn()
+          const now = shown && Math.abs(shown.moment.seconds - seconds) < 1e-6 ? JSON.stringify(shown.labels) : ''
+          same = now !== '' && now === before ? same + 1 : 0
+          before = now
+        }
+        return same === 5
+      },
+      tick / tickRate,
+    )
+    if (!isAtRest) throw new Error(`the 3D view did not come to rest at tick ${tick}`)
+    const frame = await this.page.evaluate(() => (window as unknown as { __probe: { frames: IRecordedFrame[] } }).__probe.frames.at(-1)!)
+    return { drawn: (await this.threeDrawn())!, frame }
   }
 
   /** The colour of the map's canvas at points given in its CSS pixels: red, green, blue. */

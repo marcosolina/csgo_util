@@ -52,3 +52,11 @@ export type DemoKey = keyof typeof DEMOS
 
 /** Every named demo, in the order above. */
 export const ALL_DEMOS: readonly IDemo[] = Object.values(DEMOS)
+
+/** Games for the replay's checks alone: those of the Stats pages, whose tables and saved pictures hold the named games, leave them out. */
+export const REPLAY_DEMOS = {
+  nukeBox: demo('2026-04-27', 'auto-20260427-1924-de_nuke-Counter-Strike_2.dem', 'de_nuke', 'players on boxes and rails over the other floor, a bomb planted on one: where the mesh has no ground of their floor'),
+} as const satisfies Record<string, IDemo>
+
+/** Every demo the suite plays: what the setup downloads and has built. */
+export const PLAYED_DEMOS: readonly IDemo[] = [...ALL_DEMOS, ...Object.values(REPLAY_DEMOS)]

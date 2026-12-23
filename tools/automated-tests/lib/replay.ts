@@ -56,6 +56,7 @@ export interface IReplayBombEvent {
   player: number | null
   x: number | null
   y: number | null
+  z: number | null
   kit?: boolean | null
   /** A start that stopped short: the frame tick where it stopped. */
   stopTick?: number
@@ -63,12 +64,15 @@ export interface IReplayBombEvent {
 
 export interface IReplayGrenade {
   type: 'he' | 'flash' | 'smoke' | 'molotov' | 'incendiary' | 'decoy'
+  /** An index into players. */
+  thrower: number | null
   throwTick: number
   landTick: number
   detonateTick: number | null
   endTick: number | null
   x: number | null
   y: number | null
+  z: number | null
   /** x, y, z, ... a point every 4 ticks from throwTick */
   path: number[]
 }
@@ -78,7 +82,9 @@ export interface IReplayShot {
   tick: number
   player: number
   item: number | null
+  /** Where the bullet goes, degrees; a positive pitch is down. */
   yaw: number
+  pitch: number
 }
 
 /** A player hurt (FORMAT.md, Hits). */
@@ -120,6 +126,30 @@ export const tickOf = (replay: IReplay, frame: number): number => replay.firstTi
 
 /** The frame at a tick (the one at or before it). */
 export const frameOf = (replay: IReplay, tick: number): number => Math.floor((tick - replay.firstTick) / replay.sampleEvery)
+
+/** A step longer than this between two frames is no way walked: the player was moved, in game units. */
+const MOVED = 300
+
+/** Where a player is at any tick, x, y, z: on the way between the two frames around it. */
+export function positionAt(replay: IReplay, player: number, tick: number): [number, number, number] | null {
+  const p = replay.players.at(player)!
+  const frame = (tick - replay.firstTick) / replay.sampleEvery
+  const at = (f: number): [number, number, number] | null => {
+    const [x, y] = [p.x.at(f), p.y.at(f)]
+    return x == null || y == null ? null : [x, y, p.z.at(f) ?? 0]
+  }
+  const from = at(Math.floor(frame))
+  const to = at(Math.min(replay.frameCount - 1, Math.floor(frame) + 1))
+  if (!from || !to || Math.hypot(to[0] - from[0], to[1] - from[1]) > MOVED) return from
+  const share = frame - Math.floor(frame)
+  return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share]
+}
+
+/** A grenade's path has a point every so many ticks. */
+export const PATH_EVERY = 4
+
+/** The points of a grenade's path, x, y, z, the first at its throw and one every PATH_EVERY ticks. */
+export const pathOf = ({ path }: IReplayGrenade): [number, number, number][] => Array.from({ length: Math.floor(path.length / 3) }, (_, i) => [path.at(i * 3)!, path.at(i * 3 + 1)!, path.at(i * 3 + 2)!])
 
 /** The players on the map at a frame: alive, on T or CT, with a position. */
 export function livingAt(replay: IReplay, frame: number) {

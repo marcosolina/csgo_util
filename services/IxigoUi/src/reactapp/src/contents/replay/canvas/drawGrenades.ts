@@ -5,7 +5,7 @@ import { IPlayerSample } from "../playback/replayIndex";
 import { dotRadius } from "./drawPlayers";
 import { FLASH_LOOK } from "./effects/effectLook";
 import { hash01 } from "./effects/noise";
-import { ICanvasSize, IProjection } from "./projection";
+import { bodyOn, ICanvasSize, IProjection, scaleOn } from "./projection";
 
 /** A colour per grenade type, for its marker and trail */
 export const GRENADE_COLORS: Record<GrenadeType, string> = {
@@ -28,7 +28,8 @@ export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrena
   for (const flight of moment.flights) {
     const color = GRENADE_COLORS[flight.grenade.type];
     const shown = opacityOf(marks.air(flight.at.x, flight.at.y, flight.at.z));
-    const points = flight.trail.map((p) => projection.toCanvas(p.x, p.y));
+    // All its trail is on the floor the grenade is over now
+    const points = flight.trail.map((p) => projection.toCanvas(p.x, p.y, p.z, flight));
     for (let i = 1; i < points.length; i++) {
       ctx.globalAlpha = (0.15 + (0.6 * i) / points.length) * shown;
       ctx.strokeStyle = color;
@@ -38,7 +39,9 @@ export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrena
       ctx.lineTo(points[i][0], points[i][1]);
       ctx.stroke();
     }
-    const [x, y] = projection.toCanvas(flight.at.x, flight.at.y);
+    const [x, y] = projection.toCanvas(flight.at.x, flight.at.y, flight.at.z, flight);
+    const ground = projection.three?.toGround(flight.at, flight);
+    if (ground) drawHeight(ctx, x, y, ground, r);
     ctx.globalAlpha = shown;
     ctx.fillStyle = color;
     ctx.strokeStyle = "#000";
@@ -49,7 +52,7 @@ export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrena
     ctx.stroke();
   }
   for (const decoy of moment.decoys) {
-    const [x, y] = projection.toCanvas(decoy.at.x, decoy.at.y);
+    const [x, y] = projection.toCanvas(decoy.at.x, decoy.at.y, decoy.at.z, decoy);
     // A pulse every half second while it plays
     const pulse = (decoy.elapsed % 32) / 32;
     ctx.globalAlpha = (1 - pulse) * opacityOf(marks.point(decoy.at.x, decoy.at.y, decoy.at.z));
@@ -62,6 +65,21 @@ export const drawGrenadeFlights = (ctx: CanvasRenderingContext2D, moment: IGrena
   ctx.restore();
 };
 
+/** How high a grenade flies, in the 3D view: a thin line down to its shadow on the ground */
+function drawHeight(ctx: CanvasRenderingContext2D, x: number, y: number, [groundX, groundY]: [number, number], r: number) {
+  ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(groundX, groundY);
+  ctx.stroke();
+  ctx.fillStyle = "#000";
+  ctx.beginPath();
+  ctx.ellipse(groundX, groundY, r * 0.6, r * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 /** Over the players: the HE bursts, the flashbangs going off, and a white halo on every player still blinded, fading as the blindness ends */
 export const drawBurstsAndBlinded = (
   ctx: CanvasRenderingContext2D,
@@ -72,10 +90,10 @@ export const drawBurstsAndBlinded = (
   marks: IFloorMarks = ONE_FLOOR
 ) => {
   const r = dotRadius(canvas);
-  const scale = projection.pixelsPerUnit;
   ctx.save();
   for (const burst of moment.bursts) {
-    const [x, y] = projection.toCanvas(burst.at.x, burst.at.y);
+    const [x, y] = projection.toCanvas(burst.at.x, burst.at.y, burst.at.z, burst);
+    const scale = scaleOn(projection, burst.at, burst);
     const shown = opacityOf(marks.air(burst.at.x, burst.at.y, burst.at.z));
     if (burst.grenade.type === "flash") {
       drawFlash(ctx, x, y, burst.age, scale, burst.grenade.throwTick, shown);
@@ -94,7 +112,7 @@ export const drawBurstsAndBlinded = (
   for (const blinded of moment.blinded) {
     const sample = byIndex.get(blinded.player);
     if (!sample) continue;
-    const [x, y] = projection.toCanvas(sample.x, sample.y);
+    const [x, y] = bodyOn(projection, sample, sample.index);
     ctx.globalAlpha = (0.25 + 0.75 * blinded.left) * opacityOf(marks.player(blinded.player));
     const glow = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.4);
     glow.addColorStop(0, "rgba(255, 255, 255, 0.95)");

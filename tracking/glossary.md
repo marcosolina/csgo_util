@@ -14,5 +14,6 @@ Terms this work uses, explained once. Added the first time a term appears.
 | Source 2 Viewer | An open source tool (ValveResourceFormat) that opens Valve's packages and converts their files; it has a command-line version. |
 | Footprint | Our fallback picture for a map without a radar: every position players stood on, drawn as the walkable area. |
 | Walking skeleton | The thinnest version of a feature that goes through the whole chain from end to end, built first to prove the riskiest parts. |
+| WebGL2 | How a web page draws with the graphics card: the page sends it shapes and pictures, and small programs of its own (shaders) say where each corner goes and what colour each pixel has. Every browser has it since 2021. The replay's 3D view is drawn with it. |
 | Evaluator | The separate agent that checks a task against its `Done when` list on the running system ([evaluator.md](evaluator.md)). |
 | Item definition index | The game's number for an item type (61 is the USP-S, 49 the C4), the same in every demo whatever the skin. The demo gives it for the weapon each player holds (`item_def_idx`) and for each bullet; the game's `items_game.txt` names it, and that name finds the weapon's icon. |

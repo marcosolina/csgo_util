@@ -3,7 +3,7 @@ import { IFloorMarks, ONE_FLOOR, opacityOf } from "../floors/FloorView";
 import { BOMB_TIMER_SECONDS, IBombState } from "../playback/bombState";
 import { IPlayerSample } from "../playback/replayIndex";
 import { dotRadius, ELSEWHERE_LABEL } from "./drawPlayers";
-import { ICanvasSize, IProjection } from "./projection";
+import { bodyOn, ICanvasSize, IProjection, scaleOn } from "./projection";
 import { WeaponIcons } from "./weaponIcons";
 
 const C4_ITEM = 49;
@@ -46,13 +46,13 @@ export const drawBombOnMap = (ctx: CanvasRenderingContext2D, state: IBombState, 
   ctx.save();
   if (state.dropped) {
     ctx.globalAlpha = opacityOf(marks.point(state.dropped.x, state.dropped.y, state.dropped.z));
-    const [x, y] = projection.toCanvas(state.dropped.x, state.dropped.y);
+    const [x, y] = projection.toCanvas(state.dropped.x, state.dropped.y, state.dropped.z, "bomb");
     drawC4(ctx, icons, x, y, r * 1.6, BOMB_COLOR);
   }
   const shown = state.planted ? opacityOf(marks.point(state.planted.x, state.planted.y, state.planted.z)) : 1;
   ctx.globalAlpha = shown;
   if (state.planted && state.exploded === null) {
-    const [x, y] = projection.toCanvas(state.planted.x, state.planted.y);
+    const [x, y] = projection.toCanvas(state.planted.x, state.planted.y, state.planted.z, "bomb");
     const color = state.defused ? CT_COLOR : BOMB_COLOR;
     if (!state.defused) {
       // The ring empties over the bomb's time; it blinks faster in the last 10 s
@@ -65,9 +65,9 @@ export const drawBombOnMap = (ctx: CanvasRenderingContext2D, state: IBombState, 
     drawC4(ctx, icons, x, y, r * 1.6, color);
   }
   if (state.exploded !== null && state.exploded < EXPLOSION_SECONDS && state.planted) {
-    const [x, y] = projection.toCanvas(state.planted.x, state.planted.y);
+    const [x, y] = projection.toCanvas(state.planted.x, state.planted.y, state.planted.z, "bomb");
     const age = state.exploded / EXPLOSION_SECONDS;
-    const reach = EXPLOSION_UNITS * projection.pixelsPerUnit * (1 - (1 - age) ** 3);
+    const reach = EXPLOSION_UNITS * scaleOn(projection, state.planted, "bomb") * (1 - (1 - age) ** 3);
     const glow = ctx.createRadialGradient(x, y, 0, x, y, Math.max(6, reach));
     glow.addColorStop(0, `rgba(255, 200, 80, ${0.9 * (1 - age)})`);
     glow.addColorStop(0.6, `rgba(255, 82, 82, ${0.5 * (1 - age)})`);
@@ -95,7 +95,7 @@ export const drawBombOnPlayers = (
   ctx.save();
   const carrier = state.carrier !== null ? byIndex.get(state.carrier) : undefined;
   if (carrier) {
-    const [x, y] = projection.toCanvas(carrier.x, carrier.y);
+    const [x, y] = bodyOn(projection, carrier, carrier.index);
     // On the left of a player on another floor: the floor's arrow is on the right
     const elsewhere = marks.player(carrier.index) !== 0;
     ctx.globalAlpha = elsewhere ? ELSEWHERE_LABEL : 1;
@@ -106,7 +106,7 @@ export const drawBombOnPlayers = (
   if (state.planting) {
     const planter = byIndex.get(state.planting.player);
     if (planter) {
-      const [x, y] = projection.toCanvas(planter.x, planter.y);
+      const [x, y] = bodyOn(projection, planter, planter.index);
       ctx.globalAlpha = opacityOf(marks.player(planter.index));
       drawProgress(ctx, x, y, r * 1.9, state.planting.progress, BOMB_COLOR, state.planting.stopped, width);
     }
@@ -114,7 +114,7 @@ export const drawBombOnPlayers = (
   if (state.defusing) {
     const defuser = byIndex.get(state.defusing.player);
     if (defuser) {
-      const [x, y] = projection.toCanvas(defuser.x, defuser.y);
+      const [x, y] = bodyOn(projection, defuser, defuser.index);
       ctx.globalAlpha = opacityOf(marks.player(defuser.index));
       drawProgress(ctx, x, y, r * 1.9, state.defusing.progress, CT_COLOR, state.defusing.stopped, state.defusing.kit ? width * 1.5 : width);
     }

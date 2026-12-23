@@ -79,6 +79,7 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
     radarMismatch,
     radarLoading: radarsQuery.isLoading || (radar !== null && !radarImageDone),
     navMesh: navMeshQuery.data ?? null,
+    navMeshLoading,
     retry: () => {
       setGaveUp(false);
       replayQuery.refetch();

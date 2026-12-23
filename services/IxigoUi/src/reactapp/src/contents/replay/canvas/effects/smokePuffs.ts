@@ -13,6 +13,9 @@ export interface IPuff {
   /** Its centre, in game units */
   x: number;
   y: number;
+  /** The height of its floor, and how deep inside the shape it is, from 0 at the rim to 1 at the deepest: the 3D view piles the puffs up by it */
+  z: number;
+  deep: number;
   /** Its radius when fully grown and not swelling, in game units */
   radius: number;
   /** 0 at the rim, 1 in the middle, 2 deep inside: the shade it is drawn in */
@@ -77,6 +80,8 @@ export function layPuffs(spread: IFloorSpread, features: IShapeFeatures, seed: n
     puffs.push({
       x: spread.x[i],
       y: spread.y[i],
+      z: spread.z[i],
+      deep: deepest > 0 ? depth / deepest : 1,
       radius: Math.min(wanted, room),
       shade: deep < 1 / 3 ? 0 : deep < 0.75 ? 1 : 2,
       front: features.front[i],

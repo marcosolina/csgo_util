@@ -21,6 +21,12 @@ export interface IFloorTruth {
   mark(x: number, y: number, z: number, shown: number): Mark | null
   /** The number of the floor a height is on. */
   floorAt(z: number): number
+  /** The number of the floor whose ground a point stands on, by the mesh's highest area under it; null without one there. */
+  floorUnder(x: number, y: number, z: number): number | null
+  /** The numbers of the floors whose ground, on the mesh, is right at a height there: the feet of who stands on it. */
+  floorsOn(x: number, y: number, z: number): number[]
+  /** The middles of a floor's areas on the mesh, by the floor's number: places on its ground for sure. */
+  groundOf(floor: number): [number, number, number][]
 }
 
 /** A height this close to a boundary between two floors is left out, in game units. */
@@ -33,12 +39,19 @@ const DIFFERENT = 45
 /** Ground of the floor shown right over or under a place, this far in height, puts them on two storeys; none this near, in game units, on one ground. */
 const STOREY = 110
 const NO_GROUND = 90
+/** Feet this near a ground's height stand on it, in game units. */
+const FEET = 12
+/** Ground this little above a point is still under it: a step, in game units. */
+const STEP = 18
 const BACKGROUND = 18
 
 interface IArea {
   xs: number[]
   ys: number[]
+  zs: number[]
+  /** Its middle height, and its lowest. */
   z: number
+  low: number
 }
 
 /** The mesh's areas (tools/navmesh/README.md), each with its corners and its middle height */
@@ -51,9 +64,14 @@ async function meshAreas(request: APIRequestContext, map: string): Promise<IArea
   const { vertices, areas } = JSON.parse(text) as { vertices: number[]; areas: number[][] }
   return areas.map((corners) => {
     const zs = corners.map((v) => vertices.at(v * 3 + 2)!)
-    return { xs: corners.map((v) => vertices.at(v * 3)!), ys: corners.map((v) => vertices.at(v * 3 + 1)!), z: (Math.min(...zs) + Math.max(...zs)) / 2 }
+    return { xs: corners.map((v) => vertices.at(v * 3)!), ys: corners.map((v) => vertices.at(v * 3 + 1)!), zs, z: (Math.min(...zs) + Math.max(...zs)) / 2, low: Math.min(...zs) }
   })
 }
+
+/** The middle of each area of a map's mesh, x, y, z: places on its ground. */
+export const meshPlaces = async (request: APIRequestContext, map: string): Promise<[number, number, number][]> => (await meshAreas(request, map)).map(middleOf)
+
+const middleOf = ({ xs, ys, z }: IArea): [number, number, number] => [xs.reduce((sum, x) => sum + x, 0) / xs.length, ys.reduce((sum, y) => sum + y, 0) / ys.length, z]
 
 /** Whether a point is inside a convex area */
 function isOver({ xs, ys }: IArea, x: number, y: number): boolean {
@@ -62,6 +80,28 @@ function isOver({ xs, ys }: IArea, x: number, y: number): boolean {
     return Math.sign((xs.at(j)! - ax) * (y - ys.at(i)!) - (ys.at(j)! - ys.at(i)!) * (x - ax))
   })
   return !(sides.includes(1) && sides.includes(-1))
+}
+
+/** Whether a point is outside the building a map's floors are of (Lake's house): everything there is on the main one */
+function isOutsideBuilding(entry: IRadarEntry, x: number, y: number): boolean {
+  if (!entry.floors_within) return false
+  const [left, top, right, bottom] = entry.floors_within
+  const [px, py] = [(x - entry.pos_x) / entry.scale, (entry.pos_y - y) / entry.scale]
+  return px < left || px > right || py < top || py > bottom
+}
+
+/** The height of an area at a point over it, from the triangle of its corners the point is in */
+function heightOf({ xs, ys, zs }: IArea, x: number, y: number): number | null {
+  const at = (i: number) => ({ x: xs.at(i)!, y: ys.at(i)!, z: zs.at(i)! })
+  for (let k = 1; k < xs.length - 1; k++) {
+    const [a, b, c] = [at(0), at(k), at(k + 1)]
+    const area = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y)
+    if (area === 0) continue
+    const p = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / area
+    const q = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / area
+    if (p >= -1e-6 && q >= -1e-6 && p + q <= 1 + 1e-6) return p * a.z + q * b.z + (1 - p - q) * c.z
+  }
+  return null
 }
 
 export async function floorTruth(request: APIRequestContext, entry: IRadarEntry, map: string): Promise<IFloorTruth> {
@@ -106,6 +146,20 @@ export async function floorTruth(request: APIRequestContext, entry: IRadarEntry,
     images: floors.map((floor) => floor.image),
     pictures,
     floorAt: (z) => onFloor(z) - main,
+    floorUnder(x, y, z) {
+      if (isOutsideBuilding(entry, x, y)) return 0
+      const under = grounds.flat().filter((area) => area.low <= z + STEP && isOver(area, x, y))
+      return under.length === 0 ? null : onFloor(Math.max(...under.map((area) => area.z))) - main
+    },
+    floorsOn(x, y, z) {
+      const isOutside = isOutsideBuilding(entry, x, y)
+      const on = grounds.flatMap((areas, i) => {
+        const isThere = areas.some((area) => area.low <= z + FEET && isOver(area, x, y) && Math.abs((heightOf(area, x, y) ?? Infinity) - z) <= FEET)
+        return isThere ? [isOutside ? 0 : i - main] : []
+      })
+      return [...new Set(on)]
+    },
+    groundOf: (floor) => grounds.at(floor + main)!.map(middleOf),
     mark(x, y, z, shown) {
       if (entry.floors_within) {
         const [left, top, right, bottom] = entry.floors_within

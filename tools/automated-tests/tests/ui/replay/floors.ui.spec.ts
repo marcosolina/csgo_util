@@ -242,7 +242,9 @@ test.describe('the switch', () => {
         const drawn = await replayPage.mapDraw()
         expect([drawn.dx, drawn.dy, drawn.dw, drawn.dh], `${demo.map}: the map's place and size`).toEqual([alone.dx, alone.dy, alone.dw, alone.dh])
         const [box, map] = [(await replayPage.floors.boundingBox())!, (await replayPage.canvas.boundingBox())!]
-        expect(Math.abs(box.y + box.height - map.y - map.height), `${demo.map}: at the bottom`).toBeLessThan(2)
+        // On a PC right above the button of the 3D view, which has the corner itself (IX-102)
+        const foot = corner === 'right' ? (await replayPage.viewSwitch.boundingBox())!.y - 8 : map.y + map.height
+        expect(Math.abs(box.y + box.height - foot), `${demo.map}: at the bottom`).toBeLessThan(2)
         expect(Math.abs(corner === 'left' ? box.x - map.x : box.x + box.width - map.x - map.width), `${demo.map}: at the ${corner}`).toBeLessThan(2)
         const buttons = await replayPage.floors.getByRole('button').all()
         for (const button of buttons) expect((await button.boundingBox())!.height, 'high enough for a finger').toBeGreaterThanOrEqual(33)

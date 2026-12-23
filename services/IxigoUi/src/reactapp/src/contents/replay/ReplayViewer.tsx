@@ -17,12 +17,16 @@ import { KillFeed } from "./panels/KillFeed";
 import { Scoreboard } from "./panels/Scoreboard";
 import { TeamPanels } from "./panels/TeamPanels";
 import PlaybackControls, { IBackAction } from "./PlaybackControls";
-import { addressFloor, addressStart, IAddressWarning } from "./playback/addressStart";
+import { addressFloor, addressIsThree, addressStart, IAddressWarning } from "./playback/addressStart";
 import { playWhileShown } from "./playback/autoplay";
 import { PlaybackClock } from "./playback/PlaybackClock";
 import { ReplayIndex } from "./playback/replayIndex";
 import { createTestHook, installTestHook, noteFor } from "./playback/testHook";
 import { useWide } from "./useWide";
+import { isInPieces } from "./view3d/ground";
+import { hasWebGl2, StageNews } from "./view3d/Stage";
+import { IView3dInputs } from "./view3d/View3d";
+import { ViewSwitch } from "./view3d/ViewSwitch";
 
 interface IReplayViewerProps {
   replay: IReplay;
@@ -38,7 +42,9 @@ interface IReplayViewerProps {
   /** The radar is still loading: say so rather than "no radar"; it takes the walked area's place when it comes */
   radarLoading: boolean;
   navMesh: INavMesh | null;
-  /** The address's query string: `?round=7&t=83` opens there (IX-048), `&floor=-1` on that floor (IX-103) */
+  /** The mesh is still loading: there can still be a 3D view */
+  navMeshLoading?: boolean;
+  /** The address's query string: `?round=7&t=83` opens there (IX-048), `&floor=-1` on that floor (IX-103), `&view=3d` in 3D (IX-102) */
   search: string;
   /** A phone held sideways (IX-062): the controls in a column beside the map, with the way back and the title */
   sideways?: boolean;
@@ -76,6 +82,11 @@ const LAYOUTS = {
 /** The note's line above them, only when there is a note: an empty one would still cost the map its gap */
 const NOTE_ROWS = { wide: '"note note note"', upright: '"note"' };
 
+/** There is no 3D view here: the map has no heights, or the browser no WebGL2 */
+const NO_THREE: IAddressWarning = { key: "noThree", values: {} };
+/** There is one, but the browser needs its memory for now */
+const NO_THREE_NOW: IAddressWarning = { key: "noThreeNow", values: {} };
+
 /** Says once what the address asked for and the replay or its map does not have */
 const useAddressWarning = (warning: IAddressWarning | null) => {
   const { t } = useTranslation();
@@ -93,7 +104,7 @@ const useAddressWarning = (warning: IAddressWarning | null) => {
  * panels with the score, the clock and the kill feed; it plays as it shows and while its tab is shown, from the round and
  * time its address names, and the space bar plays and pauses
  */
-const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, radarImage, floors, floorPictures, radarMismatch, radarLoading, navMesh, search, sideways = false, back, scoreSlot = null }) => {
+const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, radarImage, floors, floorPictures, radarMismatch, radarLoading, navMesh, navMeshLoading = false, search, sideways = false, back, scoreSlot = null }) => {
   const { t } = useTranslation();
   const isWide = useWide() && !sideways;
   const layout = sideways ? "sideways" : isWide ? "wide" : "upright";
@@ -116,8 +127,37 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
   useEffect(() => setChosen(null), [index, search]);
   const floor = useFloors({ replay, radar, radarImage, floors, floorPictures, navMesh, floor: chosen ?? wanted.floor });
 
+  // The 3D view needs the map's picture and the heights of its ground
+  const three = useMemo<IView3dInputs | null>(() => {
+    if (!radar || !radarImage || !navMesh || isInPieces(navMesh.areas) || !hasWebGl2()) return null;
+    if (!floorPictures) return { radar, floors: [], pictures: [radarImage], mesh: navMesh };
+    return { radar, floors, pictures: floorPictures.pixels.map((pixels) => new ImageData(pixels, floorPictures.width, floorPictures.height)), mesh: navMesh };
+  }, [radar, radarImage, navMesh, floors, floorPictures]);
+  // What the person chose, at first the address's; and whether the browser could not make it after all
+  const [wantsThree, setWantsThree] = useState(() => addressIsThree(search));
+  const [hasThreeFailed, setHasThreeFailed] = useState(false);
+  useEffect(() => {
+    setWantsThree(addressIsThree(search));
+    setHasThreeFailed(false);
+  }, [index, search]);
+  const hasThree = three !== null && !hasThreeFailed;
+  const isThree = hasThree && wantsThree;
+  // While the browser has its memory (a phone takes it from a page in the background) the page is the flat map's, its button too
+  const [isThreeLate, setIsThreeLate] = useState(false);
+  const onThreeNews = (news: StageNews) => {
+    if (news === "failed") setHasThreeFailed(true);
+    else setWantsThree(news === "back");
+    setIsThreeLate(news === "late");
+  };
+  const chooseView = (wanted: boolean) => {
+    setWantsThree(wanted);
+    setIsThreeLate(false);
+  };
+
   useAddressWarning(start.warning);
   useAddressWarning(wanted.warning);
+  useAddressWarning(wantsThree && !hasThree && !radarLoading && !navMeshLoading ? NO_THREE : null);
+  useAddressWarning(isThreeLate ? NO_THREE_NOW : null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -177,14 +217,22 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
       <Box data-testid="replay-viewer" data-layout={layout} sx={{ display: "grid", gap: 1, width: "100%", flex: 1, minHeight: 0, ...areas, ...withNote }}>
         {!sideways && noteText && <Box key="note" sx={{ gridArea: "note", textAlign: "center" }}>{noteText}</Box>}
         <Box key="map" sx={{ gridArea: "map", position: "relative", display: "flex", minWidth: 0, minHeight: 0 }}>
-          <ReplayCanvas index={index} clock={clock} radar={radar} radarImage={floor.image} floor={floor.shown} floorView={floor.view} navMesh={navMesh}>
+          <ReplayCanvas index={index} clock={clock} radar={radar} radarImage={floor.image} floor={floor.shown} floorView={floor.view} navMesh={navMesh} three={hasThree ? three : null} isThree={isThree} onThreeNews={onThreeNews}>
             {/* On a phone the map reaches the bottom right corner: on Train a player would be over the numbers a seventh of the
                 time, and in the bottom left one hardly ever, on any map measured (IX-015) */}
-            <Box sx={{ position: "absolute", bottom: 0, ...(isWide ? { right: 0 } : { left: 0 }) }}>
-              <FloorSwitch numbers={floor.numbers} shown={floor.shown} onChange={setChosen} small={!isWide} />
-            </Box>
+            {!isThree && (
+              <Box sx={{ position: "absolute", bottom: isWide && hasThree ? 52 : 0, ...(isWide ? { right: 0 } : { left: 0 }) }}>
+                <FloorSwitch numbers={floor.numbers} shown={floor.shown} onChange={setChosen} small={!isWide} />
+              </Box>
+            )}
+            {/* In the corner in both views, on every screen: it never moves (Marco, 2026-12-22) */}
+            {hasThree && (
+              <Box sx={{ position: "absolute", bottom: 0, right: 0 }}>
+                <ViewSwitch isThree={isThree} onChange={chooseView} small={!isWide} />
+              </Box>
+            )}
           </ReplayCanvas>
-          {layout === "upright" && <Box sx={{ position: "absolute", top: 0, right: 0, maxWidth: "100%" }}>{feed}</Box>}
+          {layout === "upright" && <Box sx={{ position: "absolute", top: 0, right: 0, maxWidth: "100%", pointerEvents: "none" }}>{feed}</Box>}
           {sideways && (
             <Box sx={{ position: "absolute", top: 0, left: 0, maxWidth: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 0.5, pointerEvents: "none" }}>
               {score}
@@ -216,6 +264,7 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
             index={index}
             clock={clock}
             floor={floor.shown}
+            isThree={isThree}
             layout={sideways ? "column" : "rows"}
             back={back}
             title={replay.demo.map}

@@ -25,12 +25,43 @@ export interface IInsets {
 
 export const NO_INSETS: IInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/** A point of the map; its height counts in the 3D view only */
+export interface IMapPoint {
+  x: number;
+  y: number;
+  z?: number | null;
+}
+
+/**
+ * What a point is of: a player (an index into the replay's players), a grenade or the bomb. Where the 3D view pulls the
+ * floors apart it is drawn on the floor that is on, which the point alone does not always tell (on a box, in the air)
+ */
+export type IOwner = { player: number } | { grenade: IReplayGrenade } | "bomb";
+
 /** Turns game coordinates into canvas pixels */
 export interface IProjection {
-  toCanvas(x: number, y: number): [number, number];
+  toCanvas(x: number, y: number, z?: number | null, of?: IOwner): [number, number];
   /** Canvas pixels per game unit */
   pixelsPerUnit: number;
+  /** What only the 3D view has (IX-102): on the flat map there are no bodies and nothing is farther away */
+  three?: IProjection3d;
 }
+
+export interface IProjection3d {
+  /** The middle of a body standing at a point */
+  toBody(at: IMapPoint, of?: IOwner): [number, number];
+  /** The ground of its floor under a point in the air; null without any */
+  toGround(at: IMapPoint, of?: IOwner): [number, number] | null;
+  /** Canvas pixels per game unit at a point: fewer the farther it is */
+  scaleAt(at: IMapPoint, of?: IOwner): number;
+}
+
+/** A player at a point: the point itself on the flat map, the middle of their body in the 3D view */
+export const bodyOn = (projection: IProjection, at: IMapPoint, player: number | null): [number, number] =>
+  projection.three ? projection.three.toBody(at, player === null ? undefined : { player }) : projection.toCanvas(at.x, at.y);
+
+/** Canvas pixels per game unit at a point */
+export const scaleOn = (projection: IProjection, at: IMapPoint, of?: IOwner): number => projection.three?.scaleAt(at, of) ?? projection.pixelsPerUnit;
 
 export interface IWorldBounds {
   minX: number;

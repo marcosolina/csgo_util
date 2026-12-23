@@ -27,6 +27,8 @@ export interface IPlayerSample {
   team: number;
   x: number;
   y: number;
+  /** The height of their feet, when the demo says it */
+  z: number | null;
   yaw: number;
   health: number;
   /** The weapon in hand (item definition index), as of the frame at or before the moment */
@@ -36,6 +38,8 @@ export interface IPlayerSample {
 /** A player's death: where the demo says they died, else the last place they were seen alive */
 export interface IDeath {
   playerId: number;
+  /** Index into the replay's players */
+  index: number;
   name: string;
   team: number;
   tick: number;
@@ -127,7 +131,7 @@ export class ReplayIndex {
    * Where a player is at the tick, alive or not, between the two frames around it (no gliding across a
    * teleport); null while the player is not in the game
    */
-  positionAt(playerIndex: number, tick: number): { x: number; y: number } | null {
+  positionAt(playerIndex: number, tick: number): { x: number; y: number; z: number | null } | null {
     const player = this.replay.players[playerIndex];
     if (!player) return null;
     const frame = this.frameAt(tick);
@@ -137,10 +141,11 @@ export class ReplayIndex {
     const x0 = player.x[i0];
     const y0 = player.y[i0];
     if (x0 === null || y0 === null) return null;
+    const z0 = player.z[i0];
     const x1 = player.x[i1];
     const y1 = player.y[i1];
-    if (a === 0 || x1 === null || y1 === null || Math.hypot(x1 - x0, y1 - y0) > TELEPORT_UNITS) return { x: x0, y: y0 };
-    return { x: x0 + (x1 - x0) * a, y: y0 + (y1 - y0) * a };
+    if (a === 0 || x1 === null || y1 === null || Math.hypot(x1 - x0, y1 - y0) > TELEPORT_UNITS) return { x: x0, y: y0, z: z0 };
+    return { x: x0 + (x1 - x0) * a, y: y0 + (y1 - y0) * a, z: heightBetween(z0, player.z[i1], a) };
   }
 
   /** Deaths of the round played at the tick, up to the tick */
@@ -217,7 +222,7 @@ function sampleOf(player: IReplayPlayer, index: number, i0: number, i1: number, 
   const glide =
     a > 0 && x1 !== null && y1 !== null && player.alive[i1] === 1 && Math.hypot(x1 - x0, y1 - y0) <= TELEPORT_UNITS;
   if (!glide) {
-    return { id: player.id, index, name: player.name, team, x: x0, y: y0, yaw: yaw0, health, weapon };
+    return { id: player.id, index, name: player.name, team, x: x0, y: y0, z: player.z[i0], yaw: yaw0, health, weapon };
   }
   return {
     id: player.id,
@@ -226,11 +231,14 @@ function sampleOf(player: IReplayPlayer, index: number, i0: number, i1: number, 
     team,
     x: x0 + (x1 - x0) * a,
     y: y0 + (y1 - y0) * a,
+    z: heightBetween(player.z[i0], player.z[i1], a),
     yaw: lerpAngle(yaw0, player.yaw[i1] ?? yaw0, a),
     health,
     weapon,
   };
 }
+
+const heightBetween = (from: number | null, to: number | null, a: number): number | null => (from === null || to === null ? from : from + (to - from) * a);
 
 /** Turns the short way round: from 170 to -170 degrees through 180, not through 0 */
 export function lerpAngle(from: number, to: number, a: number): number {
@@ -249,7 +257,7 @@ function deathsFromKills(replay: IReplay): IDeath[] {
     const x = kill.x ?? player.x[frame];
     const y = kill.y ?? player.y[frame];
     if (x === null || y === null || team === null) continue;
-    deaths.push({ playerId: player.id, name: player.name, team, tick: kill.tick, x, y, z: kill.z ?? player.z[frame], yaw: player.yaw[frame] ?? 0 });
+    deaths.push({ playerId: player.id, index: kill.victim, name: player.name, team, tick: kill.tick, x, y, z: kill.z ?? player.z[frame], yaw: player.yaw[frame] ?? 0 });
   }
   return deaths;
 }
@@ -257,15 +265,15 @@ function deathsFromKills(replay: IReplay): IDeath[] {
 /** Every change from alive to dead, placed where the player was last seen alive (a replay without kills) */
 function deathsFromFrames(replay: IReplay): IDeath[] {
   const deaths: IDeath[] = [];
-  for (const player of replay.players) {
+  replay.players.forEach((player, index) => {
     for (let i = 1; i < replay.frameCount; i++) {
       if (player.alive[i - 1] !== 1 || player.alive[i] !== 0) continue;
       const x = player.x[i - 1];
       const y = player.y[i - 1];
       const team = player.team[i - 1];
       if (x === null || y === null || team === null) continue;
-      deaths.push({ playerId: player.id, name: player.name, team, tick: replay.firstTick + i * replay.sampleEvery, x, y, z: player.z[i - 1], yaw: player.yaw[i - 1] ?? 0 });
+      deaths.push({ playerId: player.id, index, name: player.name, team, tick: replay.firstTick + i * replay.sampleEvery, x, y, z: player.z[i - 1], yaw: player.yaw[i - 1] ?? 0 });
     }
-  }
+  });
   return deaths.sort((d1, d2) => d1.tick - d2.tick);
 }

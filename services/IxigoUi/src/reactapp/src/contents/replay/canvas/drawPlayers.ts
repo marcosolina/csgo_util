@@ -46,6 +46,58 @@ export const ELSEWHERE_LABEL = 0.75;
 const MAX_NAME_LENGTH = 16;
 export const shortName = (name: string): string => (name.length > MAX_NAME_LENGTH ? `${name.slice(0, MAX_NAME_LENGTH - 1)}\u2026` : name);
 
+/** A player's name with the weapon in hand above it: the middle of its foot on the canvas, and how wide it is */
+export interface IPlayerLabel {
+  name: string;
+  weapon: number | null;
+  isShooting: boolean;
+  x: number;
+  y: number;
+  width: number;
+  opacity: number;
+}
+
+/** The names' font: once before a frame's names are measured and drawn, since setting it again for each costs as much as drawing it */
+export const setLabelFont = (ctx: CanvasRenderingContext2D, canvas: ICanvasSize) => {
+  ctx.font = `${nameFontSize(dotRadius(canvas))}px Roboto, Helvetica, Arial, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+};
+
+/** How high a name is with its weapon above it */
+export const labelHeight = (canvas: ICanvasSize): number => {
+  const r = dotRadius(canvas);
+  return nameFontSize(r) + 2 + iconBox(r).height;
+};
+
+/** The label of a player over a point, with the names' font set: kept inside the canvas, so a name or an icon at the edge is not cut */
+export const labelOf = (ctx: CanvasRenderingContext2D, sample: IPlayerSample, canvas: ICanvasSize, x: number, shooting: Map<number, number>): Omit<IPlayerLabel, "y" | "opacity"> => {
+  const name = shortName(sample.name);
+  const width = Math.max(ctx.measureText(name).width, iconBox(dotRadius(canvas)).width);
+  return { name, weapon: sample.weapon, isShooting: shooting.has(sample.index), width, x: Math.min(Math.max(x, width / 2 + 2), canvas.width - width / 2 - 2) };
+};
+
+/** Every name, then every weapon over the names, with the names' font set: in white, in yellow while it shoots */
+export const drawLabels = (ctx: CanvasRenderingContext2D, labels: IPlayerLabel[], canvas: ICanvasSize, icons: WeaponIcons | null) => {
+  const r = dotRadius(canvas);
+  const box = iconBox(r);
+  ctx.fillStyle = "#fff";
+  ctx.shadowColor = "#000";
+  ctx.shadowBlur = NAME_SHADOW;
+  for (const label of labels) {
+    ctx.globalAlpha = label.opacity;
+    ctx.fillText(label.name, label.x, label.y);
+  }
+  ctx.shadowBlur = 0;
+  if (icons) {
+    for (const label of labels) {
+      ctx.globalAlpha = label.opacity;
+      icons.draw(ctx, label.weapon, label.x, label.y - nameFontSize(r) - 2, box.width, box.height, label.isShooting ? SHOT_COLOR : ICON_COLOR);
+    }
+  }
+  ctx.globalAlpha = 1;
+};
+
 /**
  * Each living player: a dot in the team's colour, a line where they look, the name above and the
  * weapon in hand above the name. A player shooting (in `shooting`: player index to the bullet's yaw)
@@ -64,36 +116,13 @@ export const drawPlayers = (
   marks: IFloorMarks = ONE_FLOOR
 ) => {
   const r = dotRadius(canvas);
-  const fontSize = nameFontSize(r);
-  const box = iconBox(r);
-  ctx.font = `${fontSize}px Roboto, Helvetica, Arial, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "bottom";
+  setLabelFont(ctx, canvas);
   const labels = samples.map((sample) => {
     const [x, y] = projection.toCanvas(sample.x, sample.y);
-    const name = shortName(sample.name);
-    // Kept inside the canvas, so a name or an icon at the edge is not cut
-    const half = Math.max(ctx.measureText(name).width, box.width) / 2;
-    return { sample, name, x: Math.min(Math.max(x, half + 2), canvas.width - half - 2), y: y - r - 3 };
+    const opacity = marks.player(sample.index) === 0 ? 1 : ELSEWHERE_LABEL;
+    return { ...labelOf(ctx, sample, canvas, x, shooting), y: y - r - 3, opacity };
   });
-  ctx.fillStyle = "#fff";
-  ctx.shadowColor = "#000";
-  ctx.shadowBlur = NAME_SHADOW;
-  const opacity = (sample: IPlayerSample) => (marks.player(sample.index) === 0 ? 1 : ELSEWHERE_LABEL);
-  for (const label of labels) {
-    ctx.globalAlpha = opacity(label.sample);
-    ctx.fillText(label.name, label.x, label.y);
-  }
-  ctx.shadowBlur = 0;
-  if (icons) {
-    for (const label of labels) {
-      const fill = shooting.has(label.sample.index) ? SHOT_COLOR : ICON_COLOR;
-      ctx.globalAlpha = opacity(label.sample);
-      icons.draw(ctx, label.sample.weapon, label.x, label.y - fontSize - 2, box.width, box.height, fill);
-    }
-  }
-
-  ctx.globalAlpha = 1;
+  drawLabels(ctx, labels, canvas, icons);
 
   for (const sample of samples) {
     const [x, y] = projection.toCanvas(sample.x, sample.y);

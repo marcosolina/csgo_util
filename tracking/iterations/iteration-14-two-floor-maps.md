@@ -1,6 +1,6 @@
 # Iteration 14: two-floor maps
 
-**Status:** Live since 2026-12-23, waits for Marco's checklist · **Started:** 2026-12-22
+**Status:** Closed · **Started:** 2026-12-22 · **Live since:** 2026-12-23 (PR #220) · **Closed:** 2026-12-24
 
 ## Goal
 
@@ -124,8 +124,8 @@ Also fixed, from what it saw outside the contract: a player upstairs beside the 
 
 On the live site, on the PC and the iPhone, after the release:
 
-- [ ] Vertigo, Palais and Nuke: choosing a floor, the players above and below, the chalk outlines.
-- [ ] Share a moment from another floor, open it on the phone.
+- [x] Vertigo, Palais and Nuke: choosing a floor, the players above and below, the chalk outlines.
+- [x] Share a moment from another floor, open it on the phone.
 
 ## Log
 
@@ -139,3 +139,4 @@ On the live site, on the PC and the iPhone, after the release:
 - 2026-12-23, Evaluate. Round 2: fail, on the first tap of the Dem files page alone (see task 05). Marco, going to sleep: apply the suggestions, and release if everything holds. The night's opening split into steps, round 3 started.
 - 2026-12-23, Evaluate. Round 3: pass. Two gaps of the suite around the Dem files page went to the backlog (IX-108).
 - 2026-12-23, Release. Merged into `main` at Marco's word of the night ("If everything is ok commit, push, raise and merge the PR"). PR #220, deployed by Jenkins #30 in about two minutes, a quick deploy that kept the database (1,436 matches). Checked on the live site on the PC: a Nuke replay opened at a moment on floor -1, Lake's three floors in the game of 2026-12-21, and the Dem files page with one night open at a time and no stop of 50 ms.
+- 2026-12-24, Test and Review. Marco: "close 4,7 and 14, all good". IX-015, IX-103, IX-104 and IX-105 accepted, with IX-101. Iteration 14 closed.

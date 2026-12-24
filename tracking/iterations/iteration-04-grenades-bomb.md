@@ -1,6 +1,6 @@
 # Iteration 4: milestone 2, second half, the grenades, smokes, fires, flashes and the bomb
 
-**Status:** Review: live, closes after Marco's check on his iPhone · **Started:** 2026-12-15 (plan approved by Marco the same day) · **Accepted:** 2026-12-15 on the local stack · **Merged into `main`:** 2026-12-15 (PR #205); deployed the same night
+**Status:** Closed · **Closed:** 2026-12-24 · **Started:** 2026-12-15 (plan approved by Marco the same day) · **Accepted:** 2026-12-15 on the local stack · **Merged into `main`:** 2026-12-15 (PR #205); deployed the same night
 
 ## Goal
 
@@ -182,3 +182,4 @@ A first draft. On the local stack before the merge (`.\local-stack.ps1 up` in `d
 - 2026-12-15, Test. Marco tried it on the local stack: "Everything looks good". IX-011 and IX-012 accepted, with IX-036 and IX-037. Retrospective above. He asked to commit, push, open the pull request and merge it.
 - 2026-12-15, Release. Pull request #205 opened and merged into `main` with the required review bypassed, as Marco asked (merge commit a66c44fc, 22:56 UTC). Jenkins build #14 deployed it in 27 minutes, SUCCESS (23:24 UTC).
 - 2026-12-16, Release. Checked in Chrome on the live site: `navmeshes.json` lists the 42 meshes and they arrive as gzip; the replays of 2026-12-14 are built by the new builder (format 2 with the grenades, the blinds, the bomb's carrier and its events, a `stopTick` on both plants of Dust2 that stopped short); Dust2 draws a fire spreading over the floor and a smoke cut by a wall, with no console error. Left: item 6 of the checklist, Marco on his iPhone; the iteration closes with it.
+- 2026-12-24, Test and Review. Marco: "close 4,7 and 14, all good", the check on the iPhone with it. Iteration 4 closed.

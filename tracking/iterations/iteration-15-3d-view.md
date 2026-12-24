@@ -1,6 +1,6 @@
 # Iteration 15: the replay in 3D
 
-**Status:** Live since 2026-12-23, waits for Marco's checklist · **Started:** 2026-12-23
+**Status:** Closed · **Started:** 2026-12-23 · **Live since:** 2026-12-23 (PR #221) · **Closed:** 2026-12-24
 
 ## Goal
 
@@ -109,9 +109,9 @@ Before the plan, on the prototype: the iPhone's frame rate and the look.
 
 On the live site, on the PC and the iPhone, after the release:
 
-- [ ] Nuke, Inferno and Lake in 3D: turning, zooming with two fingers, a round at 8x.
-- [ ] A smoke, a fire and a kill in 3D.
-- [ ] Share a moment from the 3D view, open it on the phone.
+- [x] Nuke, Inferno and Lake in 3D: turning, zooming with two fingers, a round at 8x.
+- [x] A smoke, a fire and a kill in 3D.
+- [x] Share a moment from the 3D view, open it on the phone.
 
 ## Log
 
@@ -129,3 +129,4 @@ On the live site, on the PC and the iPhone, after the release:
 - 2026-12-23, Marco, while the suite ran: a black gap under Nuke's silo. A wall went down to the ground beside it but never more than 220 units, and the silo's roof is 370 over the yard, so it floated. 45 of the 70 maps had a place like it (Mission, Assault, Museum, Rialto). A wall now goes down to the ground however deep, with a check of the silo's foot on the screen.
 - 2026-12-23, Evaluate, round 3: pass, on all eleven criteria ([report](../evaluations/IX-102-06-r3.md)); the whole default suite 749 passed, 6 skipped. Three things it saw outside the contract went to the backlog: high ground at a map's outer edge still floats over nothing, seen from outside (IX-112), small holes where a slope meets a wall (IX-113), a smoke whose grenade fell off the map drawn on the ledge, in 2D too (IX-114).
 - 2026-12-23, Release. Merged into `main` at Marco's word of the day ("if it passes, commit, push, raise the PR and merge it"). PR #221, deployed by Jenkins #31 in about two minutes, a quick deploy that replaced the UI alone and kept the database (1,436 matches). Checked on the live site on the PC: it serves the script the evaluator tested; Nuke's round 6 opened in 3D from its address, the silo on the yard, to 2D and back, turned by a drag; an Inferno game in 3D; the Dem files and Stats pages.
+- 2026-12-24, Test and Review. Marco went through the checklist on the live site, with iteration 16's: "all the checks are passing". IX-102 accepted, with IX-109. Iteration 15 closed.

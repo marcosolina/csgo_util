@@ -13,6 +13,10 @@ import { createServer as createTcpServer, type Server as TcpServer, type Socket 
  *
  * - `echo <text>`: answers `<text>` and a line break, as CS2 does;
  * - `status`: a status in CS2's layout, two players and a bot;
+ * - `ixigo_players`: our plugin's list (plugins/IxigoPlugin), as it was measured on a CS2 server: STAND_IN.players, whom no
+ *   statistics know, with a line of the game among them;
+ * - `ixigo_move <T's Steam IDs> [<CT's>]`: how many of STAND_IN.players our plugin would move: with one list whoever plays,
+ *   with two who is in one of them, never a spectator;
  * - `cvarlist`: a few cvars in CS2's layout, `rcon_password` (its own password, as CS2 prints it) and `sv_password`
  *   (STAND_IN.joinPassword) among them;
  * - `standin_long <n>`: `n` characters of text in one packet;
@@ -35,6 +39,12 @@ export const STAND_IN = {
   password: 'local-stand-in',
   /** The join password its `cvarlist` prints, made up, as CS2 prints the players' one (sv_password). */
   joinPassword: 'stand-in-join',
+  /** Its players, made up: a name with everything in it that could go wrong on the way. */
+  players: [
+    { steam_id: '76561190000000001', team: 'T', user_name: 'Stand-in 50% "One" password:' },
+    { steam_id: '76561190000000002', team: 'CT', user_name: 'Stand-in Zoë' },
+    { steam_id: '76561190000000003', team: 'SPECTATOR', user_name: 'Stand-in Three' },
+  ],
 } as const
 
 export interface IReceived {
@@ -180,6 +190,12 @@ export class RconStandIn {
           case 'status':
             socket.write(rconPacket(id, TYPE_RESPONSE_VALUE, STATUS))
             break
+          case 'ixigo_players':
+            socket.write(rconPacket(id, TYPE_RESPONSE_VALUE, playersAnswer(STAND_IN.players)))
+            break
+          case 'ixigo_move':
+            socket.write(rconPacket(id, TYPE_RESPONSE_VALUE, moveAnswer(argument)))
+            break
           case 'cvarlist':
             socket.write(rconPacket(id, TYPE_RESPONSE_VALUE, cvarlist()))
             break
@@ -210,6 +226,20 @@ export class RconStandIn {
       }
     })
   }
+}
+
+/** What our plugin answers to `ixigo_players`: how many, then a line of JSON each, nothing but ASCII in it and none of `%:=` in a name. */
+export function playersAnswer(players: ReadonlyArray<{ steam_id: string; team: string; user_name: string }>): string {
+  const json = (text: string): string => JSON.stringify(text).replace(/[^\x20-\x7e]|[%:=]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
+  const lines = players.map((player) => `{"steam_id":${json(player.steam_id)},"team":${json(player.team)},"user_name":${json(player.user_name)}}`)
+  return [`ixigo_players ${players.length}`, ...lines.slice(0, 1), '[Server] a line of the game', ...lines.slice(1), ''].join('\n')
+}
+
+/** What our plugin answers to `ixigo_move`, a line of the game before it, for the stand-in's own players. */
+function moveAnswer(argument: string): string {
+  const lists = (argument.match(/"[^"]*"|\S+/g) ?? []).map((list) => list.replace(/"/g, '').split(','))
+  const moved = STAND_IN.players.filter((player) => player.team !== 'SPECTATOR' && (lists.length < 2 || lists.some((list) => list.includes(player.steam_id))))
+  return `[Server] a line of the game\nixigo_move ${moved.length}\n`
 }
 
 /** A few cvars as CS2's cvarlist prints them, the passwords' values in clear, as CS2 gives them. */

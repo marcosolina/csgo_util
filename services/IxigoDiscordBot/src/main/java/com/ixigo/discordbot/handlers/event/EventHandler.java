@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import com.ixigo.discordbot.commands.events.EventReceivedCmd;
+import com.ixigo.discordbot.listeners.BalanceMessage;
 import com.ixigo.discordbot.services.interfaces.IxigoBot;
 import com.ixigo.enums.BotConfigKey;
 import com.ixigo.eventdispatcher.enums.EventType;
@@ -66,35 +67,13 @@ public class EventHandler implements WebCommandHandler<EventReceivedCmd, Void> {
 			case DEM_FILES_PROCESSED:
 				r = () -> botService.balanceMembersInVoiceChannel().thenReturn(true);
 				break;
-				/*
-			case WARMUP_START:
-				r = () -> botService.warmUpBalanceTeamApi().subscribe(status -> _LOGGER.debug("Warmup status " + status.toString()));
-				break;
 			case WARMUP_END:
-				r = () -> {
-					// @formatter:off
-					botService.kickTheBots()
-						.then(botService.balanceTheTeams())
-						.flatMap(status -> {
-							botService.moveDiscordUsersInTheAppropriateChannel();
-							return botService.restartCsgoMatch();
-						})
-						.subscribe(status -> _LOGGER.debug("Teams balanced"))
-					;
-					// @formatter:on
-				};
-				break;
-				*/
-			case WARMUP_END:
-				r = () -> {
-					// @formatter:off
-					botService.kickTheBotsCs2()
-						.then(botService.balanceTheTeamsCs2())
-						.flatMap(status -> botService.moveDiscordUsersInTheAppropriateChannelCs2())
-						.subscribe(status -> _LOGGER.debug("CS2 Teams balanced"))
-					;
-					// @formatter:on
-				};
+				r = () -> botService.startTheMatch().subscribe(result -> {
+					_LOGGER.info("Teams at the end of the warm-up: {}, from {}", result.getOutcome(), result.getSource());
+					if (result.isWorthTelling()) {
+						botService.sendEmbedMessageToGeneralChat(BalanceMessage.of(result));
+					}
+				}, e -> _LOGGER.error("The teams could not be made at the end of the warm-up", e));
 				break;
 			default:
 				break;

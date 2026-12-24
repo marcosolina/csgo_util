@@ -4,7 +4,7 @@ import { SnackbarKey, useSnackbar } from "notistack";
 import { useCheckErrorsInResponse } from "../../lib/http-requests/httpRequests";
 import { NotistackVariant } from "../../lib/constants";
 import { IRconRequest, IRconResponse, useSendRconCommand } from "../../services";
-import { IUseRconContentResult } from "./interfaces";
+import { IRconMessage, IUseRconContentResult } from "./interfaces";
 
 const DEFAULT_STATE: IRconRequest = {
   rcon_command: "",
@@ -24,8 +24,9 @@ const storedPassword = (): string => {
  * The game server's console, shared by the pages that send it commands (the CS2 server page, the Teams page): every
  * command goes to rcon-api with the RCON password typed on the page (rcon-api refuses a command without the right one,
  * RCON00012), and rcon-api sends it to the game server of its own settings. Sending shows a message and clears the
- * previous answer; a command that ran shows a message, a failure shows rcon-api's error; the CS2 server page also
- * shows an answer with text. A 200 with no answer is not rcon-api's (it always answers one): a failure too.
+ * previous answer; a command that ran shows a message (the sender's own reading of the answer, if it has one), a failure
+ * shows rcon-api's error; the CS2 server page also shows an answer with text. A 200 with no answer is not rcon-api's (it
+ * always answers one): a failure too.
  */
 export const useRconContent = (): IUseRconContentResult => {
   const { t } = useTranslation();
@@ -62,8 +63,10 @@ export const useRconContent = (): IUseRconContentResult => {
     }
   }, [closeSnackbar]);
 
+  const tellAnswer = useRef<(answer: string) => IRconMessage>();
   const sendCommand = useCallback(
-    (command: IRconRequest) => {
+    (command: IRconRequest, tell?: (answer: string) => IRconMessage) => {
+      tellAnswer.current = tell;
       setRconResponse(undefined);
       stopSending();
       sending.current = enqueueSnackbar(t("page.rcon.sendingCommand"), { variant: NotistackVariant.info, persist: true });
@@ -92,13 +95,15 @@ export const useRconContent = (): IUseRconContentResult => {
       setRconResponse(undefined);
       return;
     }
-    if (typeof rconHook.response.data?.rcon_response !== "string") {
+    const answer = rconHook.response.data?.rcon_response;
+    if (typeof answer !== "string") {
       setRconResponse(undefined);
       enqueueSnackbar(t("page.rcon.noAnswer"), { variant: NotistackVariant.error });
       return;
     }
     setRconResponse(rconHook.response.data);
-    enqueueSnackbar(t("page.rcon.successRcon"), { variant: NotistackVariant.success });
+    const { message, variant } = tellAnswer.current?.(answer) ?? { message: t("page.rcon.successRcon"), variant: NotistackVariant.success };
+    enqueueSnackbar(message, { variant });
   }, [rconHook.response, enqueueSnackbar, stopSending, t]);
 
   return {

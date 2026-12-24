@@ -143,33 +143,9 @@
     },
     "serverInfo": {
       "pictures": {
-        "1": {
-          "title": "Click the icon to play CS:GO",
-          "subtitle": ""
-        },
-        "2": {
-          "title": "Select \"Community Server Browser\" from the drop down menu",
-          "subtitle": ""
-        },
-        "3": {
-          "title": "Click on the favorites tab",
-          "subtitle": ""
-        },
-        "4": {
-          "title": "Type: ixigo.selfip.net",
-          "subtitle": "And click \"Add this address to favorites\""
-        },
-        "5": {
-          "title": "Double click the server name",
-          "subtitle": ""
-        },
-        "6": {
-          "title": "Type the password and click \"connect\"",
-          "subtitle": "You can ask for the password in the discord channel"
-        },
         "ixigo-logo": {
           "title": "CS2 Server",
-          "subtitle": "Click here to play with us on our dedicated server"
+          "subtitle": "Works once the game knows the password: the first time, follow the steps below"
         },
         "discord-logo": {
           "title": "Discord",
@@ -212,6 +188,20 @@
         "lblBtnSetPlayers": "Set these teams on the server",
         "lblTeamTerrorist": "Terrorists",
         "lblTeamCt": "Counter Terrorists"
+      },
+      "server": {
+        "pick": "Pick who is on the server",
+        "picked": "Picked from the server: {{number}}",
+        "tooFew": "Picked from the server: {{number}}. Teams are made of {{least}} players or more.",
+        "nobody": "Nobody to pick: no player of this list is playing on the server",
+        "nobodyPlaying": "Nobody to pick: nobody is playing on the server",
+        "unknown": "Not in the statistics, so not picked: {{names}}. With these teams they go to the Counter Terrorists.",
+        "cannotSay": "The game server cannot say who is on it: its plugin is older than this page"
+      },
+      "move": {
+        "moved": "Players moved: {{number}}. The match restarts in 10 seconds.",
+        "nobody": "Nobody was moved: nobody is playing on the server",
+        "unknown": "The game server did not say that it moved the players: its plugin is not loaded, or is older than this page"
       }
     },
     "rcon": {

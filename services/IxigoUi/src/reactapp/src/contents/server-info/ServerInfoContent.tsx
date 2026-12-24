@@ -70,7 +70,7 @@ const ServerInfoContent = () => {
         }}
       >
         {ARR.map((name) => (
-          <ImageListItem key={name} style={{ cursor: "pointer" }} onClick={() => clickHandler(name)}>
+          <ImageListItem key={name} data-testid={`join-card-${name}`} style={{ cursor: "pointer" }} onClick={() => clickHandler(name)}>
             <img
               src={`${IMG_INFO_PREFIX}/${name}.png`}
               width={"100%"}
@@ -80,6 +80,8 @@ const ServerInfoContent = () => {
             <ImageListItemBar
               title={t(`${TRANSLATIONS_BASE_PATH_PICTURES}.${name}.title`)}
               subtitle={t(`${TRANSLATIONS_BASE_PATH_PICTURES}.${name}.subtitle`)}
+              // On as many lines as it takes: MUI cuts it after one
+              sx={{ "& .MuiImageListItemBar-subtitle": { whiteSpace: "normal", lineHeight: 1.3 } }}
             />
           </ImageListItem>
         ))}

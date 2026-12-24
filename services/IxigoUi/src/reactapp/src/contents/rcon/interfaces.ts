@@ -1,10 +1,17 @@
 import { SvgIconTypeMap } from "@mui/material";
 import { OverridableComponent } from "@mui/material/OverridableComponent";
 import { QueryStatus } from "react-query";
+import { NotistackVariant } from "../../lib/constants";
 import { IRconRequest, IRconResponse } from "../../services";
 
+export interface IRconMessage {
+  message: string;
+  variant: NotistackVariant;
+}
+
 export interface IUseRconContentResult {
-  sendCommand: (request: IRconRequest) => void;
+  /** `tell` makes the message of the game server's answer, in place of "the game server ran the command" */
+  sendCommand: (request: IRconRequest, tell?: (answer: string) => IRconMessage) => void;
   errorFields: string[];
   request: IRconRequest;
   setRequest: (request: IRconRequest) => void;

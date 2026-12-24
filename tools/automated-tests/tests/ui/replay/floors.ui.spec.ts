@@ -7,7 +7,7 @@ import { distanceToTrunk, radarToCanvas, readFrame, type IDot } from '../../../l
 import { deathsSoFar, framesInPlay, livingAt, tickOf, type IReplay } from '../../../lib/replay'
 import type { ReplayPage } from '../../../pages/ReplayPage'
 import { waitForReplay } from '../../../services/dem-manager/replays'
-import { radarIndex, type IRadarEntry } from '../../../services/ui/maps'
+import { radarIndex, radarPicture, type IRadarEntry } from '../../../services/ui/maps'
 
 // A map with several floors (IX-015): the switch in the map's corner, the floor chosen in colour with the
 // others darker, a player on another floor hollow with an arrow up or down, a death on another floor
@@ -17,7 +17,7 @@ const TOLERANCE_PX = 0.5
 /** Frames in half a second (8 a second): a mark lasts at least this long, so a place is checked where nothing changes around it. */
 const HOLD = 4
 
-const games = { vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, train: DEMOS.train, lake: DEMOS.lakeNew, 'the older lake': DEMOS.lakeOld }
+const games = { vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, train: DEMOS.train, bank: DEMOS.bank, lake: DEMOS.lakeNew, 'the older lake': DEMOS.lakeOld }
 
 async function load(request: Parameters<typeof radarIndex>[0], demo: (typeof games)[keyof typeof games]) {
   const replay = (await waitForReplay(request, demo.file)).json as IReplay
@@ -86,6 +86,57 @@ for (const [name, demo] of Object.entries(games)) {
     expect([...seen].sort(), 'players on the floor shown, above it and below it').toEqual([-1, 0, 1])
   })
 }
+
+test("Bank's roof is floor 1, the street and the inside of the bank floor 0, each with its own picture", async ({ request, replayPage }) => {
+  // Measured on nine games (IX-116), not read from radars.json: the bank's roof is 123 and more high, its inside about 0
+  const isAtTheBank = ({ x, y }: { x: number; y: number }) => x > -690 && x < 210 && y > -1015 && y < -160
+  const ROOF = 120
+  const INSIDE = 40
+  const replay = (await waitForReplay(request, DEMOS.bank.file)).json as IReplay
+  const entry = new Map(Object.entries(await radarIndex(request))).get('de_bank')!
+  await open(replayPage, DEMOS.bank.file)
+  await expect(replayPage.floors.getByRole('button')).toHaveText(['1', '0'])
+
+  const both = framesInPlay(replay, 400).filter((f) => {
+    const atTheBank = livingAt(replay, f).filter(isAtTheBank)
+    // For a second already, so that no mark is about to change
+    const stays = (index: number, is: (z: number) => boolean) => [-8, -4, 0, 4, 8].every((d) => is(replay.players.at(index)!.z.at(f + d) ?? NaN))
+    return atTheBank.some((p) => stays(p.index, (z) => z > ROOF)) && atTheBank.some((p) => stays(p.index, (z) => z < INSIDE))
+  })
+  expect(both.length, 'moments with somebody on the roof and somebody inside').toBeGreaterThan(5)
+  const moments = both.filter((_, i) => i % Math.ceil(both.length / 6) === 0)
+  for (const shown of [0, 1]) {
+    await replayPage.floor(shown).click()
+    let [above, below] = [0, 0]
+    for (const f of moments) {
+      const drawn = readFrame(await replayPage.frameAt(tickOf(replay, f)))
+      const toCanvas = radarToCanvas(entry, drawn.map!)
+      for (const p of livingAt(replay, f).filter(isAtTheBank)) {
+        const track = replay.players.at(p.index)!.z
+        const on = [-8, -4, 0, 4, 8].every((d) => (track.at(f + d) ?? NaN) > ROOF) ? 1 : [-8, -4, 0, 4, 8].every((d) => (track.at(f + d) ?? NaN) < INSIDE) ? 0 : null
+        if (on === null) continue
+        const [x, y] = toCanvas(p.x, p.y)
+        const dot = drawn.dots.find((d) => d.team === p.team && Math.hypot(d.x - x, d.y - y) < TOLERANCE_PX)
+        expect(dot?.mark, `floor ${shown} shown, ${p.player.name} at height ${p.z}, frame ${f}`).toBe(on - shown)
+        if (on === 1) above++
+        else below++
+      }
+    }
+    expect(Math.min(above, below), 'players looked at on each').toBeGreaterThan(3)
+  }
+
+  // The inside as the radar draws it; the roof drawn from its ground, which the radar leaves out: plain, near its middle
+  const [main, roof] = [entry.floors!.find(({ name }) => name === 'default')!, entry.floors!.find(({ name }) => name !== 'default')!]
+  expect(main.image).toBe(entry.image)
+  const { width, data } = await radarPicture(request, roof.image)
+  const at = (x: number, y: number) => {
+    const i = (Math.floor((entry.pos_y - y) / entry.scale) * width + Math.floor((x - entry.pos_x) / entry.scale)) * 4
+    return [data.at(i)!, data.at(i + 1)!, data.at(i + 2)!, data.at(i + 3)!]
+  }
+  const onTheRoof = replay.players.flatMap((p) => p.x.flatMap((x, f) => (p.alive.at(f) === 1 && x !== null && isAtTheBank({ x, y: p.y.at(f)! }) && p.z.at(f)! > ROOF && f % 9 === 0 ? [at(x, p.y.at(f)!)] : [])))
+  const plain = onTheRoof.filter(([red, green, blue, alpha]) => alpha === 255 && red > 100 && red === green && blue >= red)
+  expect(plain.length / onTheRoof.length, `of ${onTheRoof.length} places players stood on the roof, those drawn as its ground`).toBeGreaterThan(0.9)
+})
 
 test('the floor chosen is in its colours and what is on another floor is darker', async ({ request, replayPage }) => {
   test.setTimeout(90_000)

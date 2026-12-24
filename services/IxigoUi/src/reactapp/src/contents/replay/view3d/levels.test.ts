@@ -1,5 +1,5 @@
 import { IReplayPlayer } from "../../../services/dem-manager";
-import { IReplayBombEvent } from "../../../services/dem-manager/replayInterfaces";
+import { IReplayBombEvent, IReplayKill } from "../../../services/dem-manager/replayInterfaces";
 import { IMapFloor } from "../floors/mapFloors";
 import { NO_PANEL_TRACKS } from "../playback/testTracks";
 import { IHeights } from "./ground";
@@ -30,7 +30,7 @@ const player = (x: number[], z: number[]): IReplayPlayer => ({
   weapon: [],
   ...NO_PANEL_TRACKS,
 });
-const replay = (players: IReplayPlayer[], bombEvents: IReplayBombEvent[] = []) => ({ players, bombEvents, firstTick: 1000, frameCount: players[0]?.x.length ?? 0, sampleEvery: 8, demo: { tickRate: 64 } });
+const replay = (players: IReplayPlayer[], bombEvents: IReplayBombEvent[] = [], kills: IReplayKill[] = []) => ({ players, bombEvents, kills, firstTick: 1000, frameCount: players[0]?.x.length ?? 0, sampleEvery: 8, demo: { tickRate: 64 } });
 
 describe("the floors pulled apart", () => {
   const levels = new Levels(replay([]), radar, FLOORS, GRIDS);
@@ -84,6 +84,19 @@ describe("the floors pulled apart", () => {
     expect(levels.floorAt(50, -50, 310, 2)).toBe(2);
     // Down to it, they are on it
     expect(levels.floorAt(50, -50, -20, 2)).toBe(0);
+  });
+
+  it("put who leaves the building the floors are of on the main one, however high: off the bank's roof along a wall", () => {
+    // The bank is the first three squares, its roof at 140 over them; west of it a wall, 160 over the street
+    const bank = [line(0, 0, 0, 0, 0, 0), line(140, 140, 140)];
+    const [street, roof] = [floor(0, -Infinity, 100), floor(1, 100, Infinity)];
+    // On its eaves they are on the roof still
+    const along = [250, 340, 360, 450].map((x) => new Levels(replay([]), { ...radar, floors_within: [0, 0, 300, 100] }, [street, roof], bank).floorAt(x, -50, 160, 1));
+    expect(along).toEqual([1, 1, 0, 0]);
+    // Without walls it is the floor they were on: on a rail
+    expect(new Levels(replay([]), radar, [street, roof], bank).floorAt(450, -50, 160, 1)).toBe(1);
+    // Inside, in a jump high over the roof, they are on the roof still
+    expect(new Levels(replay([]), { ...radar, floors_within: [0, 0, 300, 100] }, [street, roof], bank).floorAt(250, -50, 300, 1)).toBe(1);
   });
 
   it("put a point under all the ground there on the nearest above it, and one without ground by its height", () => {
@@ -143,6 +156,68 @@ describe("a player's floor", () => {
   });
 });
 
+describe("who is killed", () => {
+  const FRAMES = 40;
+  /** A player who stands for 20 frames, then goes this way, a place a frame, and is killed after its last one, half a frame later; where they are drawn */
+  const killedOn = (stands: [number, number], way: [number, number][], [within, floors, grids]: [Partial<typeof radar> & { floors_within?: [number, number, number, number] }, IMapFloor[], IHeights[]] = [{}, FLOORS, GRIDS]) => {
+    const places = Array.from({ length: FRAMES }, (_, f) => (f < 20 ? stands : way[Math.min(way.length - 1, f - 20)]));
+    const last = 19 + way.length;
+    const victim = { ...player(places.map(([x]) => x), places.map(([, z]) => z)), alive: places.map((_, f) => (f <= last ? 1 : 0)) };
+    const tick = 1000 + last * 8 + 4;
+    const kill = { tick, victim: 0, attacker: null, x: places[last][0], y: -50, z: places[last][1] } as IReplayKill;
+    const levels = new Levels(replay([victim], [], [kill]), { ...radar, ...within }, floors, grids);
+    return { lies: [tick, tick + 200].map((t) => levels.playerFloor(0, t)), lifts: Array.from({ length: last * 4 + 4 }, (_, i) => levels.playerLift(0, i / 4)) };
+  };
+
+  it("as they land from the floor above lies on the one they came down to, and is there by then, gliding", () => {
+    // Off the upper floor, at 140, over the main one's ground, at 10
+    const fall: [number, number][] = [[350, 142], [380, 142], [410, 120], [440, 80], [450, 20], [460, 12], [470, 12]];
+    for (const frames of [3, 4, 5, 6, 7]) {
+      const { lies, lifts } = killedOn([350, 142], fall.slice(0, frames));
+      expect(lies).toEqual([1, 1]);
+      expect(lifts[60]).toBeCloseTo(PULL);
+      // A quarter of a frame before its end
+      expect(lifts[lifts.length - 1]).toBeLessThanOrEqual(PULL / 8);
+      lifts.slice(1).forEach((lift, i) => expect(Math.abs(lift - lifts[i])).toBeLessThanOrEqual(PULL / 4));
+    }
+  });
+
+  it("on a box or a rail the mesh has a hole at lies there, also dropping onto it, not on the ground far below", () => {
+    // From the floor over the main one onto a rail of it, 420 over the ground of the lowest floor, the only one there
+    const onRail = (...way: [number, number][]) => killedOn([250, 142], [...Array.from({ length: 8 }, (): [number, number] => [50, 330]), ...way]);
+    expect(onRail([50, 330], [50, 330]).lies).toEqual([2, 2]);
+    expect(onRail([50, 360], [50, 380], [50, 388], [50, 384], [50, 364], [50, 332]).lies).toEqual([2, 2]);
+    const dropped = onRail([50, 326], [50, 300], [50, 262], [50, 212], [50, 212]);
+    expect(dropped.lies).toEqual([2, 2]);
+    for (const lift of dropped.lifts) expect(lift).toBeCloseTo(PULL);
+    // Lower still they come near the ground there, and lie on it; only the last half second of their life goes down to it
+    const fallen = onRail([50, 300], [50, 212], [50, 100], [50, 20]);
+    expect(fallen.lies).toEqual([0, 0]);
+    for (const lift of fallen.lifts.slice(0, 27 * 4)) expect(lift).toBeCloseTo(PULL);
+    expect(fallen.lifts[fallen.lifts.length - 1]).toBeLessThanOrEqual(PULL * (2 / 8 - 1));
+  });
+
+  it("where two floors meet lies on theirs, whose ground is right under them", () => {
+    // Down a step from the main floor's ground, at 10, to the lowest floor's, at 0, which goes on under it
+    const step: Parameters<typeof killedOn>[2] = [{}, FLOORS.slice(0, 2), [line(0, 0, 0, 0), line(10, 10, 10, 4)]];
+    expect(killedOn([250, 10], [[320, 2], [340, 2]], step).lies).toEqual([1, 1]);
+  });
+
+  it("in the air beside the building the floors are of lies in the street, however high; on a ledge there, on their floor", () => {
+    // The bank is the first three squares, its roof at 140 over them and the street at -40
+    const bank: Parameters<typeof killedOn>[2] = [{ floors_within: [0, 0, 300, 100] }, [floor(0, -Infinity, 100), floor(1, 100, Infinity)], [line(-40, -40, -40, -40, -40, -40), line(140, 140, 140)]];
+    const beside = (...heights: number[]) => killedOn([290, 140], heights.map((z, i): [number, number] => [Math.min(340, 300 + i * 12), z]), bank).lies;
+    // As high as a jump goes, a frame before and after, and stepping off the edge
+    expect([[171, 190], [171, 190, 197], [171, 190, 197, 190], [140, 134, 115]].map((heights) => beside(...heights))).toEqual([[0, 0], [0, 0], [0, 0], [0, 0]]);
+    // Standing on its eaves, and going down their slope
+    expect([[140, 140, 140, 140], [140, 128, 116, 104, 92]].map((heights) => beside(...heights))).toEqual([[1, 1], [1, 1]]);
+  });
+
+  it("near the ceiling of a jump under another floor lies where they jumped", () => {
+    expect(killedOn([250, 12], [[250, 40], [250, 60], [250, 70]]).lies).toEqual([1, 1]);
+  });
+});
+
 describe("what a player had", () => {
   // The player walks on the floor over the main one, climbs a rail over ground of the lowest alone, and dies there
   const x = [250, 250, 250, 250, 250, 50, 50, 50, 50, 50, 50, 50];
@@ -185,12 +260,12 @@ describe("what a player had", () => {
   });
 
   it("stays on the floor of a grenade that flies low over another one and comes back, but not on that of one that rests there", () => {
-    // Along the main floor, near the ground of the one over it for half a second, or for a second and a half
-    const along = (visit: number) => Array.from({ length: 48 }, (_, i) => (i >= 12 && i < 12 + visit ? [250, -50, 150] : [650, -50, 40]));
-    const lifts = [8, 24].map((visit) => {
+    // Along the main floor, near the ground of the one over it for a second and a half, or for two and a half
+    const along = (visit: number) => Array.from({ length: 64 }, (_, i) => (i >= 12 && i < 12 + visit ? [250, -50, 150] : [650, -50, 40]));
+    const lifts = [24, 40].map((visit) => {
       const levels = new Levels(replay([player([650, 650], [12, 12])]), radar, FLOORS, GRIDS);
       const grenade = { thrower: 0, throwTick: 1000, path: along(visit).flat(), x: 650, y: -50, z: 12 };
-      return Math.max(...Array.from({ length: 48 }, (_, i) => levels.grenadeLift(grenade, 1000 + i * 4)));
+      return Math.max(...Array.from({ length: 64 }, (_, i) => levels.grenadeLift(grenade, 1000 + i * 4)));
     });
     expect(lifts).toEqual([0, PULL]);
   });

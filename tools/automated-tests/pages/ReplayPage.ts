@@ -210,6 +210,24 @@ export class ReplayPage {
     await this.page.addInitScript(installCanvasProbe)
   }
 
+  /** Notes when the page first shows a player's name, from its next load on (firstNameAt); before goto. */
+  async recordFirstName(): Promise<void> {
+    await this.page.addInitScript(() => {
+      const noted = window as unknown as { __firstNameAt?: number }
+      const draw = CanvasRenderingContext2D.prototype.fillText
+      CanvasRenderingContext2D.prototype.fillText = function (...args) {
+        if (this.canvas.dataset.testid === 'replay-players' && !noted.__firstNameAt) requestAnimationFrame(() => (noted.__firstNameAt ??= Date.now()))
+        draw.apply(this, args)
+      }
+    })
+  }
+
+  /** When the first name was on the screen, as Date.now() gives it: the players are shown. */
+  async firstNameAt(): Promise<number> {
+    const at = await this.page.waitForFunction(() => (window as unknown as { __firstNameAt?: number }).__firstNameAt, undefined, { timeout: 30_000 })
+    return (await at.jsonValue()) as number
+  }
+
   /**
    * Pauses at a tick and returns the redraw that shows it, as recorded by the probe, with the radar
    * picture's draw its positions land on: the redraw at the canvas's current size (a resize makes the

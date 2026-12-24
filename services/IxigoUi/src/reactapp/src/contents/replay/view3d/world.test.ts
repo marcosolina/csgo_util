@@ -1,4 +1,4 @@
-import { IHeights } from "./ground";
+import { feetOf, IHeights } from "./ground";
 import { worldOf } from "./world";
 
 /** A floor of squares of 8 units from the north west (0, 0): `heightOf` gives each one's height, NaN for none */
@@ -13,13 +13,13 @@ describe("the map as the camera needs it", () => {
   const small = floor(150, 150, (c, r) => (c > 100 && r < 40 ? 200 : NaN));
 
   it("has its middle, its sides and its main floor's usual height", () => {
-    const world = worldOf([round], [0], 0);
+    const world = worldOf([round], [feetOf(round)], [0], 0);
     expect([world.x, world.y, world.halfWidth, world.halfHeight]).toEqual([600, -600, 600, 600]);
     expect(Math.abs(world.z - 75)).toBeLessThan(10);
   });
 
   it("has every corner of its ground inside its points, whichever way they are looked at, and few of them", () => {
-    const world = worldOf([small, round], [-700, 0], 1);
+    const world = worldOf([small, round], [small, round].map(feetOf), [-700, 0], 1);
     const points = Array.from({ length: world.points.length / 3 }, (_, i) => Array.from(world.points.slice(i * 3, i * 3 + 3)));
     expect(points.length).toBeLessThan(400);
     const corners = [small, round].flatMap(({ heights, columns }, f) => Array.from(heights).flatMap((h, i) => (Number.isNaN(h) ? [] : [[(i % columns) * 8 + 4, -Math.floor(i / columns) * 8 - 4, h - (f ? 0 : 700)]])));
@@ -36,7 +36,7 @@ describe("the map as the camera needs it", () => {
   });
 
   it("has its floors from the highest drawn down, each where it has ground", () => {
-    const { floors } = worldOf([small, round], [-700, 0], 1);
+    const { floors } = worldOf([small, round], [small, round].map(feetOf), [-700, 0], 1);
     expect(floors.map(({ z }) => z > -100)).toEqual([true, false]);
     expect(floors[1].z).toBe(-500);
     expect([floors[0].hasGround(600, -600), floors[0].hasGround(4, -4), floors[1].hasGround(1000, -100), floors[1].hasGround(100, -100)]).toEqual([true, false, true, false]);

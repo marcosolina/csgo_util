@@ -1,4 +1,4 @@
-import { fetchReplay, readReplay } from "./useReplay";
+import { fetchReplay, pollDelay, readReplay } from "./useReplay";
 import { REPLAY_FORMAT_UNKNOWN, ReplayError } from "./replayInterfaces";
 
 const replayJson = (values: object = {}) =>
@@ -108,5 +108,12 @@ describe("readReplay", () => {
     expect(readReplay(JSON.stringify(json), 200).demo.addons).toBeNull();
     json.demo.addons = "3070563536";
     expect(readReplay(JSON.stringify(json), 200).demo.addons).toBe("3070563536");
+  });
+});
+
+describe("asking for a replay that is being built", () => {
+  it("is done every 0.3 s for about 10 s, then every 1.5 s", () => {
+    expect([1, 5, 32].map(pollDelay)).toEqual([300, 300, 300]);
+    expect([33, 100].map(pollDelay)).toEqual([1500, 1500]);
   });
 });

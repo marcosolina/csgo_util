@@ -1,6 +1,6 @@
 import { INavArea } from "../floor/navMesh";
 import { IMapFloor } from "../floors/mapFloors";
-import { cornerHeight, groundHeights, isInPieces, heightAt, lowestAt, onPicture, surfaceOf } from "./ground";
+import { cornerHeight, feetOf, groundHeights, IHeights, isInPieces, heightAt, lowestAt, onPicture, surfaceOf } from "./ground";
 
 // A picture of 1,000 by 1,000 pixels, a unit each, its top left corner at (0, 0)
 const radar = { pos_x: 0, pos_y: 0, scale: 1, width: 1000, height: 1000 };
@@ -61,6 +61,19 @@ describe("the ground of the 3D view", () => {
     expect(groundHeights(areas, house, floors).map((grid) => heightAt(grid, 750, -750))).toEqual([NaN, 150, NaN]);
   });
 
+  it("gives each floor a grid of its own size, on the squares of the whole map", () => {
+    const floors = [floor(0, -Infinity, 100), floor(1, 100, Infinity), floor(2, 1000, Infinity)];
+    const [street, roof, none] = groundHeights([area(60, 960, -900, -100, 0), area(401, 503, -622, -307, 150)], radar, floors);
+    expect([street.columns, street.rows]).toEqual([124, 112]);
+    // The roof with 48 units around it, 353 to 551 by 259 to 670, on the same squares
+    expect([roof.columns, roof.rows]).toEqual([26, 53]);
+    expect([(roof.left - street.left) % 8, (street.top - roof.top) % 8, roof.square]).toEqual([0, 0, street.square]);
+    expect([heightAt(roof, 450, -400), heightAt(roof, 356, -400), heightAt(roof, 700, -400), heightAt(street, 450, -400)]).toEqual([150, 150, NaN, 0]);
+    // A floor the mesh has nothing of still is one, empty
+    expect([none.columns, none.rows, heightAt(none, 450, -400)]).toEqual([1, 1, NaN]);
+    expect(surfaceOf(none).triangles).toHaveLength(0);
+  });
+
   it("is none without a mesh on the picture", () => {
     expect(groundHeights([area(3000, 3100, -500, -300, 64)], radar, [])).toEqual([]);
   });
@@ -99,6 +112,74 @@ describe("its surface", () => {
     expect(surface.positions.length / 3 - walls * 4).toBeLessThan(squares * 1.2);
     expect(Math.min(...Array.from(surface.positions).filter((_, i) => i % 3 === 2))).toBe(4);
     expect(surface.lights).toHaveLength(surface.positions.length / 3);
+    // Those are the map's edge, apart from the ground
+    expect(surface.edge).toBe(squares * 6);
+    for (const wall of triangles(surface).slice(surface.edge / 3)) expect(new Set(wall.map(([x, y]) => `${x},${y}`)).size).toBe(2);
+  });
+
+  /** A grid of 8 units a square from its heights, row by row from the north */
+  const gridOf = (rows: number[][]): IHeights => {
+    const heights = Float32Array.from(rows.flat());
+    return { left: 0, top: 0, square: 8, columns: rows[0].length, rows: rows.length, heights, lowest: heights };
+  };
+
+  it("has sides at the map's edge down to where no lower ground is seen under them", () => {
+    // A hall 400 up, 25 squares wide, then a yard at 0: its far edge, 200 units from the yard, goes down nearly as far as it
+    const row = [...Array(25).fill(400), ...Array(25).fill(0)];
+    const grid = gridOf(Array.from({ length: 9 }, () => row));
+    const feet = feetOf(grid);
+    const at = (column: number, r: number) => feet[r * 50 + column];
+    expect(at(24, 0)).toBeCloseTo(0.2 * 8 - 60);
+    expect(at(0, 4)).toBeCloseTo(0.2 * 200 - 60);
+    expect([at(49, 4), at(30, 8)]).toEqual([-60, -60]);
+    // Inside there is no side
+    expect([at(10, 4), at(40, 4)]).toEqual([400, 0]);
+    const surface = surfaceOf(grid);
+    const west = triangles(surface).slice(surface.edge / 3).filter((t) => t.every(([x]) => x === 0));
+    expect(west).toHaveLength(9 * 2);
+    for (const wall of west) expect([Math.max(...wall.map((p) => p[2])), Math.round(Math.min(...wall.map((p) => p[2])))]).toEqual([400, 0.2 * 200 - 60]);
+    // Nothing lower around: as before
+    expect(Math.min(...Array.from(feetOf(gridOf([[64, 64], [64, 64]]))))).toBe(4);
+    expect(feetOf(gridOf([[64, NaN], [NaN, NaN]]))[3]).toBeNaN();
+  });
+
+  it("leaves no gap between two squares, also where only one of them is on a slope with a third", () => {
+    // Heights a step apart, less and more, in every way four squares can meet
+    let seed = 7;
+    const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const grid = gridOf(Array.from({ length: 24 }, () => Array.from({ length: 24 }, () => (next() < 0.08 ? NaN : Math.round(next() * 90)))));
+    const surface = surfaceOf(grid);
+    const isAt = (value: number, line: number) => Math.abs(value - line) < 1e-6;
+    // Along every line between two squares: what is drawn on it, as the heights it covers at both its ends
+    const spans = new Map<string, [number, number][][]>();
+    for (let q = 0; q < surface.triangles.length; q += 6) {
+      const places = Array.from(new Set(surface.triangles.slice(q, q + 6))).map((c) => Array.from(surface.positions.slice(c * 3, c * 3 + 3)));
+      for (const [from, to] of [[0, 1], [1, 2], [2, 3], [3, 0]].map((ends) => ends.map((k) => places[k]))) {
+        if (isAt(from[0], to[0]) && isAt(from[1], to[1])) continue;
+        const [first, second] = from[0] < to[0] || (from[0] === to[0] && from[1] < to[1]) ? [from, to] : [to, from];
+        const key = `${first[0]},${first[1]} ${second[0]},${second[1]}`;
+        spans.set(key, [...(spans.get(key) ?? []), [[first[2], first[2]], [second[2], second[2]]]]);
+      }
+      if (new Set(places.map(([x, y]) => `${x},${y}`)).size !== 2) continue;
+      const [one] = places;
+      const ends = [places.filter((p) => p[0] === one[0] && p[1] === one[1]), places.filter((p) => p[0] !== one[0] || p[1] !== one[1])].sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
+      const key = ends.map(([p]) => `${p[0]},${p[1]}`).join(" ");
+      spans.set(key, [...(spans.get(key) ?? []), ends.map((end) => [Math.min(...end.map((p) => p[2])), Math.max(...end.map((p) => p[2]))] as [number, number])]);
+    }
+    let seen = 0;
+    for (const [key, all] of Array.from(spans)) {
+      for (const end of [0, 1]) {
+        // From the lowest thing drawn there to the highest nothing is missing, but for less than half a unit
+        const sorted = all.map((span) => span[end]).sort((a, b) => a[0] - b[0]);
+        let top = sorted[0][1];
+        for (const [low, high] of sorted) {
+          if (low - top > 0.5) throw new Error(`a gap of ${low - top} at ${key}`);
+          top = Math.max(top, high);
+        }
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(1000);
   });
 
   it("joins a slope and stands a wall at a drop", () => {

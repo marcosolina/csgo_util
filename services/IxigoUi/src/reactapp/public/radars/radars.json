@@ -282,7 +282,27 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3070581293"
+    "workshop_id": "3070581293",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_bank.png",
+        "altitude_min": -16384,
+        "altitude_max": 80
+      },
+      {
+        "name": "higher1",
+        "image": "de_bank_higher1.png",
+        "altitude_min": 80,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      310,
+      396,
+      572,
+      646
+    ]
   },
   "de_basalt": {
     "image": "de_basalt.png",

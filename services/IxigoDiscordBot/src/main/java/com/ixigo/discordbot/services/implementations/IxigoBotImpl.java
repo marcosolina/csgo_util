@@ -1,10 +1,8 @@
 package com.ixigo.discordbot.services.implementations;
 
 import java.awt.Color;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
@@ -16,10 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 
 import com.ixigo.demmanagercontract.models.rest.demdata.data.RestUsers;
-import com.ixigo.discordbot.commands.errors.IxigoErrorCmd;
 import com.ixigo.discordbot.config.properties.DiscordProps;
 import com.ixigo.discordbot.constants.ErrorCodes;
-import com.ixigo.discordbot.enums.TeamType;
+import com.ixigo.discordbot.listeners.BalanceMessage;
 import com.ixigo.discordbot.listeners.IxiGoDiscordListener;
 import com.ixigo.discordbot.mappers.RepoMapper;
 import com.ixigo.discordbot.models.repo.Bot_configDto;
@@ -34,14 +31,14 @@ import com.ixigo.discordbot.repositories.interfaces.RepoUsersMap;
 import com.ixigo.discordbot.services.interfaces.IxigoBot;
 import com.ixigo.discordbot.services.interfaces.IxigoPlayersManagerService;
 import com.ixigo.discordbot.services.interfaces.IxigoRconService;
+import com.ixigo.discordbot.teams.BalanceResult;
+import com.ixigo.discordbot.teams.TeamBalancer;
 import com.ixigo.enums.BotConfigKey;
 import com.ixigo.library.errors.IxigoException;
 import com.ixigo.library.mediators.web.interfaces.WebMediator;
 import com.ixigo.library.messages.IxigoMessageResource;
 import com.ixigo.library.validators.ValidationException;
-import com.ixigo.models.rest.RestUser;
 import com.ixigo.playersmanagercontract.models.rest.RestUserAvgScore;
-import com.netflix.servo.util.Strings;
 
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
@@ -179,78 +176,6 @@ public class IxigoBotImpl implements IxigoBot {
 	}
 
 	@Override
-	public void moveDiscordUsersInTheAppropriateChannel() throws IxigoException {
-		// @formatter:off
-		getGuild()
-		.subscribe(guild -> {
-			guild.loadMembers()
-			.onSuccess(this::moveUsersToAppropriateVoiceChannel)
-			;
-		})
-		;
-		// @formatter:on
-	}
-
-	@Override
-	public Mono<Boolean> balanceTheTeams() throws IxigoException {
-		// @formatter:off
-		var monoRcon = rconService.getCurrentActivePlayersOnTheIxiGoServer();
-		var monoRepo = repoBotConfig.fingConfig(BotConfigKey.MATCHES_TO_CONSIDER_FOR_TEAM_CREATION);
-		
-		var monoResult = Mono.zip(monoRepo, monoRcon)
-			.flatMap(tuple -> {
-				Bot_configDto config = tuple.getT1();
-				Integer numberOfMatches = Integer.parseInt(config.getConfig_val());
-				
-				Map<TeamType, List<RestUser>> teamsMap = tuple.getT2();
-				if(_LOGGER.isDebugEnabled() && teamsMap != null) {
-					_LOGGER.debug("Players retrieved from the server");
-					_LOGGER.debug("- CT:");
-					var list = teamsMap.get(TeamType.CT);
-					if(list != null && !list.isEmpty()) {						
-						list.forEach(l -> _LOGGER.debug(String.format("%s: %s", l.getUserName(), l.getSteamId())));
-					}
-					
-					_LOGGER.debug("- Terrorists");
-					list = teamsMap.get(TeamType.TERRORISTS);
-					if(list != null && !list.isEmpty()) {
-						list.forEach(l -> _LOGGER.debug(String.format("%s: %s", l.getUserName(), l.getSteamId())));
-					}
-				}				
-				List<String> steamIds = new ArrayList<>();
-				teamsMap.forEach((k,v) -> {
-					v.stream().map(u -> u.getSteamId()).forEach(steamIds::add);
-				});
-				return balanceService.generateBalancedTeams(steamIds, Optional.of(numberOfMatches), Optional.empty(), Optional.empty(), Optional.empty());
-			})
-			.flatMap(rconService::movePlayersToAppropriateTeam)
-		;
-		return monoResult;
-		// @formatter:on
-	}
-
-	@Override
-	public Mono<Boolean> kickTheBots() throws IxigoException {
-		return getBotConfig(BotConfigKey.KICK_BOTS).map(config -> Boolean.parseBoolean(config.getConfigVal()))
-				.flatMap(configActive -> {
-					if (configActive) {
-						return rconService.kickTheBots();
-					}
-					return Mono.just(configActive);
-				});
-	}
-
-	@Override
-	public Mono<Boolean> restartCsgoMatch() throws IxigoException {
-		return rconService.restartIxiGoMatch();
-	}
-
-	@Override
-	public Mono<Boolean> warmUpBalanceTeamApi() throws IxigoException {
-		return rconService.getCurrentActivePlayersOnTheIxiGoServer().map(map -> map != null);
-	}
-
-	@Override
 	public Flux<SvcPlayer> getListOfMappedPlayers() throws IxigoException {
 		// @formatter:off
 		return getDiscordUsers()
@@ -327,60 +252,6 @@ public class IxigoBotImpl implements IxigoBot {
 		getGuild().subscribe(guidl -> {
 			guidl.getTextChannelById(discordProps.getTextChannels().getGeneral()).sendMessageEmbeds(me).queue();
 		});
-	}
-
-	private void moveUsersToAppropriateVoiceChannel(List<Member> members) {
-		// @formatter:off
-		List<Member> membersInVoiceChat = members.stream()
-			.filter(Objects::nonNull)
-			.filter(m -> !m.getUser().isBot())
-			.filter(m -> m.getVoiceState().inAudioChannel())
-			.collect(Collectors.toList())
-			;
-		
-		var discordUsersIds = membersInVoiceChat.stream().map(u -> u.getIdLong()).collect(Collectors.toList());
-		var monoGuild = getGuild();
-		var monoPlayersOnCsgoServer = rconService.getCurrentActivePlayersOnTheIxiGoServer();
-		var monoListOfDiscordMappedUsers = repoUsersMap.findAllById(discordUsersIds).collectList();
-		var monoGetMoveToChannelConfig = getBotConfig(BotConfigKey.MOVE_TO_VOICE_CHANNEL);
-		
-		Mono.zip(monoGuild, monoPlayersOnCsgoServer, monoListOfDiscordMappedUsers, monoGetMoveToChannelConfig)
-		.doOnError(error -> {
-			mediator.send(new IxigoErrorCmd(error.getMessage()));
-		})
-		.subscribe(tuple -> {
-			Guild guild = tuple.getT1();
-			Map<TeamType, List<RestUser>> mapActivePlayers = tuple.getT2();
-			List<Users_mapDto> discordMappedUsers = tuple.getT3();
-			
-			var terroristCurrentlyPlaying = mapActivePlayers.get(TeamType.TERRORISTS)
-					.stream()
-					.map(RestUser::getSteamId)
-					.collect(Collectors.toList());
-			
-			var discordIdsToMove = discordMappedUsers.stream()
-					.filter(u -> !Strings.isNullOrEmpty(u.getSteam_id()))
-					.filter(u -> terroristCurrentlyPlaying.contains(u.getSteam_id()))
-					.map(u -> u.getDiscord_id())
-					.collect(Collectors.toList())
-					;
-			
-			if(!discordIdsToMove.isEmpty() && Boolean.parseBoolean(tuple.getT4().getConfigVal())) {
-				_LOGGER.info(String.format("Getting voice channel by ID: %d", discordProps.getVoiceChannels().getTerrorist()));
-				VoiceChannel vc = guild.getVoiceChannelById(discordProps.getVoiceChannels().getTerrorist());
-				var actions = membersInVoiceChat.stream()
-						.filter(m -> discordIdsToMove.contains(m.getIdLong()))
-						.map(m -> moveMemberToVoiceChannel(guild, m, vc))
-						.collect(Collectors.toList())
-						;
-				
-				if(!actions.isEmpty()) {					
-					RestAction.allOf(actions).queue();
-				}
-			}
-		})
-		;
-		// @formatter:on
 	}
 
 	private Mono<Boolean> checkIfBotIsOnlineOrStart(boolean startIfOffline) throws ValidationException {
@@ -575,12 +446,12 @@ public class IxigoBotImpl implements IxigoBot {
 						
 						StringBuilder ctMarkdownList = new StringBuilder();
 						cts.forEach(ct -> {
-							ctMarkdownList.append("- " + ct.getUserName() + "\n");
+							ctMarkdownList.append("- " + BalanceMessage.asItIs(ct.getUserName()) + "\n");
 						});
 						
 						StringBuilder terroristsMarkdownList = new StringBuilder();
 						terrorists.forEach(t -> {
-							terroristsMarkdownList.append("- " + t.getUserName() + "\n");
+							terroristsMarkdownList.append("- " + BalanceMessage.asItIs(t.getUserName()) + "\n");
 						});
 						
 						MessageEmbed me = new EmbedBuilder()
@@ -604,88 +475,91 @@ public class IxigoBotImpl implements IxigoBot {
 	}
 
 	@Override
-	public Mono<Boolean> moveDiscordUsersInTheAppropriateChannelCs2() throws IxigoException {
-		return this.makeTeamsAndMoveToVoiceChannel().map(r -> {
-			_LOGGER.debug("Members moved to the appropriate voice channel");
-			return r;
-		});
+	public Mono<Boolean> moveDiscordUsersInTheAppropriateChannel() throws IxigoException {
+		return teamBalancer().sidesOnTheServer().flatMap(sides -> sides.isPresent() ? moveToVoiceChannels(sides.get()) : makeTeamsAndMoveToVoiceChannel());
 	}
 
 	@Override
-	public Mono<Boolean> balanceTheTeamsCs2() throws IxigoException {
-		_LOGGER.debug("Balancing CS2 teams");
+	public Mono<BalanceResult> balanceTheTeams() throws IxigoException {
+		_LOGGER.debug("Balancing the teams on the CS2 server");
+		return repoBotConfig.fingConfig(BotConfigKey.MATCHES_TO_CONSIDER_FOR_TEAM_CREATION)
+				.flatMap(config -> teamBalancer().balance(Integer.parseInt(config.getConfig_val()), playersInVoiceChannels()));
+	}
 
-		return repoBotConfig.fingConfig(BotConfigKey.AUTOBALANCE).flatMap(configActive -> {
-			if (!Boolean.parseBoolean(configActive.getConfig_val())) {
+	@Override
+	public Mono<BalanceResult> startTheMatch() throws IxigoException {
+		// @formatter:off
+		return kickTheBots()
+			.then(balanceTheTeams())
+			// The voice channels follow the game's teams: when it did not take them, everybody stays where they are
+			.flatMap(result -> result.getOutcome() != BalanceResult.Outcome.BALANCED
+				? Mono.just(result)
+				: moveToVoiceChannels(result.getTeams())
+					// The game has its teams all the same
+					.onErrorResume(e -> {
+						_LOGGER.error("The members could not be moved to their teams' voice channels", e);
+						return Mono.just(false);
+					})
+					.thenReturn(result));
+		// @formatter:on
+	}
+
+	@Override
+	public Mono<Boolean> restartMatch() {
+		_LOGGER.debug("Restarting the match on the CS2 server");
+		return rconService.sendCs2Command("mp_restartgame 5");
+	}
+
+	private Mono<Boolean> kickTheBots() {
+		return getBotConfig(BotConfigKey.KICK_BOTS).flatMap(config -> Boolean.parseBoolean(config.getConfigVal()) ? rconService.sendCs2Command("bot_kick") : Mono.just(true));
+	}
+
+	private TeamBalancer teamBalancer() {
+		return new TeamBalancer(rconService, balanceService);
+	}
+
+	/** The members in any voice channel */
+	private Mono<List<Member>> membersInVoiceChannels(Guild guild) {
+		// @formatter:off
+		return new GatewayTaskWrapper<List<Member>>(guild.loadMembers()).onSuccess(m -> {})
+			.map(members -> members.stream()
+				.filter(Objects::nonNull)
+				.filter(m -> !m.getUser().isBot())
+				.filter(m -> m.getVoiceState().inAudioChannel())
+				.collect(Collectors.toList()));
+		// @formatter:on
+	}
+
+	/** The Steam users of the members in the voice channels, for those the bot knows one of */
+	private Mono<List<SvcSteamUser>> playersInVoiceChannels() {
+		// @formatter:off
+		return Mono.defer(() -> getGuild().flatMap(this::membersInVoiceChannels))
+			.zipWith(Mono.defer(() -> getListOfMappedPlayers().collectList()))
+			.map(tuple -> {
+				var inChannels = tuple.getT1().stream().map(Member::getId).collect(Collectors.toSet());
+				return tuple.getT2().stream()
+					.filter(p -> inChannels.contains(p.getDiscordDetails().getId()))
+					.map(p -> {
+						var user = new SvcSteamUser();
+						user.setSteamId(p.getSteamDetails().getSteam_id());
+						user.setUserName(p.getSteamDetails().getUser_name());
+						return user;
+					})
+					.collect(Collectors.toList());
+			});
+		// @formatter:on
+	}
+
+	/** Each team's players in the voice channels go to its own; who is in a channel and in no team stays there */
+	private Mono<Boolean> moveToVoiceChannels(SvcSteamTeams teams) {
+		return repoBotConfig.fingConfig(BotConfigKey.MOVE_TO_VOICE_CHANNEL).flatMap(config -> {
+			if (!Boolean.parseBoolean(config.getConfig_val())) {
 				return Mono.just(true);
 			}
-			// @formatter:off
-					var monoGuild = getGuild();
-					var monoMapping = this.getListOfMappedPlayers().collectList();
-					var monoRepo = repoBotConfig.fingConfig(BotConfigKey.MATCHES_TO_CONSIDER_FOR_TEAM_CREATION);
-					
-					return Mono.zip(monoGuild, monoMapping, monoRepo)
-					.flatMap(tuple -> {
-						var guild = tuple.getT1();
-						var mapping = tuple.getT2();
-						
-						Bot_configDto config = tuple.getT3();
-						Integer numberOfMatches = Integer.parseInt(config.getConfig_val());
-						
-						
-						var wrappedTask = new GatewayTaskWrapper<List<Member>>(guild.loadMembers());
-						return wrappedTask.onSuccess(m -> {})
-							.flatMap(members -> {
-								List<Member> membersInVoiceChat = members.stream()
-										.filter(Objects::nonNull)
-										.filter(m -> !m.getUser().isBot())
-										.filter(m -> m.getVoiceState().inAudioChannel())
-										.collect(Collectors.toList())
-										;
-								var listOfDiscordIds = membersInVoiceChat.stream().map(Member::getId).collect(Collectors.toList());
-								var steamIds = mapping.stream()
-										.filter(m -> listOfDiscordIds.contains(m.getDiscordDetails().getId()))
-										.map(m -> m.getSteamDetails().getSteam_id())
-										.collect(Collectors.toList());
-								
-								return balanceService.generateBalancedTeams(steamIds, Optional.of(numberOfMatches), Optional.empty(), Optional.empty(), Optional.empty());
-							})
-							.flatMap(teams -> {
-								//var cts = teams.getTeams().get(1).getMembers();
-								var terrorists = teams.getTeams().get(0).getMembers().stream().map(RestUserAvgScore::getSteamID).collect(Collectors.toList());
-								
-								_LOGGER.debug("Moving players on the CS2 server");
-								return this.sendCs2RconCommand(String.format("ixigo_move %s", String.join(",", terrorists)));
-							});
-					})
-					;
-					// @formatter:on
+			return getGuild().flatMap(this::membersInVoiceChannels).map(members -> {
+				moveMemberToVoiceChannel(members, teams);
+				return true;
+			});
 		});
-
-	}
-
-	@Override
-	public Mono<Boolean> kickTheBotsCs2() throws IxigoException {
-		_LOGGER.trace("Kicking CS2 bots");
-		
-		return getBotConfig(BotConfigKey.KICK_BOTS)
-				.map(config -> Boolean.parseBoolean(config.getConfigVal()))
-				.flatMap(configActive -> {
-					if (configActive) {
-						_LOGGER.debug("Kicking CS2 bots");
-						return this.sendCs2RconCommand("bot_kick");
-					}
-					return Mono.just(true);
-				});
-	}
-
-	@Override
-	public Mono<Boolean> restartCs2Match() throws IxigoException {
-		_LOGGER.debug("Restarting CS2 match");
-		return this.sendCs2RconCommand("mp_restartgame 5");
-	}
-
-	private Mono<Boolean> sendCs2RconCommand(String cmd) {
-		return this.rconService.sendCs2Command(cmd);
 	}
 }

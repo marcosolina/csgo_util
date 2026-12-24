@@ -30,6 +30,16 @@ test('three steps in order: the console turned on, the password, then connect', 
   expect(outside, 'nothing sent to YouTube before the video is asked for').toEqual([])
 })
 
+test("the server's card says when it works, whole, and CSGO's pictures are gone", async ({ page, request }) => {
+  await page.goto(`${settings().ui}/joinus`)
+  const says = page.getByTestId('join-card-ixigo-logo').getByText('Works once the game knows the password: the first time, follow the steps below')
+  await expect(says).toBeVisible()
+  expect(await says.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1), 'nothing of it cut').toBe(true)
+  for (let i = 1; i <= 6; i++) {
+    expect((await request.get(`${settings().ui}/jointheserver/${i}.png`, { failOnStatusCode: false })).status(), `${i}.png`).toBe(404)
+  }
+})
+
 test.describe('the video', () => {
   test.use({ allowedProblems: /youtube|ERR_FAILED|ERR_BLOCKED/ })
 

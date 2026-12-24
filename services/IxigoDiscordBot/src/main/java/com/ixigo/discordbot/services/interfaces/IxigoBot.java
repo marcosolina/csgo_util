@@ -5,6 +5,7 @@ import java.util.List;
 import com.ixigo.discordbot.models.svc.discord.SvcBotConfig;
 import com.ixigo.discordbot.models.svc.discord.SvcDiscordUser;
 import com.ixigo.discordbot.models.svc.discord.SvcPlayer;
+import com.ixigo.discordbot.teams.BalanceResult;
 import com.ixigo.enums.BotConfigKey;
 import com.ixigo.library.errors.IxigoException;
 
@@ -33,23 +34,17 @@ public interface IxigoBot {
 
 	public abstract void moveAllMembersIntoGeneralChannel() throws IxigoException;
 
-	public abstract void moveDiscordUsersInTheAppropriateChannel() throws IxigoException;
-	
-	public abstract Mono<Boolean> moveDiscordUsersInTheAppropriateChannelCs2() throws IxigoException;
+	/** The people in the voice channels go to the one of the side they play on; when the server does not say, to two teams made of them */
+	public abstract Mono<Boolean> moveDiscordUsersInTheAppropriateChannel() throws IxigoException;
 
-	public abstract Mono<Boolean> balanceTheTeams() throws IxigoException;
-	
-	public abstract Mono<Boolean> balanceTheTeamsCs2() throws IxigoException;
+	/** Makes the teams of who is on the CS2 server and has it move them (IX-080) */
+	public abstract Mono<BalanceResult> balanceTheTeams() throws IxigoException;
 
-	public abstract Mono<Boolean> kickTheBots() throws IxigoException;
-	
-	public abstract Mono<Boolean> kickTheBotsCs2() throws IxigoException;
+	/** The end of the warm-up: the bots kicked, the teams made and moved, the voice channels after them */
+	public abstract Mono<BalanceResult> startTheMatch() throws IxigoException;
 
-	public abstract Mono<Boolean> restartCsgoMatch() throws IxigoException;
-	
-	public abstract Mono<Boolean> restartCs2Match() throws IxigoException;
-
-	public abstract Mono<Boolean> warmUpBalanceTeamApi() throws IxigoException;
+	/** True when the server took the command */
+	public abstract Mono<Boolean> restartMatch();
 
 	public abstract Flux<SvcPlayer> getListOfMappedPlayers() throws IxigoException;
 

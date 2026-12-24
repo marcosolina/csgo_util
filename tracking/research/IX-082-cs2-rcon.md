@@ -64,7 +64,7 @@ On 2026-12-18, against a plain CS2 dedicated server (version 1.42.0.2, Linux, in
 | `cvarlist` | One packet of 361,362 bytes, arriving in nine reads of the socket within 30 ms. |
 | `mp_restartgame 0` (no output) | One packet with an empty body. |
 | The empty RESPONSE_VALUE terminator, after an answer | One packet under the terminator's id, body `00 01` (then the two closing null bytes): not an empty mirror followed by a second packet, as older servers send. |
-| A command and the terminator back to back; two commands back to back | Each answered under its own id, in order; no batching of the two seen. |
+| A command and the terminator back to back; two commands back to back | Each answered under its own id, in order; no batching of the two seen. (Seen on 2026-12-24: both in one frame are answered under the second's id, [IX-122](IX-122-game-night-cs2.md); rcon-api sends the terminator after the answer, so it is not touched.) |
 | `changelevel de_dust2` | Answered at once (`Changelevel to de_dust2` and the loading lines); the same connection kept answering every 10 seconds for a minute after. |
 | Nothing for 10 minutes after the login, then `echo` | Answered at once: CS2 keeps an idle connection open. |
 

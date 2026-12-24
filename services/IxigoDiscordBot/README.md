@@ -6,7 +6,7 @@ This service will listen for the IXIGO events fired by the [Ixigo Server Helper]
 - Move all the Voice users into the same channel (Game end and Warmup)
 - Move all the Voice users into a separate channel (Game start)
 - Generate balanced teams using the data provided by the [Ixigo Players Manager](../IxigoPlayersManager/) serivce (Warmup End)
-- Move the CSGO Players to the appropriate CSGO team based on the team balance taks results (Warmup End)
+- Move the players on the CS2 server to those teams (Warmup End, and `!balance` in the chat). The teams are of who is on the server, as our plugin's `ixigo_players` says; when it cannot, of who is in the voice channels
 
 ## Bot Creation
 

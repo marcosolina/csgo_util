@@ -1,10 +1,11 @@
+import { useRef } from "react";
 import { Card, CardContent, Grid, List, ListItem, ListSubheader } from "@mui/material";
 import { IxigoTextType } from "../../common/input";
 import IxigoText from "../../common/input/IxigoText";
 import IxigoSelect from "../../common/select/IxigoSelect";
 import Case from "../../common/switch-case/Case";
 import Switch from "../../common/switch-case/Switch";
-import { DEFAULT_SPACING } from "../../lib/constants";
+import { DEFAULT_SPACING, NotistackVariant } from "../../lib/constants";
 import { QueryStatus } from "../../lib/http-requests";
 import ct from "../../assets/bots/counterterrorist.jpg";
 import terr from "../../assets/bots/terrorist.jpg";
@@ -18,8 +19,9 @@ import { useRconContentProvider } from "../rcon/useRconContentProvider";
 import { useTranslation } from "react-i18next";
 import IxigoFloatingButton from "../../common/floating-button/IxigoFloatingButton";
 import { usePlayersContentProvider } from "./usePlayersContetProvider";
-import { moveCommand } from "./moveCommand";
+import { moveCommand, readMoved } from "./moveCommand";
 import RconPassword from "../rcon/RconPassword";
+import PickServerPlayers from "./PickServerPlayers";
 
 const XS = 12;
 const SM = 12;
@@ -29,22 +31,37 @@ const XL = 3;
 
 const MIN_SELECTED_PLAYERS = 3;
 const BASE_LANGUAGE_PATH = "page.players";
+const MOVE_TEXTS = `${BASE_LANGUAGE_PATH}.move`;
 
 let timeOut = setTimeout(() => {}, 100);
 
 const PlayersContent = () => {
   const { t } = useTranslation();
   const pContent = usePlayersContentProvider();
+  // The settings as they are when the teams are asked for: they can change while the page waits
+  const latest = useRef(pContent);
+  latest.current = pContent;
 
   const { getTeams, status: getTeamsStatus, response: getTeamsResp } = useGetTeams();
   const { request, queryState, sendCommand, password } = useRconContentProvider();
 
   const setPlayersHandler = () => {
-    // Our CS2 plugin's command: the listed players to T, every other human to CT, then the game restarts
-    const cmd = moveCommand(getTeamsResp?.data?.teams[0].team_members.map((t) => t.steam_id) ?? []);
+    // Our CS2 plugin's command: the listed players to T, everybody else who plays to CT, then the game restarts
+    const cmd = moveCommand(teams?.[0].team_members.map((t) => t.steam_id) ?? []);
     const newReq = { ...request };
     newReq.rcon_command = cmd;
-    sendCommand(newReq);
+    sendCommand(newReq, tellMoved);
+  };
+
+  // The server ran the command: whether anybody was moved is the plugin's to say
+  const tellMoved = (answer: string) => {
+    const moved = readMoved(answer);
+    if (moved === undefined) {
+      return { message: t(`${MOVE_TEXTS}.unknown`), variant: NotistackVariant.waring };
+    }
+    return moved > 0
+      ? { message: t(`${MOVE_TEXTS}.moved`, { number: moved }), variant: NotistackVariant.success }
+      : { message: t(`${MOVE_TEXTS}.nobody`), variant: NotistackVariant.waring };
   };
 
   const onSelectedPlayer = (stramId: string, addUser: boolean) => {
@@ -59,20 +76,31 @@ const PlayersContent = () => {
       players.splice(index, 1);
     }
 
+    // Time to tick a few more before the teams are asked for
+    selectPlayers(players, 1000);
+  };
+
+  const selectPlayers = (players: string[], wait: number) => {
+    clearTimeout(timeOut);
     if (players.length >= MIN_SELECTED_PLAYERS) {
-      clearTimeout(timeOut);
       timeOut = setTimeout(() => {
         getTeams({
           steamIDs: players,
-          numberOfMatches: pContent.matchesToConsider,
-          partitionScore: pContent.scoreType,
-          penaltyWeigth: pContent.penaltyWeight,
+          numberOfMatches: latest.current.matchesToConsider,
+          partitionScore: latest.current.scoreType,
+          penaltyWeigth: latest.current.penaltyWeight,
         });
-      }, 1000);
+      }, wait);
     }
 
     pContent.setListOfSelectedPlayers(players);
   };
+
+  // Teams made of an earlier choice are not those of a smaller one
+  const areEnough = pContent.listOfSelectedPlayers.length >= MIN_SELECTED_PLAYERS;
+  const teams = areEnough ? getTeamsResp?.data?.teams : undefined;
+  const teamsStatus = areEnough ? getTeamsStatus : QueryStatus.idle;
+  const isAnybodyInThem = teams?.some((team) => team.team_members.length > 0);
 
   return (
     <Switch value={pContent.state}>
@@ -143,21 +171,23 @@ const PlayersContent = () => {
                     {/* Setting the teams on the game server is an RCON command: it needs the RCON password */}
                     <RconPassword />
                   </Grid>
-                  <Grid item xs={XS} sm={6} />
+                  <Grid item xs={XS} sm={6}>
+                    <PickServerPlayers inList={pContent.csgoPlayers?.map((player) => player.steam_id) ?? []} least={MIN_SELECTED_PLAYERS} onPicked={(players) => selectPlayers(players, 0)} />
+                  </Grid>
                   <Grid item xs={XS} sm={6}>
                     <IxigoTeam
                       picture={terr}
                       title={t(`${BASE_LANGUAGE_PATH}.labels.lblTeamTerrorist`)}
-                      team={getTeamsResp?.data?.teams[0]}
-                      status={getTeamsStatus}
+                      team={teams?.[0]}
+                      status={teamsStatus}
                     />
                   </Grid>
                   <Grid item xs={XS} sm={6}>
                     <IxigoTeam
                       picture={ct}
                       title={t(`${BASE_LANGUAGE_PATH}.labels.lblTeamCt`)}
-                      team={getTeamsResp?.data?.teams[1]}
-                      status={getTeamsStatus}
+                      team={teams?.[1]}
+                      status={teamsStatus}
                     />
                   </Grid>
                 </Grid>
@@ -165,7 +195,7 @@ const PlayersContent = () => {
             </Card>
           </Grid>
         </Grid>
-        {pContent.listOfSelectedPlayers.length >= MIN_SELECTED_PLAYERS && password && (
+        {isAnybodyInThem && password && (
           <IxigoFloatingButton
             onClick={setPlayersHandler}
             tooltip={t(`${BASE_LANGUAGE_PATH}.labels.lblBtnSetPlayers`) as string}

@@ -74,15 +74,11 @@ public class IxiGoDiscordListener extends ListenerAdapter {
 			channel.sendMessage("pong!").queue();
 			break;
 		case BALANCE:
-			// @formatter:off
 			channel.sendMessage("On it").queue();
-			ixigoBot.balanceTheTeamsCs2()
-				.onErrorContinue((e, o) -> {
-					channel.sendMessage(e.getMessage()).queue();
-				}).subscribe(status -> {
-					channel.sendMessage("Done").queue();
-				});
-			// @formatter:on
+			ixigoBot.balanceTheTeams().subscribe(result -> channel.sendMessageEmbeds(BalanceMessage.of(result)).queue(), e -> {
+				_LOGGER.error("The teams could not be made", e);
+				channel.sendMessage("Sorry, I was not able to make the teams").queue();
+			});
 			break;
 		case TOGETHER:
 			ixigoBot.moveAllMembersIntoGeneralChannel();
@@ -90,12 +86,13 @@ public class IxiGoDiscordListener extends ListenerAdapter {
 			break;
 		case RESTART_MATCH:
 			channel.sendMessage("On it").queue();
-			ixigoBot.restartCsgoMatch().subscribe(b -> channel.sendMessage(b ? "Done" : "Sorry, I was not able to do that").queue(),
+			ixigoBot.restartMatch().subscribe(b -> channel.sendMessage(b ? "Done" : "Sorry, I was not able to do that").queue(),
 					e -> channel.sendMessage("Sorry, I was not able to do that").queue());
 			break;
 		case MOVE_TO_CHANNEL:
 			channel.sendMessage("On it").queue();
-			ixigoBot.moveDiscordUsersInTheAppropriateChannelCs2().subscribe(b -> channel.sendMessage(b ? "Done" : "Sorry, I was not able to do that").queue());
+			ixigoBot.moveDiscordUsersInTheAppropriateChannel().subscribe(b -> channel.sendMessage(b ? "Done" : "Sorry, I was not able to do that").queue(),
+					e -> channel.sendMessage("Sorry, I was not able to do that").queue());
 			break;
 		case HELP:
 			channel.sendMessage(listOfCommandsMessage().toString()).queue();
@@ -127,9 +124,9 @@ public class IxiGoDiscordListener extends ListenerAdapter {
 		sb.append("Hi!\n");
 		sb.append("Here a list of what you can send me:");
 		sb.append(String.format("%s- %s -> Check if I am responsive", System.lineSeparator(), DiscordChatCommands.PING.getDesc()));
-		sb.append(String.format("%s- %s -> Generate the CSGO teams and move the players (in the game)", System.lineSeparator(), DiscordChatCommands.BALANCE.getDesc()));
+		sb.append(String.format("%s- %s -> Make two balanced teams of who is on the CS2 server and move them (in the game)", System.lineSeparator(), DiscordChatCommands.BALANCE.getDesc()));
 		sb.append(String.format("%s- %s -> Move everybody in the general voice channel", System.lineSeparator(), DiscordChatCommands.TOGETHER.getDesc()));
-		sb.append(String.format("%s- %s -> Move everybody in the appropirat voice channel", System.lineSeparator(), DiscordChatCommands.MOVE_TO_CHANNEL.getDesc()));
+		sb.append(String.format("%s- %s -> Move everybody in the voice channel of the side they play on", System.lineSeparator(), DiscordChatCommands.MOVE_TO_CHANNEL.getDesc()));
 		sb.append(String.format("%s- %s -> I will monitor the game, balance the teams and move the users in the appropriate voice channels", System.lineSeparator(), DiscordChatCommands.AUTO_BALANCE_ON.getDesc()));
 		sb.append(String.format("%s- %s -> Turn off the auto balance", System.lineSeparator(), DiscordChatCommands.AUTO_BALANCE_OFF.getDesc()));
 		sb.append(String.format("%s- %s -> It tells you if the auto balance is On or Off", System.lineSeparator(), DiscordChatCommands.AUTO_BALANCE_SATUS.getDesc()));

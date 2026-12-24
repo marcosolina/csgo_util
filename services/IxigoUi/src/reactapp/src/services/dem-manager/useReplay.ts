@@ -2,8 +2,14 @@ import { useQuery, UseQueryResult } from "react-query";
 import { SERVICES_URLS } from "../../lib/constants/paths";
 import { IReplay, LATER_TRACKS, REPLAY_FORMAT_UNKNOWN, REPLAY_FORMAT_VERSION, ReplayError, ReplayResult } from "./replayInterfaces";
 
-/** How often the page asks again while dem-manager builds the replay */
-const POLL_WHILE_BUILDING_MS = 1500;
+/**
+ * How often the page asks again while dem-manager builds the replay: a build takes 1.6 to 4.3 s on the mini PC (IX-116),
+ * so often at first, and after some 10 s, when it waits for others or for a restart, less. From the answer to the picture
+ * the page needs up to 0.4 s more: at 300 ms a replay is shown within 0.8 s of being ready.
+ */
+const POLL_MS = { first: 300, later: 1500 };
+const ASKED_OFTEN = 33;
+export const pollDelay = (timesAsked: number): number => (timesAsked < ASKED_OFTEN ? POLL_MS.first : POLL_MS.later);
 /**
  * A server error or a network failure is asked again for about 30 s before the page says so: for 15 s or
  * so after every restart of dem-manager (each deploy) the UI host answers 500, longer on a slower host
@@ -68,7 +74,7 @@ export const readReplay = (text: string, httpStatus: number): IReplay => {
 };
 
 /**
- * The replay of a demo, asked again every 1.5 s while it is being built, as long as `polling` is true
+ * The replay of a demo, asked again (pollDelay) while it is being built, as long as `polling` is true
  * (the page stops when it gives up). A failed answer stops the polling too: react-query keeps the last
  * data ("building") when a request fails.
  */
@@ -80,7 +86,7 @@ export const useGetReplay = (fileName: string | undefined, polling: boolean): Us
     // A built replay does not change: keep it while the page is open
     staleTime: Infinity,
     refetchInterval: (data, query) =>
-      polling && query.state.status !== "error" && data?.status === "building" ? POLL_WHILE_BUILDING_MS : false,
+      polling && query.state.status !== "error" && data?.status === "building" ? pollDelay(query.state.dataUpdateCount) : false,
     refetchIntervalInBackground: true,
   });
 };

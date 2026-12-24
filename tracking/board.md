@@ -1,10 +1,10 @@
 # Board
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 ## Current iteration
 
-**Iteration 16: a quicker first view, the 3D map without gaps, Bank's roof (IX-115, IX-112, IX-113, IX-110, IX-016, IX-030). Plan approved by Marco on 2026-12-23, in code.** Research: [IX-116](research/IX-116-iteration-16.md). [Iteration file](iterations/iteration-16-first-view-and-edges.md). The UI alone changes, so its release keeps the database.
+**Iteration 16: a quicker first view, the 3D map without gaps, Bank's roof (IX-115, IX-112, IX-113, IX-110, IX-016, IX-030). To be merged at Marco's word of the night ("if new problems arise fix them with your suggestions and then push, raise and complete the PR").** Plan approved by Marco on 2026-12-23. Three evaluation rounds, each failing on less: round 1 on three small points, round 2 on one death in 303 (a jumper's outline left in the air beside Bank's roof), round 3 on a side effect of that fix on Nuke, in made-up deaths alone; the last one fixed and measured by the main session, without a fourth round. Research: [IX-116](research/IX-116-iteration-16.md). [Iteration file](iterations/iteration-16-first-view-and-edges.md). The UI alone changes, so its release keeps the database.
 
 **Iteration 15: the replay in 3D (IX-102). Live since 2026-12-23; closes after Marco's checklist.** Merged with PR #221 at Marco's word of the day ("if it passes, commit, push, raise the PR and merge it"), deployed by Jenkins #31 (quick, the database kept) and checked on the live site. Plan approved by Marco on 2026-12-23; the code review's nine findings fixed; round 1 of the evaluation failed on three criteria, fixed with a fault of the floors Marco found; round 2 failed on two (throws at the edge of a floor, and what the suite did not look at), fixed with a gap under Nuke's silo Marco found; round 3 passed on all eleven criteria, with the whole default suite (749 tests). Research done on 2026-12-23: [IX-109](research/IX-109-3d-view.md) (under 1 ms of work a frame on the PC, every map with a mesh, everything the flat view shows). [Iteration file](iterations/iteration-15-3d-view.md).
 
@@ -48,7 +48,7 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | IX-073 | Iteration 12: live; Marco's checklist on the PC and the iPhone | Marco |
 | IX-013 | Iteration 13: live; Marco's checklist on the PC and the iPhone (8x too) | Marco |
 | IX-102 | Iteration 15: live; Marco's checklist on the PC and the iPhone, how fast and how it looks there | Marco |
-| IX-115 | Iteration 16: the code, tasks 01 to 04 | Claude |
+| IX-115 | Iteration 16: evaluated, to be merged | Claude |
 | IX-015 | Iteration 14: live; Marco's checklist on the PC and the iPhone | Marco |
 
 ## Iterations

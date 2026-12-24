@@ -3,8 +3,6 @@ import { heightAt, IHeights } from "./ground";
 
 /** The ground is boxed in blocks of so many squares a side: the map's outline is no farther out than one of them */
 const BLOCK = 8;
-/** The walls at the ground's edge go this far down, in game units (ground.ts) */
-const EDGE = 60;
 /** The outline is looked for in so many directions around, and from straight below to straight above every so many degrees */
 const AROUND = 60;
 const TILT_STEP = 9;
@@ -22,7 +20,7 @@ for (let tilt = TILT_STEP - 90; tilt < 90; tilt += TILT_STEP) {
 }
 
 /** West, east, south, north, low and high of the ground in every block that has some, one after the other */
-const blocksOf = ({ left, top, square, columns, rows, heights }: IHeights, lift: number): number[] => {
+const blocksOf = ({ left, top, square, columns, rows, heights }: IHeights, feet: Float32Array, lift: number): number[] => {
   const blocks: number[] = [];
   // Over every square of the map, as the 3D view is first shown: nothing is made for each
   for (let row = 0; row < rows; row += BLOCK) {
@@ -43,11 +41,11 @@ const blocksOf = ({ left, top, square, columns, rows, heights }: IHeights, lift:
           if (c > last) last = c;
           if (r < from) from = r;
           to = r;
-          if (h < low) low = h;
+          if (feet[r * columns + c] < low) low = feet[r * columns + c];
           if (h > high) high = h;
         }
       }
-      if (last >= 0) blocks.push(left + first * square, left + (last + 1) * square, top - (to + 1) * square, top - from * square, low - EDGE + lift, high + lift);
+      if (last >= 0) blocks.push(left + first * square, left + (last + 1) * square, top - (to + 1) * square, top - from * square, low + lift, high + lift);
     }
   }
   return blocks;
@@ -76,11 +74,11 @@ const usualHeight = ({ heights }: IHeights): number => {
 };
 
 /**
- * The map as the camera needs it: `lifts` is how far each floor is moved, `main` the one that stays. Its points are the
- * farthest ones of the ground in every direction, for the camera to look at a few hundred of them at every frame.
+ * The map as the camera needs it: `feet` is how low each floor goes (feetOf), `lifts` how far each is moved, `main` the
+ * one that stays. Its points are the farthest ones of the ground in every direction, for the camera to look at a few hundred of them at every frame.
  */
-export const worldOf = (grids: IHeights[], lifts: number[], main: number): IWorld => {
-  const blocks = Float64Array.from(grids.flatMap((grid, floor) => blocksOf(grid, lifts[floor])));
+export const worldOf = (grids: IHeights[], feet: Float32Array[], lifts: number[], main: number): IWorld => {
+  const blocks = Float64Array.from(grids.flatMap((grid, floor) => blocksOf(grid, feet[floor], lifts[floor])));
   let [west, east, south, north] = [Infinity, -Infinity, Infinity, -Infinity];
   for (let at = 0; at < blocks.length; at += 6) {
     west = Math.min(west, blocks[at]);

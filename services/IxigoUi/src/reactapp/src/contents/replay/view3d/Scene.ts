@@ -68,6 +68,8 @@ export interface IMoment3d {
 
 /** The page's background, #121212 */
 const BACKGROUND = 18 / 255;
+/** The sides of the map's edge, before their light: plain, the same on every map (Marco, 2026-12-23) */
+const SIDES = [92, 92, 99, 255];
 const RED: Colour = [1, 0.25, 0.2];
 const DARK: Colour = [0.03, 0.03, 0.03];
 /** What a wall hides is seen through it this much */
@@ -155,7 +157,8 @@ export class Scene {
   private readonly buffers = new Set<WebGLBuffer>();
   private readonly outlines = new Map<number, WebGLTexture>();
   private readonly decals = new Map<object, IKeptDecal>();
-  private floors: { shape: IShape; texture: WebGLTexture; lift: number }[] = [];
+  private floors: { shape: IShape; edge: number; texture: WebGLTexture; lift: number }[] = [];
+  private readonly sides: WebGLTexture;
   private place: [number, number, number, number] = [0, 0, 1, 1];
 
   /** Throws when the browser gives no program, buffer or texture: there is no 3D view then */
@@ -166,6 +169,7 @@ export class Scene {
     this.decal = this.program(DECAL);
     this.puff = this.program(PUFF);
     this.flame = this.program(FLAME);
+    this.sides = this.texture(new ImageData(Uint8ClampedArray.from(SIDES), 1, 1), false);
     this.bodies = this.filled(new Float32Array(0));
     this.man = this.solid(manShape());
     this.arrow = this.solid(arrowShape());
@@ -190,7 +194,7 @@ export class Scene {
       gl.vertexAttribPointer(light, 1, gl.UNSIGNED_BYTE, true, 0, 0);
       this.filled(surface.triangles, gl.ELEMENT_ARRAY_BUFFER);
       gl.bindVertexArray(null);
-      return { shape: { array, count: surface.triangles.length }, texture: this.texture(picture, true), lift };
+      return { shape: { array, count: surface.triangles.length }, edge: surface.edge, texture: this.texture(picture, true), lift };
     });
   }
 
@@ -214,9 +218,11 @@ export class Scene {
     gl.uniform4f(this.ground.at.place, ...this.place);
     for (const floor of this.floors) {
       gl.uniform1f(this.ground.at.lift, floor.lift * apart);
-      gl.bindTexture(gl.TEXTURE_2D, floor.texture);
       gl.bindVertexArray(floor.shape.array);
-      gl.drawElements(gl.TRIANGLES, floor.shape.count, gl.UNSIGNED_INT, 0);
+      gl.bindTexture(gl.TEXTURE_2D, floor.texture);
+      gl.drawElements(gl.TRIANGLES, floor.edge, gl.UNSIGNED_INT, 0);
+      gl.bindTexture(gl.TEXTURE_2D, this.sides);
+      gl.drawElements(gl.TRIANGLES, floor.shape.count - floor.edge, gl.UNSIGNED_INT, floor.edge * Uint32Array.BYTES_PER_ELEMENT);
     }
     gl.enable(gl.BLEND);
     this.drawDecals(camera, moment.decals, shown);
@@ -244,6 +250,7 @@ export class Scene {
     for (const { program } of [this.ground, this.body, this.outline, this.decal, this.puff, this.flame]) gl.deleteProgram(program);
     for (const { array } of [this.man, this.arrow, this.ring, this.puffs, this.flames, ...this.floors.map((f) => f.shape)]) gl.deleteVertexArray(array);
     for (const { texture } of this.floors) gl.deleteTexture(texture);
+    gl.deleteTexture(this.sides);
     this.outlines.forEach((texture) => gl.deleteTexture(texture));
     this.decals.forEach((kept) => this.letGo(kept));
     this.buffers.forEach((buffer) => gl.deleteBuffer(buffer));

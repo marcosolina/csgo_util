@@ -144,12 +144,14 @@ export interface DrawnStorey {
   name: string;
   from: number;
   to: number;
+  onRadar?: boolean;
 }
 
 /**
  * Buildings with several storeys on a map whose radar is one picture: radars/draw-floors.ts draws a picture for each
  * storey from the navigation mesh, inside `walls` (left, top, right, bottom, in pixels of the radar). The storeys go
- * from the lowest up; `site`, in pixels too, keeps the bomb site as the radar draws it, on the main one.
+ * from the lowest up; `site`, in pixels too, keeps the bomb site as the radar draws it, on the main one. A storey that
+ * is `onRadar` is what the radar's picture already shows: it keeps that picture, and none is drawn for it.
  */
 export const DRAWN_FLOORS: ReadonlyArray<{ map: string; workshopId: string; walls: readonly [number, number, number, number]; site?: readonly [number, number, number, number]; storeys: readonly DrawnStorey[]; reason: string }> = [
   ...["3219506727", "3070563536"].map((workshopId) => ({
@@ -164,6 +166,17 @@ export const DRAWN_FLOORS: ReadonlyArray<{ map: string; workshopId: string; wall
     ],
     reason: "the house: the boathouse at the water's height (-240), the ground floor with the bomb site (-72) and upstairs (80); two players in five are in it in our games, a fifth of them upstairs (IX-105)",
   })),
+  {
+    map: "de_bank",
+    workshopId: "3070581293",
+    // The roof takes 325, 411, 556, 630: a little more, since the 3D view draws the ground 48 units (12 pixels) wider
+    walls: [310, 396, 572, 646],
+    storeys: [
+      { name: "default", from: -200, to: 80, onRadar: true },
+      { name: "higher1", from: 80, to: 400 },
+    ],
+    reason: "the bank: its roof (123 and up) over the inside, which the radar shows, at the street's height; in nine of our games 29% of the positions are in or on it, and a third of those on the roof (IX-115)",
+  },
 ];
 
 /** The entry an alias copies: the item's entry, plain or `<map>@<item>`, never a copy; undefined when it is not there */

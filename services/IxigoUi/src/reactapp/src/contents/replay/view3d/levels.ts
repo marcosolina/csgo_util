@@ -5,7 +5,7 @@ import { isInPlay } from "../canvas/projection";
 import { steady } from "../floors/FloorView";
 import { IMapFloor } from "../floors/mapFloors";
 import { DROP_FALL_SECONDS } from "../playback/bombState";
-import { floorOfPoint, heightAt, IHeights, lowestAt } from "./ground";
+import { floorOfPoint, heightAt, IHeights, isOutside, lowestAt } from "./ground";
 
 /** How far apart the floors are pulled, in game units (Marco, 2026-12-22) */
 export const PULL = 700;
@@ -23,14 +23,20 @@ const ABOVE = { most: 64, times: 3, higher: 1e5 };
 const WIDENED = 64;
 /** Farther than this from any ground, who or what was on a floor is still on it: on a box, on a rail, in a jump, in the air */
 const NEAR = 128;
+/** So far out of the building the floors are of, in game units, one is still on its floor: on the eaves of Lake's house */
+const EAVES = 48;
 /** A player's change of floor shorter than this is a jump, or a step on the stairs */
 const HOLD_SECONDS = 0.5;
+/** As high as a jump goes, in game units: over ground of their floor by no more, who is killed lies on it, also where two floors meet */
+const JUMP = 64;
+/** The game's, in units a second every second */
+const GRAVITY = 800;
 /** From one floor to another a player glides this long, in seconds of the game */
 const GLIDE_SECONDS = 0.5;
 /** A grenade flies past a floor in less: a change this short is none */
 const GRENADE_HOLD_SECONDS = 0.25;
-/** Over another floor for less than this and back again, it never left its own */
-const GRENADE_VISIT_SECONDS = 1;
+/** Over another floor for less than this and back again, it never left its own: thrown over the bank it passes, or bounces on, its roof */
+const GRENADE_VISIT_SECONDS = 2;
 /**
  * A grenade is on its thrower's floor this long, also when they stand at the edge of another one, and before it goes off on
  * the floor it does: its glide starts in the hand and is over by then
@@ -46,7 +52,7 @@ interface ITrack {
   to: Int32Array;
 }
 
-type Tracks = Pick<IReplay, "players" | "frameCount" | "sampleEvery" | "firstTick" | "bombEvents"> & { demo: Pick<IReplay["demo"], "tickRate"> };
+type Tracks = Pick<IReplay, "players" | "kills" | "frameCount" | "sampleEvery" | "firstTick" | "bombEvents"> & { demo: Pick<IReplay["demo"], "tickRate"> };
 type Flight = Pick<IReplayGrenade, "thrower" | "throwTick" | "path" | "x" | "y" | "z">;
 
 /**
@@ -59,11 +65,14 @@ export class Levels {
   private readonly tracks: ITrack[];
   private readonly flights = new WeakMap<object, Int8Array>();
   private readonly glide: number;
+  /** How much less a player in the air climbs from one frame to the next */
+  private readonly bend: number;
 
   constructor(private readonly replay: Tracks, private readonly radar: Pick<IRadar, "pos_x" | "pos_y" | "scale" | "width" | "height" | "floors_within">, private readonly floors: IMapFloor[], private readonly grids: IHeights[]) {
     const frames = (seconds: number) => Math.max(1, Math.ceil((seconds * replay.demo.tickRate) / replay.sampleEvery));
     this.glide = frames(GLIDE_SECONDS);
-    this.tracks = floors.length > 1 ? replay.players.map((player) => this.trackOf(player, replay.frameCount, frames(HOLD_SECONDS))) : [];
+    this.bend = GRAVITY * (replay.sampleEvery / replay.demo.tickRate) ** 2;
+    this.tracks = floors.length > 1 ? replay.players.map((player, index) => this.trackOf(player, index, frames(HOLD_SECONDS))) : [];
   }
 
   /** How far a floor is moved, by its index from the lowest: the main one stays */
@@ -86,7 +95,8 @@ export class Levels {
         found = floor;
       }
     }
-    if (before !== null && least > NEAR) return before;
+    // Away from the building the floors are of there is only the main one: whoever leaves the bank's roof along a wall is on it
+    if (before !== null && least > NEAR) return isOutside(this.radar, x, y, EAVES) ? this.floorOfNumber(0) : before;
     return found >= 0 ? found : floorOfPoint(this.radar, this.floors, x, y, z);
   }
 
@@ -180,6 +190,25 @@ export class Levels {
     return (sum / (to - from)) * PULL;
   }
 
+  /**
+   * The floor somebody killed at a place lies on: theirs while its ground is right under them, else the one whose ground
+   * they have come near, however short. Near none they stay on theirs, since they can land on a box the mesh has a hole at
+   * (Nuke's site A); but in the air beside the building the floors are of there is only the main one to fall to. `heights`:
+   * theirs in the last three frames of their life.
+   */
+  private bodyFloor(x: number, y: number, z: number, theirs: number, heights: number[]): number {
+    const ground = this.groundUnder(theirs, x, y, z);
+    if (ground !== null && z - ground <= JUMP) return theirs;
+    const floor = this.floorAt(x, y, z, theirs);
+    const isBeside = isOutside(this.radar, x, y) && this.groundUnder(floor, x, y, z) === null;
+    return isBeside && this.isInTheAir(heights) ? this.floorOfNumber(0) : floor;
+  }
+
+  /** Whether three heights bend as gravity bends a jump and a fall; on the ground, on a slope too, they do not */
+  private isInTheAir([before, then, last]: number[]): boolean {
+    return Math.abs(2 * then - before - last - this.bend) < this.bend * 0.4;
+  }
+
   /** A grenade's floor at each point of its path, then where it is at work */
   private flightOf(grenade: Flight): Int8Array {
     const known = this.flights.get(grenade);
@@ -203,8 +232,10 @@ export class Levels {
     return flight;
   }
 
-  private trackOf(player: IReplayPlayer, frameCount: number, hold: number): ITrack {
+  private trackOf(player: IReplayPlayer, index: number, hold: number): ITrack {
     const { x, y, z } = player;
+    const { frameCount } = this.replay;
+    const deaths = this.replay.kills.filter((kill) => kill.victim === index);
     const isPlaced = (f: number) => x[f] !== null && y[f] !== null && z[f] !== null && isInPlay(player, f);
     const isMoved = (f: number) => Math.hypot((x[f] as number) - (x[f - 1] as number), (y[f] as number) - (y[f - 1] as number)) > MOVED_UNITS;
     const track: ITrack = { floors: new Int8Array(frameCount), from: new Int32Array(frameCount), to: new Int32Array(frameCount) };
@@ -215,7 +246,17 @@ export class Levels {
         while (to < frameCount && isPlaced(to) && !isMoved(to)) to++;
         let floor: number | null = null;
         for (let f = from; f < to; f++) track.floors[f] = floor = this.floorAt(x[f] as number, y[f] as number, z[f] as number, floor);
+        const seen = track.floors.slice(from, to);
         steady(track.floors, from, to, hold);
+        const death = deaths.find((kill) => this.frameAt(kill.tick) >= to - 1 && this.frameAt(kill.tick) <= to);
+        if (death) {
+          const last = track.floors[to - 1];
+          const lies = this.bodyFloor(death.x ?? (x[to - 1] as number), death.y ?? (y[to - 1] as number), death.z ?? (z[to - 1] as number), last, z.slice(Math.max(from, to - 3), to) as number[]);
+          // Where they lie is where they were, however short: from when they came down to it, or as long as the glide there takes
+          let came = Math.max(from, to - Math.ceil(this.glide / 2));
+          while (came > from && seen[came - from - 1] === lies) came--;
+          if (lies !== last) track.floors.fill(lies, came, to);
+        }
       } else track.floors[from] = from > 0 ? track.floors[from - 1] : 0;
       track.from.fill(from, from, to);
       track.to.fill(to, from, to);

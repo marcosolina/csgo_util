@@ -45,7 +45,7 @@ Both live in `tools/lib/maps.ts`, each with its reason, and apply only to the Wo
 
 ## Floors drawn from the mesh
 
-Lake's radar draws the storeys of its house over each other in one picture. `node tools/radars/draw-floors.ts` (no game files needed) draws a picture for each storey from the map's navigation mesh, inside the house's walls, and adds `floors` and `floors_within` (the walls, in pixels) to its entries; the rest of the map is the same in each. The buildings are in `DRAWN_FLOORS` of `tools/lib/maps.ts`: the walls, and the heights each storey's ground is between. Run it again after extracting the radar or the mesh of such a map: `extract-radars.ts` keeps the floors it finds, drawn on the picture of before, and says so.
+Lake's radar draws the storeys of its house over each other in one picture. `node tools/radars/draw-floors.ts` (no game files needed) draws a picture for each storey from the map's navigation mesh, inside the house's walls, and adds `floors` and `floors_within` (the walls, in pixels) to its entries; the rest of the map is the same in each. Bank's radar shows the inside of the bank and nothing of its roof: the roof is drawn the same way, and the storey the radar shows (`onRadar`) keeps the radar's picture. The buildings are in `DRAWN_FLOORS` of `tools/lib/maps.ts`: the walls, and the heights each storey's ground is between. Run it again after extracting the radar or the mesh of such a map: `extract-radars.ts` keeps the floors it finds, drawn on the picture of before, and says so.
 
 ## radars.json
 

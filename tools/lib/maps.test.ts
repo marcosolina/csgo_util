@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { addAliases, aliasTarget, type Index, type IndexEntry, keysOf, moveDisplaced, type Origin, plainOwner, RADAR_FIXES } from "./maps.ts";
+import { DRAWN_FLOORS, addAliases, aliasTarget, type Index, type IndexEntry, keysOf, moveDisplaced, type Origin, plainOwner, RADAR_FIXES } from "./maps.ts";
 
 const official: Origin = { source: "official" };
 const item = (workshopId: string): Origin => ({ source: "workshop", workshopId });
@@ -119,5 +119,15 @@ test("every corrected radar names its map, its item and the reason", () => {
   for (const fix of RADAR_FIXES) {
     if (fix.workshopId !== undefined) assert.match(fix.workshopId, /^\d+$/);
     assert.ok(fix.scale > 0 && fix.reason.length > 20, fix.map);
+  }
+});
+
+test("a drawn building's storeys follow each other from the lowest up, with one main storey", () => {
+  for (const { map, walls, storeys, reason } of DRAWN_FLOORS) {
+    assert.deepEqual(storeys.filter((s) => s.name === "default").length, 1, map);
+    for (const [i, s] of storeys.entries()) assert.ok(s.from < s.to && (i === 0 || s.from === storeys[i - 1].to), `${map}: ${s.name}`);
+    // What the radar shows is one storey, and the one the replay opens on
+    assert.ok(storeys.filter((s) => s.onRadar).every((s) => s.name === "default"), map);
+    assert.ok(walls[0] < walls[2] && walls[1] < walls[3] && reason.length > 20, map);
   }
 });

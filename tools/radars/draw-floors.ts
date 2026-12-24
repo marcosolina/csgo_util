@@ -1,11 +1,12 @@
 // Draw the floors of a building whose map has one radar picture only, from the map's navigation mesh.
 //
 // Lake's radar draws the storeys of its house over each other in one picture, so the replay viewer has nothing to
-// switch between (IX-105). For each map of DRAWN_FLOORS (tools/lib/maps.ts) this writes one picture a storey,
+// switch between (IX-105); Bank's shows the inside of the bank and nothing of its roof (IX-115). For each map of DRAWN_FLOORS (tools/lib/maps.ts) this writes one picture a storey,
 // <entry>_<floor>.png, of the size of the map's own: inside the building's walls the ground of that storey, and
-// nothing (transparent) around them, where the viewer shows the map's own picture. It adds `floors` and `floors_within` (the walls) to the entry in radars.json; the entry's own picture
-// stays as it is. Run it after the
-// radar and the mesh of the map are extracted. It needs no game files.
+// nothing (transparent) around them, where the viewer shows the map's own picture. A storey the map's own picture
+// shows (`onRadar`) has that picture and none is written. It adds `floors` and `floors_within` (the walls) to the entry
+// in radars.json; the entry's own picture stays as it is. Run it after the radar and the mesh of the map are
+// extracted. It needs no game files.
 //
 // usage: node draw-floors.ts [--radars <dir>] [--meshes <dir>]
 
@@ -120,6 +121,11 @@ async function main() {
     const heights = heightsOf(building.storeys);
     const floors = [];
     for (const [i, storey] of building.storeys.entries()) {
+      if (storey.onRadar) {
+        floors.push({ name: storey.name, image: entry.image, altitude_min: heights[i][0], altitude_max: heights[i][1] });
+        console.log(`  ${key}: ${storey.name}, ${storey.from} to ${storey.to}: the radar's own picture`);
+        continue;
+      }
       const image = `${key}_${storey.name === "default" ? "main" : storey.name}.png`;
       const ground = groundMask(mesh, entry, base.width, base.height, storey.from, storey.to);
       await writePng(drawStorey(base, ground, building.walls, storey.name === "default" ? { site: building.site } : undefined), path.join(radarDir, image));

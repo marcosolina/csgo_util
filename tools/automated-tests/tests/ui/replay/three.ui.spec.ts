@@ -7,7 +7,7 @@ import { floorTruth, meshPlaces, type IFloorTruth } from '../../../lib/mapFloors
 import { playerFloors } from '../../../lib/playerFloors'
 import { GRENADE_COLOURS, readFrame, type IFrameContent, type IRecordedFrame } from '../../../lib/probe/frame'
 import { deathsSoFar, frameOf, framesInPlay, livingAt, PATH_EVERY, pathOf, positionAt, tickOf, type IReplay, type IReplayGrenade } from '../../../lib/replay'
-import { liftOf, OVER_GROUND, projectionOf, PULL, screenOf, type IThreeDrawn } from '../../../lib/three'
+import { liftOf, OVER_GROUND, projectionOf, PULL, scaleOf, screenOf, type IThreeDrawn } from '../../../lib/three'
 import { outOfPlace } from '../../../lib/threePlaces'
 import { ReplayPage } from '../../../pages/ReplayPage'
 import { waitForReplay } from '../../../services/dem-manager/replays'
@@ -20,7 +20,7 @@ import { radarIndex, type IRadarEntry } from '../../../services/ui/maps'
 // Drawn by the graphics card, as on a person's screen: by the processor a frame takes a quarter of a second
 test.use({ launchOptions: { args: ['--enable-gpu', ...(process.env.IXIGO_TESTS_HEADED === '1' ? ['--start-maximized'] : [])] } })
 
-const games = { inferno: DEMOS.quickInferno, vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, lake: DEMOS.lakeNew }
+const games = { inferno: DEMOS.quickInferno, vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, bank: DEMOS.bank, lake: DEMOS.lakeNew }
 const SCREENS = [
   { name: 'a PC', size: { width: 1440, height: 800 } },
   { name: 'an upright phone', size: { width: 390, height: 664 } },
@@ -320,9 +320,80 @@ test('who is on a box or a rail over the other floor stays on their own, with th
   expect(outlines, 'players killed there').toBeGreaterThan(0)
 })
 
+test("who leaves the bank's roof along the wall north of it comes down to the street's floor, their feet on the wall", async ({ page, request, replayPage }) => {
+  // As a player walked in our game of 2025-03-17: across the roof, onto the wall, which is 103 high with the street 130
+  // below it, and along it for 290 units. Every fourth frame of theirs; they stand at its end afterwards
+  const walk = [[-661, -236, 143], [-653, -213, 149], [-603, -215, 200], [-556, -207, 169], [-540, -165, 149], [-567, -118, 169], [-574, -64, 103], [-575, -13, 103], [-575, 41, 103], [-573, 96, 103], [-563, 140, 103]]
+  const WALKER = 0
+  const { replay } = await load(request, DEMOS.bank)
+  const round = replay.rounds.find((r) => livingAt(replay, frameOf(replay, r.freezeEndTick ?? r.startTick) + 80).some((p) => p.index === WALKER))!
+  const from = frameOf(replay, round.startTick) + 4
+  const to = from + 120
+  await alterReplay(page, (real) => {
+    const at = (f: number, axis: number) => walk.at(Math.min(walk.length - 1, Math.max(0, Math.floor((f - from - 40) / 4))))!.at(axis)!
+    const moved = (track: (number | null)[], axis: number) => track.map((value, f) => (f >= from && f <= to && value !== null ? at(f, axis) : value))
+    return { ...real, players: real.players.map((p, i) => (i === WALKER ? { ...p, x: moved(p.x, 0), y: moved(p.y, 1), z: moved(p.z, 2) } : p)) }
+  })
+  await openThree(replayPage, DEMOS.bank.file)
+  // On the roof for five seconds; past the wall's first 48 units, and half a second to glide down; at its end
+  for (const [f, floor] of [[from + 20, 1], [from + 40, 1], [from + 40 + 9 * 4, 0], [from + 100, 0]] as const) {
+    const { drawn } = await replayPage.threeAt(tickOf(replay, f), replay.demo.tickRate)
+    const man = drawn.living.find((m) => m.player === WALKER)!
+    const z = walk.at(Math.min(walk.length - 1, Math.max(0, Math.floor((f - from - 40) / 4))))!.at(2)!
+    expect(man.at[2] - OVER_GROUND - z, `frame ${f - from}: on floor ${floor}`).toBeCloseTo(floor * PULL, 1)
+  }
+})
+
+/**
+ * A place a frame, falling as the game has them fall: off the west side of the bank's roof, as in our game of 2025-07-07,
+ * whose jumper was shot 17 over the street, and in a jump out from it; onto the platform of Nuke's site A, a hole in the mesh over site B, as a player went
+ * in our game of 2026-12-14.
+ */
+const OFF_THE_ROOF = [[-660, -704, 239], [-690, -690, 239], [-720, -670, 239], [-740, -655, 233], [-760, -640, 214], [-780, -625, 183], [-800, -610, 139], [-815, -595, 83], [-825, -580, 14], [-830, -575, -32], [-835, -570, -32]]
+const OUT_FROM_IT = [[-660, -690, 239], [-690, -690, 239], [-721, -690, 270], [-752, -690, 289], [-783, -690, 296]]
+const ONTO_THE_PLATFORM = [[980, -654, -128], [962, -664, -128], [937, -671, -112], [912, -679, -86], [887, -687, -74], [861, -691, -74], [834, -693, -86], [808, -695, -111], [781, -698, -148], [755, -700, -198], [736, -706, -207], [733, -708, -207]]
+const LEAPS = [
+  // Killed in the air, as they touch the street, an eighth of a second later, and as high as a jump goes
+  { name: "off the bank's roof lies in the street", demo: DEMOS.bank, ways: [OFF_THE_ROOF.slice(0, 7), OFF_THE_ROOF.slice(0, 10), OFF_THE_ROOF, OUT_FROM_IT], floor: 1, ground: -32 },
+  // An eighth of a second before they land, as they land, and an eighth of a second later
+  { name: "onto the platform of Nuke's site A lies on it, not in site B far under it", demo: DEMOS.nuke, ways: [ONTO_THE_PLATFORM.slice(0, 10), ONTO_THE_PLATFORM.slice(0, 11), ONTO_THE_PLATFORM], floor: 0, ground: -207 },
+]
+for (const { name, demo, ways, floor, ground } of LEAPS) {
+  test(`who is killed as they leap ${name}`, async ({ page, request, replayPage }) => {
+    const { replay } = await load(request, demo)
+    const round = replay.rounds.at(1)!
+    const from = frameOf(replay, round.freezeEndTick ?? round.startTick) + 20
+    const deaths = ways.map((way, victim) => {
+      const [x, y, z] = way.at(-1)!
+      return { ...replay.kills.at(0)!, tick: tickOf(replay, from + way.length - 1) + 4, victim, attacker: ways.length, x: x!, y: y!, z: z! }
+    })
+    await alterReplay(page, (real) => ({
+      ...real,
+      kills: [...real.kills.filter((k) => k.tick < round.startTick || k.tick > round.endTick), ...deaths].sort((a, b) => a.tick - b.tick),
+      players: real.players.map((p, i) => {
+        const way = ways.at(i)
+        if (!way) return p
+        const last = way.length - 1
+        const isIn = (f: number) => f >= from - 40 && tickOf(replay, f) <= round.endTick
+        const moved = (track: (number | null)[], axis: number) => track.map((value, f) => (isIn(f) ? way.at(Math.min(last, Math.max(0, f - from)))!.at(axis)! : value))
+        return { ...p, x: moved(p.x, 0), y: moved(p.y, 1), z: moved(p.z, 2), alive: p.alive.map((value, f) => (isIn(f) ? (f <= from + last ? 1 : 0) : value)) }
+      }),
+    }))
+    await openThree(replayPage, demo.file)
+    const { drawn: before } = await replayPage.threeAt(tickOf(replay, from - 8), replay.demo.tickRate)
+    for (const [player, way] of ways.entries()) expect(before.living.find((m) => m.player === player)!.at[2] - OVER_GROUND, `player ${player}, before the leap`).toBeCloseTo(way.at(0)!.at(2)! + floor * PULL, 1)
+    const { drawn } = await replayPage.threeAt(deaths.at(-1)!.tick + 192, replay.demo.tickRate)
+    for (const death of deaths) {
+      const outline = drawn.outlines.find((o) => Math.hypot(o.at[0] - death.x, o.at[1] - death.y) < 0.1)
+      expect(outline, `the outline of the player killed ${death.z} high`).toBeDefined()
+      expect(Math.abs(outline!.at[2] - ground), `the player killed ${death.z} high lies ${outline!.at[2]} high`).toBeLessThan(20)
+    }
+  })
+}
+
 test('every floor is there, in its own colours', async ({ page, request, replayPage }) => {
   test.setTimeout(90_000)
-  for (const demo of [DEMOS.vertigo, DEMOS.palais, DEMOS.nuke]) {
+  for (const demo of [DEMOS.vertigo, DEMOS.palais, DEMOS.nuke, DEMOS.bank]) {
     const { replay, entry, truth } = await load(request, demo)
     await openThree(replayPage, demo.file)
     const canvas = await replayPage.canvasSize()
@@ -365,6 +436,98 @@ test('what is high stands on the ground beside it: there is no gap under Nuke\'s
   })
   // A blue box stands before a little of it
   expect(seenThrough.length / foot.length, "the share of the silo's foot that is not there").toBeLessThan(0.12)
+})
+
+// How high the sides of each are at their highest, in game units, as they are seen: 60 where no lower ground is near
+for (const { map, high } of [{ map: 'de_mission', high: 130 }, { map: 'cs_assault', high: 110 }, { map: 'de_mirage', high: 70 }, { map: 'de_nuke', high: 40 }]) {
+  test(`${map} stands on plain sides, down to its lowest ground, from whatever side it is seen`, async ({ page, request, replayPage }) => {
+    test.setTimeout(90_000)
+    // A game on another map: everybody stands still at one place of its ground, and nothing happens
+    const [x, y, z] = (await meshPlaces(request, map))[0]
+    await alterReplay(page, (replay) => {
+      const stay = (track: (number | null)[], at: number) => track.map((value) => (value === null ? null : at))
+      return { ...replay, demo: { ...replay.demo, map }, kills: [], shots: [], hits: [], grenades: [], bombEvents: [], players: replay.players.map((p) => ({ ...p, x: stay(p.x, x), y: stay(p.y, y), z: stay(p.z, z) })) }
+    })
+    await openThree(replayPage, DEMOS.quickInferno.file)
+    const canvas = await replayPage.canvasSize()
+    const origin = (await replayPage.canvas.boundingBox())!
+    const { firstTick } = (await replayPage.hook())!
+    const isPlain = ([red, green, blue]: number[]) => Math.abs(red - green) < 5 && blue >= red && blue - red < 10 && red > 34 && red < 66
+    const usual: number[] = []
+    for (let side = 0; side < 4; side++) {
+      const { drawn } = await replayPage.threeAt(firstTick + 200, 64)
+      const screen = await screenOf(page)
+      const scale = scaleOf(drawn, canvas)([x, y, z])
+      const heights: number[] = []
+      let columns = 0
+      // Up every fourth column of the screen: what is met first is the side of the map, or it hangs in the air there
+      for (let px = 4; px < canvas.width - 70; px += 4) {
+        const at = (py: number) => screen(origin.x + px, origin.y + py)
+        let py = canvas.height - 3
+        while (py > 0 && at(py).every((value) => Math.abs(value - 18) < 4)) py--
+        if (py < 70) continue
+        columns++
+        // Past the pixel that is half the background's
+        let pixels = 0
+        while (isPlain(at(py - 1 - pixels))) pixels++
+        if (pixels > 0) heights.push(pixels / scale)
+      }
+      expect(columns, 'columns with some of the map').toBeGreaterThan(50)
+      expect(heights.length / columns, `turned ${side} times: of ${columns} columns, those with the plain side at their foot`).toBeGreaterThan(0.85)
+      usual.push(heights.sort((a, b) => a - b).at(Math.floor(heights.length / 2))!)
+      await page.mouse.move(origin.x + 10, origin.y + canvas.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(origin.x + 10 + 262, origin.y + canvas.height / 2, { steps: 5 })
+      await page.mouse.up()
+      await expect.poll(async () => (await replayPage.threeDrawn())!.turn - drawn.turn, 'turned by a quarter').toBeCloseTo(Math.PI / 2, 1)
+    }
+    expect(Math.max(...usual), `how high the sides are: ${usual.map(Math.round).join(', ')}`).toBeGreaterThan(high)
+  })
+}
+
+test('the ground has no holes where a slope meets a wall, seen from near', async ({ page, request, replayPage }) => {
+  test.skip(test.info().project.use.hasTouch === true, 'a phone has no wheel, and the ground is the same')
+  const { replay } = await load(request, DEMOS.mirageFit)
+  await openThree(replayPage, DEMOS.mirageFit.file)
+  const canvas = await replayPage.canvasSize()
+  const box = (await replayPage.canvas.boundingBox())!
+  const middle = [box.x + box.width / 2, box.y + box.height / 2]
+  await replayPage.threeAt(replay.rounds[0].startTick + 64, replay.demo.tickRate)
+  const drawn = async () => (await replayPage.threeDrawn())!
+  // Two places beside Mirage's stairs, from the side they are open to: 12 units high, some 10 pixels as near as this
+  const holes: { at: [number, number, number]; turn: number }[] = [
+    { at: [-721, -1089, -190], turn: Math.PI },
+    { at: [-341, -509, -140], turn: -Math.PI / 2 },
+  ]
+  for (const { at, turn } of holes) {
+    await replayPage.three.focus()
+    await page.keyboard.press('Home')
+    await expect.poll(async () => (await drawn()).zoom).toBe(1)
+    const first = await drawn()
+    let left = Math.atan2(Math.sin(turn - first.turn), Math.cos(turn - first.turn)) / 0.006
+    let down = (1.15 - first.tilt) / 0.005
+    while (Math.abs(left) > 1 || Math.abs(down) > 1) {
+      const [dx, dy] = [Math.max(-200, Math.min(200, left)), Math.max(-100, Math.min(100, down))]
+      await page.mouse.move(middle[0], middle[1])
+      await page.mouse.down()
+      await page.mouse.move(middle[0] + dx, middle[1] + dy, { steps: 3 })
+      await page.mouse.up()
+      left -= dx
+      down -= dy
+    }
+    await expect.poll(async () => Math.abs(Math.sin((await drawn()).turn - turn))).toBeLessThan(0.02)
+    const [x, y] = projectionOf(await drawn(), canvas)(at)
+    await page.mouse.move(box.x + x, box.y + y)
+    for (let i = 0; i < 13; i++) await page.mouse.wheel(0, -100)
+    await expect.poll(async () => (await drawn()).zoom).toBeGreaterThan(5)
+    const [px, py] = projectionOf(await drawn(), canvas)(at)
+    const screen = await screenOf(page)
+    let through = 0
+    for (let dx = -20; dx <= 20; dx++) {
+      for (let dy = -20; dy <= 20; dy++) if (screen(box.x + px + dx, box.y + py + dy).every((value) => Math.abs(value - 18) < 2)) through++
+    }
+    expect(through, `pixels of the page's background seen through the ground at ${at.join(', ')}`).toBeLessThan(5)
+  }
 })
 
 /** How many of each kind of thing a frame shows over the map, whatever the view: what a moment has does not depend on it */

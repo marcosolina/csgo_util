@@ -8,6 +8,10 @@ logging:
 server:
   servlet:
     context-path: /ixigoui
+  compression:
+    # The page's script, texts and lists, and the services' JSON, to about a third. Pictures, meshes, replays and .dem
+    # downloads are not among Spring's types for it and go as they are
+    enabled: true
 spring:
   thymeleaf:
     prefix: classpath:/static/

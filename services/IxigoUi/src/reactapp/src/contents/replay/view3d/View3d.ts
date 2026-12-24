@@ -18,7 +18,7 @@ import { IPlayerSample, ReplayIndex } from "../playback/replayIndex";
 import { MAN_TOP } from "./bodies";
 import { cameraFor, ICamera, IHold, IWorld, Vector } from "./camera";
 import { fireOf, puffsOf } from "./effects3d";
-import { groundHeights, heightAt, IHeights, onPicture, surfaceOf } from "./ground";
+import { feetOf, groundHeights, heightAt, IHeights, onPicture, surfaceOf } from "./ground";
 import { pushedUp } from "./labels";
 import { Levels } from "./levels";
 import { IMan, IMoment3d, Scene } from "./Scene";
@@ -102,10 +102,11 @@ export class View3d {
     this.main = Math.max(0, floors.findIndex((floor) => floor.number === 0));
     this.levels = new Levels(index.replay, radar, floors, this.grids);
     const lifts = this.grids.map((_, floor) => this.levels.liftOf(floor));
-    this.world = worldOf(this.grids, lifts, this.main);
+    const feet = this.grids.map(feetOf);
+    this.world = worldOf(this.grids, feet, lifts, this.main);
     this.scene = new Scene(gl);
     this.scene.setGround(
-      this.grids.map((grid, i) => ({ surface: surfaceOf(grid), picture: pictures[i], lift: lifts[i] })),
+      this.grids.map((grid, i) => ({ surface: surfaceOf(grid, feet[i]), picture: pictures[i], lift: lifts[i] })),
       { left: radar.pos_x, top: radar.pos_y, width: radar.width * radar.scale, height: radar.height * radar.scale }
     );
     for (const team of [TEAM_T, TEAM_CT]) {

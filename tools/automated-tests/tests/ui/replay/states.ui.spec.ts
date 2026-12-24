@@ -33,6 +33,32 @@ test('a replay never built shows "preparing", then the replay', async ({ replayP
   expect(state.file).toBe(name)
 })
 
+test('a replay that is ready is shown within 0.8 s, also when the page has just asked for it', async ({ page, replayPage }) => {
+  // The worst moment there is: ready right after the page was told once more that it is not, 2 to 3 s after its first
+  // asking (dem-manager's builds take 1.6 to 4.3 s on the mini PC, IX-116)
+  const TOLD_TO_WAIT = 9
+  const MOST_MS = 800
+  let asked: number[] = []
+  await page.route('**/replays/**', async (route) => {
+    asked.push(Date.now())
+    await (asked.length <= TOLD_TO_WAIT ? route.fulfill({ status: 202, body: '' }) : route.fallback())
+  })
+  await replayPage.recordFirstName()
+  const waits: number[] = []
+  const pauses: number[] = []
+  // The PC is busy with other tests: what the page can do is the best of three
+  for (let i = 0; i < 3 && !(Math.min(...waits) < MOST_MS); i++) {
+    asked = []
+    await replayPage.goto(DEMOS.quickInferno.file)
+    waits.push((await replayPage.firstNameAt()) - asked.at(TOLD_TO_WAIT - 1)!)
+    pauses.push(...asked.slice(1).map((at, k) => at - asked.at(k)!))
+  }
+  const usual = pauses.sort((a, b) => a - b)[pauses.length >> 1]
+  expect(usual, `between two askings, of ${pauses.join(', ')} ms`).toBeLessThan(400)
+  expect(usual, 'and no oftener').toBeGreaterThan(200)
+  expect(Math.min(...waits), `from the replay being ready to its being shown, of ${waits.join(', ')} ms`).toBeLessThan(MOST_MS)
+})
+
 test('a demo that does not exist says so', async ({ replayPage }) => {
   await replayPage.goto('auto-20991231-0000-de_none-Counter-Strike_2.dem')
   await expect(replayPage.error('notFound')).toBeVisible()

@@ -4,6 +4,8 @@ Last updated: 2026-12-25
 
 ## Current iteration
 
+**Iteration 23: the floors of Museum, and of seven maps like it (IX-138). Plan approved by Marco on 2026-12-25 ("I approve the plan, add codewise and include overpass"); no code written yet, the work goes on on the PC with the graphics card.** Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise and Overpass get their floors to choose from, in 2D and in 3D, as Lake and Bank have. Before 21. [Iteration file](iterations/iteration-23-more-floors.md). Research: [IX-139](research/IX-139-maps-with-storeys.md).
+
 **Iteration 18: the replay in 3D on the map's real geometry, and what a selected player sees (IX-018, IX-020). Plan approved by Marco on 2026-12-25, both releases written, reviewed and evaluated the same night, live since 2026-12-25 at Marco's word (PR #224, Jenkins #34, full); the faults rounds 2 and 3 of the evaluation found gone since the same day (PR #225 and PR #226).** Rounds 1 to 3 each failed on five criteria, on less each time; round 4 failed on the suite alone (criterion 9), and Marco had the page released before the suite's gaps were closed ("release now then fix"). Two releases: the real maps first, then the player's eyes with "Watch in CS2", which waits for a try in the game with Marco. Research: [IX-018](research/IX-018-map-geometry.md). [Iteration file](iterations/iteration-18-real-maps.md). The new decision: [ADR-010](decisions/ADR-010-real-maps-on-demand.md). Then 21 (the services secured), 17 and 20.
 
 **Iteration 19: game night on CS2, the teams of who is on the server (IX-080, IX-081, IX-088). Live since 2026-12-24; closes after Marco's checklist.** Merged with PR #223 at Marco's word of the day ("if it passes, commit, push, raise the PR and merge it"), deployed by Jenkins #33 (quick, the database kept) and checked on the live site; the live CS2 server's container built again the same day for the plugin. Plan approved by Marco on 2026-12-24. Two evaluation rounds: round 1 failed on two points (no test looked at the voice channels nor at the button that sets the teams; a move of nobody told as made), fixed with six small ones outside the contract that Marco chose; round 2 passed, with the whole default suite (801 tests). Marco tried the plugin on the CS2 test server and made one more rule: only who plays is balanced and moved, spectators never. Research: [IX-122](research/IX-122-game-night-cs2.md). [Iteration file](iterations/iteration-19-game-night-cs2.md). The order from here, chosen by Marco that day ("let's do 19 and after 18"): 19, 18, then 17 and 20. The numbers stay as they are.
@@ -43,6 +45,7 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | ID | What | Who |
 |---|---|---|
 | IX-127 | Iteration 18: the map builder | Claude |
+| IX-138 | Iteration 23: task 01, the drawing tool, is next | Claude |
 | IX-080 | Iteration 19: live; Marco's checklist, on the next game night (Monday 2026-12-28) | Marco |
 
 ## Iterations
@@ -71,3 +74,4 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | 20 | The whole UI restyled in the style of ixico.com (IX-070, Marco's wish of 2026-12-17): the last iteration, on a branch of its own, thrown away if he does not like it | |
 | 21 | The services secured: what everybody may see stays public, what changes something is protected, and the services recognise each other and refuse calls from outside (IX-133, Marco, 2026-12-25). The analysis and the options first (IX-134), for Marco to choose the way; right after 18, before 17 and 20 (Marco, 2026-12-25) | |
 | 22 | The CS2 server downloads the maps of our demos that it lacks, on request, so that their 3D view can be made there (IX-135), and Chalice, whose item has no navigation mesh (IX-137); how to download first (IX-136), on the test server, then on the live one installed anew (Marco, 2026-12-25). Its place among the others is his to say; proposed after 21, since its new route is one to protect | |
+| 23 | The floors of Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise and Overpass, whose radar is one picture (IX-138, Marco, 2026-12-25); before 21 | Plan approved on 2026-12-25 |

@@ -32,6 +32,7 @@ import com.ixigo.demmanager.models.svc.SvcFileInfo;
 import com.ixigo.demmanager.repositories.interfaces.RepoProcessQueue;
 import com.ixigo.demmanager.services.interfaces.DemFileFormatChecker;
 import com.ixigo.demmanager.services.interfaces.DemFileManager;
+import com.ixigo.demmanager.services.interfaces.RealMaps;
 import com.ixigo.library.enums.DateFormats;
 import com.ixigo.library.errors.IxigoException;
 import com.ixigo.library.messages.IxigoMessageResource;
@@ -58,6 +59,8 @@ public class DemFileManagerImp implements DemFileManager {
 	private RepoProcessQueue repo;
 	@Autowired
 	private DemFileFormatChecker formatChecker;
+	@Autowired
+	private RealMaps realMaps;
 
 	@Override
 	public Mono<Path> store(MultipartFile file) throws IxigoException {
@@ -70,7 +73,9 @@ public class DemFileManagerImp implements DemFileManager {
 					dto.setQueued_on(DateUtils.getCurrentUtcDateTime());
 					
 					return repo.insertOrUpdate(dto).map(v -> path);
-				});
+				})
+				// The 3D view of this demo may need a map that nobody has asked for yet
+				.doOnNext(realMaps::prepareFor);
 		// @formatter:on
 	}
 

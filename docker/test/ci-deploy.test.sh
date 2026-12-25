@@ -43,7 +43,7 @@ write() { mkdir -p "$(dirname "$1")"; case "$1$2" in *.env.exampletwo) echo NEW_
 for f in services/IxigoUi/a.tsx services/IxigoRconApi/a.java services/IxigoServerHelper/a.java services/IxigoDemManager/a.java \
     services/IxigoPlayersManager/a.java services/IxigoDiscordBot/a.java services/IxigoEventDispatcher/a.java services/IxigoNotification/a.java \
     services/IxigoProxy/a.java services/IxigoDiscovery/a.java services/IxigoConfigServer/a.java services/IxigoNew/a.java libs/IxigoLibrary/a.java parsers/DemoParserCS2/cs2DemoParser.ts parsers/DemoParserCS2/package-lock.json \
-    parsers/DemoParserCS2/cs2ReplayBuilder.ts parsers/DemoParserCS2/replay/rounds.ts docker/postgres/init/016.sql docker/Dockerfile \
+    parsers/DemoParserCS2/cs2ReplayBuilder.ts parsers/DemoParserCS2/mapOf.ts parsers/MapBuilderCS2/src/light.ts parsers/DemoParserCS2/replay/rounds.ts docker/postgres/init/016.sql docker/Dockerfile \
     docker/local/a.ps1 docs/a.md tools/a.ts README.md; do write "$f" one; done
 echo 'services: {}' > docker/compose.yml; echo 'POSTGRES_USER=' > docker/.env.example
 echo 'echo "deploy.sh $* TAG=$TAG" >> "$LOG"' > docker/deploy.sh
@@ -113,6 +113,7 @@ finish() {
 run "the UI alone" "services/IxigoUi/a.tsx"; quick ui
 run "the UI and the replay builder" "services/IxigoUi/a.tsx parsers/DemoParserCS2/replay/rounds.ts"; quick "dem-manager ui"
 run "the replay builder's entry" "parsers/DemoParserCS2/cs2ReplayBuilder.ts"; quick dem-manager
+run "the map builder" "parsers/MapBuilderCS2/src/light.ts parsers/DemoParserCS2/mapOf.ts"; quick dem-manager
 for pair in RconApi:rcon-api PlayersManager:players-manager DiscordBot:discord-bot EventDispatcher:event-dispatcher Notification:notification Proxy:proxy Discovery:discovery; do
     run "Ixigo${pair%:*}" "services/Ixigo${pair%:*}/a.java"; quick "${pair#*:}"
 done

@@ -48,6 +48,10 @@ export const radarFits = (replay: Pick<IReplay, "players" | "frameCount">, radar
   return total === 0 || outside / total <= RADAR_MAX_OUTSIDE;
 };
 
+/** The map's name for dem-manager, which makes its real walls (IX-129): with its Workshop item, when the UI's mesh of it is an item's; null without a mesh, since the 3D view needs one */
+export const realMapName = (demo: Pick<IReplayDemo, "map"> | undefined, navMesh: { workshop_id?: string } | undefined): string | null =>
+  demo && navMesh ? `${demo.map}${navMesh.workshop_id ? `@${navMesh.workshop_id}` : ""}` : null;
+
 export interface IMapChoice<M> {
   /** The radar to draw; null means the walked area */
   radar: IRadar | null;

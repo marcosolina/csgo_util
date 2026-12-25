@@ -15,6 +15,7 @@ Architecture decision records (ADRs): one file per significant technical choice,
 | [ADR-007](ADR-007-map-picker-list.md) | The CS2 server page's map list as a data file written by a tool | Accepted (2026-12-16) |
 | [ADR-008](ADR-008-effects-from-noise-textures.md) | Smokes, fires and flashbang bursts drawn from noise textures, moved by the replay's time; smokes as puffs since its amendment | Accepted (2026-12-18), amended the same day |
 | [ADR-009](ADR-009-own-webgl.md) | The 3D view: our own WebGL2 code, over the walkable floor | Accepted (2026-12-23) |
+| [ADR-010](ADR-010-real-maps-on-demand.md) | The real maps: made from the game's files when first needed, by dem-manager | Accepted (2026-12-25) |
 
 ## Format of an ADR
 

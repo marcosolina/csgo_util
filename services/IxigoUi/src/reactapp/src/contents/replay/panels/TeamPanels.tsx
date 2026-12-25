@@ -14,12 +14,15 @@ interface ITeamPanelsProps {
   index: ReplayIndex;
   clock: PlaybackClock;
   size: CardSize;
+  /** The player whose card is marked, by their index, and what a click on a card does; without it the cards are only read */
+  chosen?: number | null;
+  onChoose?: (player: number) => void;
   /** Places the two sides' panels on the page */
   children: (terrorists: ReactNode, counterTerrorists: ReactNode) => ReactNode;
 }
 
 /** The players of each side at the moment shown, the Terrorists' panel and the Counter-Terrorists' */
-export const TeamPanels: React.FC<ITeamPanelsProps> = ({ index, clock, size, children }) => {
+export const TeamPanels: React.FC<ITeamPanelsProps> = ({ index, clock, size, chosen = null, onChoose, children }) => {
   const { t } = useTranslation();
   const { data: weapons } = useGetWeapons();
   const players = useMoment(clock, ({ tick }) => playerPanelsAt(index, tick));
@@ -36,7 +39,7 @@ export const TeamPanels: React.FC<ITeamPanelsProps> = ({ index, clock, size, chi
         </Typography>
       )}
       {players.filter((player) => player.side === side).map((player) => (
-        <PlayerCard key={player.player} {...player} weapons={weapons ?? null} size={size} />
+        <PlayerCard key={player.player} {...player} weapons={weapons ?? null} size={size} isChosen={player.player === chosen} onChoose={onChoose} />
       ))}
     </Box>
   );

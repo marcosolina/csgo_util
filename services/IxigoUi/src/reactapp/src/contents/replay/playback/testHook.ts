@@ -76,6 +76,8 @@ export const createTestHook = ({ file, index, clock, radar, note }: ITestHookInp
  * tests cannot read the drawing from the graphics card, as they do from the players' canvas.
  */
 export const TEST_HOOK_3D = "__ixigoReplay3d";
+/** The same for what the chosen player sees (IX-020): their eyes, as the picture in the corner was last drawn from them */
+export const TEST_HOOK_EYES = "__ixigoReplayEyes";
 
 /** Puts a hook on the window; the returned function takes it off again, unless another replaced it */
 const install = (host: object, name: string, hook: unknown): (() => void) => {
@@ -88,6 +90,7 @@ const install = (host: object, name: string, hook: unknown): (() => void) => {
 
 export const installTestHook = (host: object, hook: IReplayTestHook): (() => void) => install(host, TEST_HOOK, hook);
 export const installTestHook3d = (host: object, drawn: () => unknown): (() => void) => install(host, TEST_HOOK_3D, drawn);
+export const installTestHookEyes = (host: object, drawn: () => unknown): (() => void) => install(host, TEST_HOOK_EYES, drawn);
 
 /** The note shown over the walked area for a page's map state */
 export const noteFor = (radarShown: boolean, radarMismatch: boolean, radarLoading: boolean): ReplayNote | null => {

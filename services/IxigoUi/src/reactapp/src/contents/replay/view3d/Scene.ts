@@ -1,5 +1,5 @@
 import { ICamera } from "./camera";
-import { arrowShape, manShape, ringShape } from "./bodies";
+import { arrowShape, manShape, personShape, ringShape } from "./bodies";
 import { ISurface } from "./ground";
 import { BODY, DECAL, FLAME, GROUND, OUTLINE, PUFF } from "./shaders";
 
@@ -14,6 +14,10 @@ export interface IMan {
   colour: Colour;
   /** Seconds since he was killed; not set while he lives */
   dead?: number;
+  /** On a floor that is not shown: a faint shape through everything */
+  isElsewhere?: boolean;
+  /** The one the person has chosen: his ring is white */
+  isChosen?: boolean;
 }
 
 /** A chalk outline on the ground, `ink` from 0 to 1 */
@@ -71,9 +75,12 @@ const BACKGROUND = 18 / 255;
 /** The sides of the map's edge, before their light: plain, the same on every map (Marco, 2026-12-23) */
 const SIDES = [92, 92, 99, 255];
 const RED: Colour = [1, 0.25, 0.2];
+const WHITE: Colour = [1, 1, 1];
 const DARK: Colour = [0.03, 0.03, 0.03];
 /** What a wall hides is seen through it this much */
 const THROUGH_WALLS = 0.42;
+/** One on a floor that is not shown */
+const ELSEWHERE = 0.28;
 /** What a smoke hides, through it; and what a wall hides behind a smoke, darker than on the ground: smoke is white */
 const THROUGH_SMOKE = 0.6;
 const THROUGH_BOTH = 0.5;
@@ -149,6 +156,7 @@ export class Scene {
   private readonly man: IShape;
   private readonly arrow: IShape;
   private readonly ring: IShape;
+  private readonly person: IShape;
   /** What each body of a pass is like: one buffer for the three shapes, filled anew for each pass */
   private readonly bodies: WebGLBuffer;
   private readonly nothing: WebGLVertexArrayObject;
@@ -174,6 +182,7 @@ export class Scene {
     this.man = this.solid(manShape());
     this.arrow = this.solid(arrowShape());
     this.ring = this.solid(ringShape());
+    this.person = this.solid(personShape());
     this.nothing = this.made(gl.createVertexArray());
     this.puffs = this.each(this.puff, [["ball", 4], ["look", 2]]);
     this.flames = this.each(this.flame, [["foot", 4], ["look", 3]]);
@@ -203,8 +212,8 @@ export class Scene {
     this.outlines.set(team, this.texture(picture, true));
   }
 
-  /** Draws a moment. `apart`: how far the floors are pulled apart, from 0 to 1; `shown`: how much is seen of what stands on them */
-  draw(camera: ICamera, moment: IMoment3d, apart: number, shown: number) {
+  /** Draws a moment. `apart`: how far the floors are pulled apart, from 0 to 1; `shown`: how much is seen of what stands on them; `drawMap`: draws the map instead of the ground (the real one) */
+  draw(camera: ICamera, moment: IMoment3d, apart: number, shown: number, drawMap?: () => void) {
     const { gl } = this;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(BACKGROUND, BACKGROUND, BACKGROUND, 1);
@@ -214,19 +223,17 @@ export class Scene {
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
-    this.use(this.ground, camera);
-    gl.uniform4f(this.ground.at.place, ...this.place);
-    for (const floor of this.floors) {
-      gl.uniform1f(this.ground.at.lift, floor.lift * apart);
-      gl.bindVertexArray(floor.shape.array);
-      gl.bindTexture(gl.TEXTURE_2D, floor.texture);
-      gl.drawElements(gl.TRIANGLES, floor.edge, gl.UNSIGNED_INT, 0);
-      gl.bindTexture(gl.TEXTURE_2D, this.sides);
-      gl.drawElements(gl.TRIANGLES, floor.shape.count - floor.edge, gl.UNSIGNED_INT, floor.edge * Uint32Array.BYTES_PER_ELEMENT);
-    }
+    if (drawMap) drawMap();
+    else this.drawGround(camera, apart);
     gl.enable(gl.BLEND);
     this.drawDecals(camera, moment.decals, shown);
-    const living = moment.men.filter((q) => q.dead === undefined);
+    const elsewhere = moment.men.filter((q) => q.dead === undefined && q.isElsewhere);
+    if (elsewhere.length > 0) {
+      gl.depthMask(false);
+      gl.depthFunc(gl.ALWAYS);
+      this.drawHidden(camera, elsewhere, [], ELSEWHERE * shown);
+    }
+    const living = moment.men.filter((q) => q.dead === undefined && !q.isElsewhere);
     const fallen = moment.men.flatMap(fallenOf);
     this.drawMen(camera, living, fallen, moment.outlines, shown);
     this.drawFlames(camera, moment.flames, moment.seconds);
@@ -244,11 +251,60 @@ export class Scene {
     gl.bindVertexArray(null);
   }
 
+  /**
+   * Draws what a player sees into the canvas's lower left corner, `width` by `height` pixels of it: the men are people of
+   * their own height, and nothing is seen through a wall
+   */
+  drawEyes(camera: ICamera, moment: IMoment3d, { width, height }: { width: number; height: number }, drawMap: () => void) {
+    const { gl } = this;
+    gl.viewport(0, 0, width, height);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, width, height);
+    gl.clearColor(BACKGROUND, BACKGROUND, BACKGROUND, 1);
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    drawMap();
+    gl.enable(gl.BLEND);
+    this.drawDecals(camera, moment.decals, 1, false);
+    gl.depthMask(false);
+    gl.depthFunc(gl.LEQUAL);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-4, -4);
+    this.drawOutlines(camera, moment.outlines, 1);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.depthMask(true);
+    const living = moment.men.filter((q) => q.dead === undefined);
+    const fallen = moment.men.flatMap(fallenOf);
+    this.drawBodies(camera, this.person, [
+      ...fallen.map((q) => bodyOf(q, { opacity: q.left })),
+      ...living.map((q) => bodyOf(q, { opacity: 1 })),
+    ]);
+    this.drawFlames(camera, moment.flames, moment.seconds);
+    if (moment.puffs.length > 0) this.drawPuffs(camera, moment.puffs);
+    gl.bindVertexArray(null);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  private drawGround(camera: ICamera, apart: number) {
+    const { gl } = this;
+    this.use(this.ground, camera);
+    gl.uniform4f(this.ground.at.place, ...this.place);
+    for (const floor of this.floors) {
+      gl.uniform1f(this.ground.at.lift, floor.lift * apart);
+      gl.bindVertexArray(floor.shape.array);
+      gl.bindTexture(gl.TEXTURE_2D, floor.texture);
+      gl.drawElements(gl.TRIANGLES, floor.edge, gl.UNSIGNED_INT, 0);
+      gl.bindTexture(gl.TEXTURE_2D, this.sides);
+      gl.drawElements(gl.TRIANGLES, floor.shape.count - floor.edge, gl.UNSIGNED_INT, floor.edge * Uint32Array.BYTES_PER_ELEMENT);
+    }
+  }
+
   /** Gives the graphics card's memory back */
   dispose() {
     const { gl } = this;
     for (const { program } of [this.ground, this.body, this.outline, this.decal, this.puff, this.flame]) gl.deleteProgram(program);
-    for (const { array } of [this.man, this.arrow, this.ring, this.puffs, this.flames, ...this.floors.map((f) => f.shape)]) gl.deleteVertexArray(array);
+    for (const { array } of [this.man, this.arrow, this.ring, this.person, this.puffs, this.flames, ...this.floors.map((f) => f.shape)]) gl.deleteVertexArray(array);
     for (const { texture } of this.floors) gl.deleteTexture(texture);
     gl.deleteTexture(this.sides);
     this.outlines.forEach((texture) => gl.deleteTexture(texture));
@@ -270,7 +326,7 @@ export class Scene {
     this.drawOutlines(camera, outlines, shown);
     gl.disable(gl.CULL_FACE);
     const opening = fallen.filter((q) => q.dead < RING).map((q) => bodyOf({ ...q, at: q.foot, fallen: 0, size: q.size * (1.2 + q.dead * 3.6), colour: RED }, { opacity: (1 - q.dead / RING) * shown, plain: 1 }));
-    this.drawBodies(camera, this.ring, [...opening, ...living.map((q) => bodyOf(q, { opacity: 0.95 * shown, plain: 1 }))]);
+    this.drawBodies(camera, this.ring, [...opening, ...living.map((q) => bodyOf(q.isChosen ? { ...q, size: q.size * 1.25, colour: WHITE } : q, { opacity: 0.95 * shown, plain: 1 }))]);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // The men, each in a dark outline: the back of the same shape, a little larger
     gl.depthMask(true);
@@ -341,7 +397,7 @@ export class Scene {
     }
   }
 
-  private drawDecals(camera: ICamera, decals: IDecal[], shown: number) {
+  private drawDecals(camera: ICamera, decals: IDecal[], shown: number, isLast = true) {
     const { gl } = this;
     this.pictures(this.decal, camera);
     gl.depthMask(false);
@@ -357,7 +413,8 @@ export class Scene {
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.depthMask(true);
-    // Those of the fires that are over are let go
+    // Those of the fires that are over are let go, once a frame
+    if (!isLast) return;
     const used = new Set(decals.map((decal) => decal.key));
     this.decals.forEach((kept, key) => {
       if (used.has(key)) return;
@@ -543,6 +600,8 @@ export class Scene {
     const { gl } = this;
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    // The real map's pictures are taken as numbers
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
   }
 

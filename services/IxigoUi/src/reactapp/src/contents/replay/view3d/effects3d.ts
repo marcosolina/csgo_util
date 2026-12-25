@@ -17,6 +17,8 @@ export interface IEffectSources {
   grids: IHeights[];
   /** How far the floors are pulled apart, from 0 to 1 */
   apart: number;
+  /** How high a smoke rises, in game units: as low as one likes to see over it from above, unless said */
+  smokeHeight?: number;
   /** The moment: what a grenade leaves moves with it to the floor it landed on */
   tick: number;
 }
@@ -33,18 +35,18 @@ const SMOKE_FOOT_LIGHT = 0.8;
  * The balls one of the flat view's puffs is piled up from, at a moment; `i` is its place among the smoke's. They are as
  * many whatever its size at the moment: the pile grows and shrinks as a whole, while it comes up, thins or is blown away.
  */
-export const pileOf = (puff: Pick<IPuff, "z" | "deep" | "radius">, { x, y, r }: IPuffPlace, i: number, lift: number, opacity: number): IPuff3d[] => {
+export const pileOf = (puff: Pick<IPuff, "z" | "deep" | "radius">, { x, y, r }: IPuffPlace, i: number, lift: number, opacity: number, height = SMOKE_HEIGHT): IPuff3d[] => {
   const balls: IPuff3d[] = [];
   // Smaller than a unit, it is not there yet or no more
   if (r < 1) return balls;
-  const top = SMOKE_HEIGHT * Math.sqrt(1 - (1 - puff.deep) ** 2);
+  const top = height * Math.sqrt(1 - (1 - puff.deep) ** 2);
   const grown = r / puff.radius;
   for (let k = 0, z = puff.radius * PUFF_FOOT; k === 0 || z + puff.radius / 2 < top; k++, z += puff.radius * PUFF_STEP) {
     const aside = 14 * k * grown;
     balls.push({
       at: [x + aside * (hash01(i, k, 3) - 0.5), y + aside * (hash01(i, k, 4) - 0.5), puff.z + z * grown + lift],
       radius: r * (1 - 0.05 * k),
-      light: SMOKE_FOOT_LIGHT + (1 - SMOKE_FOOT_LIGHT) * Math.min(1, z / SMOKE_HEIGHT),
+      light: SMOKE_FOOT_LIGHT + (1 - SMOKE_FOOT_LIGHT) * Math.min(1, z / height),
       opacity,
     });
   }
@@ -52,11 +54,11 @@ export const pileOf = (puff: Pick<IPuff, "z" | "deep" | "radius">, { x, y, r }: 
 };
 
 /** A smoke: the flat view's puffs (ADR-008) as balls standing on its floor, piled up towards its middle */
-export const puffsOf = (effect: IEffect, { tickRate, shapes, pictures, levels, apart, tick }: IEffectSources): IPuff3d[] => {
+export const puffsOf = (effect: IEffect, { tickRate, shapes, pictures, levels, apart, tick, smokeHeight }: IEffectSources): IPuff3d[] => {
   const smoke = smokeAt(effect, tickRate, shapes, pictures);
   if (!smoke) return [];
   const lift = levels.grenadeLift(effect.grenade, tick) * apart;
-  return smoke.puffs.flatMap((puff, i) => pileOf(puff, smoke.places[i], i, lift, smoke.opacity));
+  return smoke.puffs.flatMap((puff, i) => pileOf(puff, smoke.places[i], i, lift, smoke.opacity, smokeHeight));
 };
 
 /** One cell of a fire's floor in so many has a flame standing on it */

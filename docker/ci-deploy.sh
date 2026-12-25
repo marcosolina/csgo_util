@@ -56,7 +56,8 @@ container_of() {
         services/IxigoProxy/*) echo proxy ;;
         services/IxigoDiscovery/*) echo discovery ;;
         services/IxigoServerHelper/*) echo none ;;
-        parsers/DemoParserCS2/replay/*|parsers/DemoParserCS2/cs2ReplayBuilder.ts) echo dem-manager ;;
+        parsers/DemoParserCS2/replay/*|parsers/DemoParserCS2/cs2ReplayBuilder.ts|parsers/DemoParserCS2/mapOf.ts) echo dem-manager ;;
+        parsers/MapBuilderCS2/*) echo dem-manager ;;
         *) echo all ;;
     esac
 }

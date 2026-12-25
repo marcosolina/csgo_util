@@ -1,0 +1,20 @@
+{
+  "name": "map-builder-cs2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Makes the files of a map's real walls, textures and light for the replay's 3D view, from the game's own packages",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build-map": "node build-map.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

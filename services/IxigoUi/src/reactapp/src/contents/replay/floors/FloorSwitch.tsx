@@ -28,8 +28,8 @@ export const FloorSwitch: React.FC<IFloorSwitchProps> = ({ numbers, shown, onCha
         // After a click or a tap the space bar plays and pauses, as it does after one on a speed or a round: the button
         // keeps it only for whoever came to it with the keyboard (whose press counts no clicks)
         if (event.detail > 0) event.currentTarget.blur();
-        // Pressing the floor shown keeps it
-        if (floor !== null) onChange(floor);
+        // Pressed again, the floor shown is chosen by hand: it stays, also where the page followed a player to it
+        onChange(floor ?? shown);
       }}
       aria-label={t(`${LANG_BASE_PATH}.floors.label`) as string}
       sx={{ backgroundColor: "rgba(30, 30, 30, 0.85)" }}

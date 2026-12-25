@@ -52,6 +52,18 @@ export interface IMarkShown {
   text: string | null
 }
 
+/** Where the chosen player's eyes were when their picture was drawn. */
+export interface IEyesDrawn {
+  player: number
+  x: number
+  y: number
+  z: number
+  yaw: number
+  pitch: number
+  fov: number
+  isAlive: boolean
+}
+
 /** The hook as the page defines it; only used inside page.evaluate. */
 interface IPageHook {
   file: string
@@ -118,6 +130,14 @@ export class ReplayPage {
   /** The button from the flat map to the 3D view and back, and the 3D view's canvas. */
   readonly viewSwitch: Locator
   readonly three: Locator
+  /** The 3D view's word while it waits for the map's real walls (IX-130), and how their floors are shown. */
+  readonly realNote: Locator
+  readonly follow: Locator
+  readonly apart: Locator
+  /** The picture of what the chosen player sees (IX-020). */
+  readonly eyes: Locator
+  /** The real maps are there for this page: off unless a test asks, since they change what the 3D view shows. */
+  private hasRealMaps = false
 
   constructor(page: Page) {
     this.page = page
@@ -150,6 +170,10 @@ export class ReplayPage {
     this.floors = page.getByTestId('replay-floors')
     this.viewSwitch = page.getByTestId('replay-view')
     this.three = page.getByTestId('replay-3d')
+    this.realNote = page.getByTestId('replay-real-note')
+    this.follow = page.getByTestId('replay-floors-follow')
+    this.apart = page.getByTestId('replay-floors-apart')
+    this.eyes = page.getByTestId('replay-eyes')
   }
 
   /** The page's address for a demo file, with a query string (`?round=7&t=83`) when given. */
@@ -159,7 +183,28 @@ export class ReplayPage {
 
   /** Opens the replay of a demo by its address (a deep link), with a query string when given. */
   async goto(file: string, query = ''): Promise<void> {
+    if (!this.hasRealMaps) {
+      // As dem-manager would say of a map it cannot make, without an error in the browser's console
+      await this.page.route(/\/demmanager\/real-maps\//, (route) => route.fulfill({ json: { state: 'READY', stamp: null, step: null } }))
+    }
     await this.page.goto(ReplayPage.url(file, query))
+  }
+
+  /** Lets this page have the maps' real walls; before goto. */
+  useRealMaps(): void {
+    this.hasRealMaps = true
+  }
+
+  /** Waits until the 3D view draws the real map with all its pictures (it is shown before they have all come), its floors come together, and returns what it drew. */
+  async realShown(): Promise<IThreeDrawn> {
+    await this.page.waitForFunction(() => (window as unknown as { __ixigoReplay3d?: () => { real?: { isWhole: boolean } } | null }).__ixigoReplay3d?.()?.real?.isWhole === true, undefined, { timeout: 90_000 })
+    await this.page.waitForTimeout(700)
+    return (await this.threeDrawn())!
+  }
+
+  /** The chosen player's eyes as their picture was drawn last; null without one. */
+  async eyesDrawn(): Promise<IEyesDrawn | null> {
+    return this.page.evaluate(() => (window as unknown as { __ixigoReplayEyes?: () => IEyesDrawn | null }).__ixigoReplayEyes?.() ?? null)
   }
 
   /** The error state shown, by its test id `replay-error-<state>`. */
@@ -304,8 +349,9 @@ export class ReplayPage {
         hold: { turn: number; tilt: number; zoom: number }
         change: number
         living: number[]
+        real?: { open: number | null }
         moment: {
-          men: (IStanding & { dead?: number })[]
+          men: (IStanding & { dead?: number; isElsewhere?: boolean; isChosen?: boolean })[]
           outlines: (IStanding & { team: number; ink: number })[]
           decals: { lift: number; squares(): Float32Array }[]
           puffs: { at: [number, number, number]; radius: number }[]
@@ -334,7 +380,8 @@ export class ReplayPage {
         zoom: drawn.hold.zoom,
         change: drawn.change,
         seconds,
-        living: alive.map((man, i) => ({ ...standing(man), player: drawn.living.at(i)! })),
+        ...(drawn.real ? { real: drawn.real } : {}),
+        living: alive.map((man, i) => ({ ...standing(man), player: drawn.living.at(i)!, isElsewhere: man.isElsewhere === true, isChosen: man.isChosen === true })),
         fallen: men.flatMap((man) => (man.dead === undefined ? [] : [{ ...standing(man), dead: man.dead }])),
         outlines: outlines.map((outline) => ({ ...standing(outline), team: outline.team, ink: outline.ink })),
         decals: decals.map(middleOf),

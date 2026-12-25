@@ -12,6 +12,8 @@ export interface Replay {
   demo: ReplayDemo;
   /** Ticks between two frames: frame i is at tick firstTick + i * sampleEvery. */
   sampleEvery: number;
+  /** Ticks between two looks of the players' aimYaw and aimPitch. */
+  aimEvery: number;
   firstTick: number;
   frameCount: number;
   rounds: ReplayRound[];
@@ -116,6 +118,16 @@ export interface ReplayPlayer {
   kills: Track;
   deaths: Track;
   assists: Track;
+  /** How far down the player crouches, in tenths: 0 standing, 10 all the way; null while dead. */
+  crouch: Track;
+  /** The angle seen through a scope, in degrees; null without one (90), and while dead. */
+  fov: Track;
+  /**
+   * Where the player looks, every aimEvery ticks from the first tick: tenths of a degree, each as its difference from the
+   * one before (the first from 0; yaw the short way round). The same direction goes on while the demo does not say.
+   */
+  aimYaw: number[];
+  aimPitch: number[];
 }
 
 /** One bullet of a firearm (fire_bullets): a shotgun shell counts once, knife swings and throws never. */

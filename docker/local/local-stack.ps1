@@ -29,7 +29,7 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet("build", "up", "down", "status", "logs")]
     [string]$Action = "up",
-    [string[]]$Images = @("config-server", "discovery", "proxy", "postgres", "dem-manager", "ui", "event-dispatcher", "players-manager", "rcon-api"),
+    [string[]]$Images = @("config-server", "discovery", "proxy", "postgres", "dem-manager", "ui", "event-dispatcher", "players-manager", "rcon-api", "server-helper"),
     [string]$Service = "dem-manager",
     [int]$TimeoutMinutes = 10,
     [int]$DockerTimeoutSeconds = 240
@@ -107,6 +107,13 @@ function Get-DemFolder([string]$path) {
     return [IO.Path]::GetFullPath($value)
 }
 
+# The folder of the maps dem-manager makes, as a full path.
+function Get-MapsFolder([string]$path) {
+    $value = Get-EnvValue $path "LOCAL_MAPS_FOLDER"
+    if ([string]::IsNullOrWhiteSpace($value)) { throw "LOCAL_MAPS_FOLDER is not set in $path (env.example has `${USERPROFILE}/ixigo-local/real-maps)" }
+    return [IO.Path]::GetFullPath($value)
+}
+
 # Whether a full path is inside the temporary folder (%TEMP%), never the temporary folder itself.
 function Test-InTemporaryFolder([string]$folder) {
     $temp = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\'
@@ -147,6 +154,7 @@ try {
         "up" {
             Assert-LocalListeners $envFile
             New-Item -ItemType Directory -Force -Path (Get-DemFolder $envFile) | Out-Null
+            New-Item -ItemType Directory -Force -Path (Get-MapsFolder $envFile) | Out-Null
             & docker @compose up -d
             Assert-ExitCode "docker compose up"
             $deadline = (Get-Date).AddMinutes($TimeoutMinutes)

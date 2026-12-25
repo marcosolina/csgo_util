@@ -12,6 +12,7 @@ Every merge into `main` is built and deployed to the mini PC by the Jenkins job 
 | Only files on the skip list (`*.md`, `docs/`, `tools/`, `docker/local/`, ...) | Nothing: "Not deploying" |
 | `services/IxigoUi/`, `IxigoRconApi/`, `IxigoPlayersManager/`, `IxigoDiscordBot/`, `IxigoEventDispatcher/`, `IxigoNotification/`, `IxigoProxy/`, `IxigoDiscovery/` | Quick: that service's container |
 | The replay builder: `parsers/DemoParserCS2/replay/`, `cs2ReplayBuilder.ts` | Quick: dem-manager's container (replays are built on demand and never stored in the database) |
+| The map builder: `parsers/MapBuilderCS2/`, `parsers/DemoParserCS2/mapOf.ts` | Quick: dem-manager's container (the maps are kept in the `real-maps` volume, and made again when the builder's number is raised) |
 | `services/IxigoServerHelper/` | Quick, with no container here: only its image |
 | Anything else: the seed SQL (`docker/postgres/`), the statistics' parsers and their packages, `services/IxigoDemManager/`, `services/IxigoConfigServer/` (every service reads its settings from it as it starts), `libs/`, the root `pom.xml`, the Dockerfile, `compose.yml`, `.env.example`, a new folder | Full |
 

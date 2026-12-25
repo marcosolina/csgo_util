@@ -30,6 +30,8 @@ export interface IWorld {
   reach: number;
   /** The points around its ground (x, y, z, x, y, z, ...): with them on the canvas all of it is, however it is held */
   points: Float32Array;
+  /** On its way to another arrangement of the same map (its floors pulled apart): that one's points, and how far it is, from 0 to 1 */
+  towards?: { points: Float32Array; share: number };
   /** Its floors from the highest drawn down: at what height each is drawn, and where it has ground */
   floors: { z: number; hasGround(x: number, y: number): boolean }[];
 }
@@ -41,6 +43,8 @@ export interface ICamera {
   right: Vector;
   up: Vector;
   eye: Vector;
+  /** Where the eye is */
+  position: Vector;
   /** A point's place on the canvas, in CSS pixels, and its distance */
   toScreen(x: number, y: number, z: number): Vector;
   /** CSS pixels per game unit at a distance */
@@ -95,6 +99,10 @@ const pictureFrom = (world: IWorld, canvas: ICanvasSize, turn: number, tilt: num
 
   // How much larger the whole map fills the canvas, and what is in its middle then
   const box = boxOf(seen, world.points);
+  if (world.towards) {
+    const other = boxOf(seen, world.towards.points);
+    (Object.keys(box) as (keyof typeof box)[]).forEach((side) => (box[side] = mix(box[side], other[side], world.towards?.share ?? 0)));
+  }
   const fit = Math.min(Math.max(0.2, 2 - (4 * ROOM.side) / width) / (box.right - box.left), Math.max(0.2, 2 - (2 * (ROOM.top + ROOM.bottom)) / height) / (box.top - box.bottom));
   const [wholeX, wholeY] = [(box.left + box.right) / 2, (box.bottom + box.top) / 2 + (ROOM.top - ROOM.bottom) / height / fit];
   return {
@@ -153,6 +161,7 @@ export const cameraFor = (world: IWorld, canvas: ICanvasSize, hold: IHold, chang
     right,
     up,
     eye,
+    position: [world.x + eye[0] * distance, world.y + eye[1] * distance, world.z + eye[2] * distance],
     toScreen: (x, y, z) => {
       const [px, py] = placeOf(m, x, y, z);
       return [((px + 1) * width) / 2, ((1 - py) * height) / 2, distanceOf(x, y, z)];
@@ -190,10 +199,11 @@ export const heldTurned = (hold: IHold, turn: number, tilt: number): IHold => ({
 
 /**
  * The map zoomed `times`, with what was under the place `from` of the canvas now under `to`: a step of the wheel (the
- * same place), a pinch, a drag with two fingers. Zoomed all the way out the whole map is in the middle again.
+ * same place), a pinch, a drag with two fingers. Zoomed all the way out the whole map is in the middle again; `most` is
+ * as far in as it goes.
  */
-export const heldMoved = (world: IWorld, canvas: ICanvasSize, hold: IHold, from: [number, number], to: [number, number], times: number): IHold => {
-  const zoom = between(hold.zoom * times, 1, MOST_ZOOM);
+export const heldMoved = (world: IWorld, canvas: ICanvasSize, hold: IHold, from: [number, number], to: [number, number], times: number, most = MOST_ZOOM): IHold => {
+  const zoom = between(hold.zoom * times, 1, most);
   if (zoom <= 1) return { ...hold, zoom: 1, target: null };
   const { seen, fit, middleFor, pointAt } = pictureFrom(world, canvas, hold.turn, hold.tilt);
   const middle = middleFor(hold.target ? placeOf(seen, ...hold.target) : [0, 0], hold.zoom);

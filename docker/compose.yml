@@ -211,7 +211,7 @@ services:
     <<: *java
     image: ${REGISTRY:-docker-registry.marco.selfip.net}/ixigo/dem-manager:${TAG:-latest}
     profiles: [dem, dem-manager]
-    mem_limit: ${DEM_MANAGER_MEM_LIMIT:-3g}
+    mem_limit: ${DEM_MANAGER_MEM_LIMIT:-12g}
     # Must be able to write DEM_FOLDER on the host (the old image ran as root)
     user: ${DEM_MANAGER_USER:-1000:1000}
     ports: ["8090:8090"]
@@ -221,10 +221,14 @@ services:
       IXIGO_PROFILE: ${IXIGO_PROFILE:-rasp},docker
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      # The parsers run as Node child processes in this container: leave them most of the memory
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=40 -XX:+ExitOnOutOfMemoryError
+      # The parsers and the map builder (up to 8 GB for a large map) run as child processes in this container: the
+      # memory is theirs, whatever the limit
+      JAVA_TOOL_OPTIONS: -Xmx2g -XX:+ExitOnOutOfMemoryError
+      # The maps of the replays' 3D view, made here from the game server's files (ixigo.dem-manager.real-maps.folder)
+      IXIGO_DEMMANAGER_REALMAPS_FOLDER: /real-maps
     volumes:
       - demfiles:/var/www/html/cstrike/demfiles
+      - real-maps:/real-maps
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8090/demmanager/actuator/health"]
@@ -296,6 +300,9 @@ services:
         echo "parse/all accepted: dem-manager is re-parsing the .dem files in the background"
 
 volumes:
+  # The maps dem-manager has made (50 to 250 MB each): each takes minutes, so a deploy keeps them. Some may be of
+  # maps the game server no longer has, which cannot be made again there
+  real-maps:
   # The .dem files of dem-manager: a local folder (the default, a bind mount of the absolute path in
   # DEM_FOLDER) or a share that Docker mounts itself, such as the NAS over NFS (see .env.example).
   # Docker keeps the options in the volume when it creates it, so after changing them:

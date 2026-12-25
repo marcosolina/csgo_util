@@ -27,6 +27,8 @@ export interface IUseReplayContentResult {
   navMesh: INavMesh | null;
   /** It is still on its way, as the radar can be */
   navMeshLoading: boolean;
+  /** The map's name for its real walls (the 3D view); null when there can be none */
+  realMapName: string | null;
   retry: () => void;
 }
 

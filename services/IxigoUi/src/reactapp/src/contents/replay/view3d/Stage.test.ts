@@ -1,14 +1,27 @@
 import { ReplayIndex } from "../playback/replayIndex";
-import { Stage } from "./Stage";
-import { IView3dInputs } from "./View3d";
+import { IRealMap, RealMapAway } from "../../../services/real-maps";
+import { IRealSource, RealNews, Stage } from "./Stage";
+import { IFloorsShown, IView3dInputs } from "./View3d";
 
 const mockMade: unknown[] = [];
+/** The real maps the views were given */
+const mockReal: unknown[] = [];
+let mockFails = false;
 jest.mock("./View3d", () => ({
-  View3d: function MockView3d(this: { dispose: () => void }, gl: unknown) {
+  View3d: function MockView3d(this: Record<string, unknown>, gl: unknown) {
     mockMade.push(gl);
     this.dispose = () => undefined;
+    this.pull = () => false;
+    this.prepareReal = () => undefined;
+    this.setReal = async (map: unknown, _isWaitedFor: unknown, { onShown }: { onShown: () => void }) => {
+      if (mockFails) throw new Error("no room on the graphics card");
+      mockReal.push(map);
+      onShown();
+      return true;
+    };
   },
 }));
+const FLOORS: IFloorsShown = { areApart: false, isFollowing: true, floor: 0 };
 
 /** A canvas whose browser can take the graphics card's memory away and give it back */
 const canvasWithMemory = () => {
@@ -46,7 +59,7 @@ describe("the 3D view while the browser has its memory", () => {
     const settle = (ms = 100) => {
       jest.advanceTimersByTime(ms);
       // Nothing is drawn here: only the change of view goes on
-      stage.advance(1);
+      stage.advance(1, FLOORS);
     };
     stage.show(true);
     settle();
@@ -114,5 +127,146 @@ describe("the 3D view while the browser has its memory", () => {
     giveBack();
     settle();
     expect([news, stage.isShown]).toEqual([["lost"], false]);
+  });
+});
+
+describe("the map's real walls", () => {
+  const map = { head: {} } as IRealMap;
+  /** A stage with a source of real walls that counts how often it is asked */
+  const staged = (load: IRealSource["load"] = async () => map) => {
+    const canvas = canvasWithMemory();
+    const real: RealNews["status"][] = [];
+    const asked: AbortSignal[] = [];
+    const stage: Stage = new Stage(canvas.element, {} as ReplayIndex, {} as IView3dInputs, (now) => stage.show(now === "back"), ({ status }) => {
+      if (real[real.length - 1] !== status) real.push(status);
+    });
+    const source: IRealSource = {
+      load: (options) => {
+        asked.push(options.signal);
+        return load(options);
+      },
+    };
+    const settle = async () => {
+      jest.advanceTimersByTime(100);
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      stage.advance(1, FLOORS);
+    };
+    return { ...canvas, stage, source, real, asked, settle };
+  };
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockMade.length = mockReal.length = 0;
+    mockFails = false;
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it("are loaded when the 3D view is first shown, not before, and once", async () => {
+    const { stage, source, real, asked, settle } = staged();
+    stage.setReal(source);
+    await settle();
+    expect(asked).toHaveLength(0);
+    stage.show(true);
+    await settle();
+    expect([asked.length, mockReal, real]).toEqual([1, [map], ["loading", "shown"]]);
+    stage.show(false);
+    stage.show(true);
+    stage.setReal(source);
+    await settle();
+    expect(asked).toHaveLength(1);
+  });
+
+  it("take the ground's place when they are ready later", async () => {
+    const { stage, source, real, settle } = staged();
+    stage.show(true);
+    await settle();
+    expect([stage.isShown, real]).toEqual([true, []]);
+    stage.setReal(source);
+    await settle();
+    expect([stage.isShown, real]).toEqual([true, ["loading", "shown"]]);
+  });
+
+  it("leave the 3D view as it was when they cannot be loaded or shown", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const lost = staged(async () => {
+      throw new Error("404");
+    });
+    lost.stage.setReal(lost.source);
+    lost.stage.show(true);
+    await lost.settle();
+    expect([lost.stage.isShown, lost.real]).toEqual([true, ["loading", "failed"]]);
+    mockFails = true;
+    const full = staged();
+    full.stage.setReal(full.source);
+    full.stage.show(true);
+    await full.settle();
+    expect([full.stage.isShown, full.real]).toEqual([true, ["loading", "failed"]]);
+    error.mockRestore();
+  });
+
+  it("are not put back when the graphics card gave up under them, and are when the browser only took its memory", async () => {
+    const tooMuch = staged();
+    tooMuch.stage.setReal(tooMuch.source);
+    tooMuch.stage.show(true);
+    await tooMuch.settle();
+    tooMuch.lose();
+    tooMuch.giveBack();
+    await tooMuch.settle();
+    expect([tooMuch.stage.isShown, tooMuch.asked.length]).toEqual([true, 1]);
+    // The page is told, or its floor buttons would stay
+    expect(tooMuch.real).toEqual(["loading", "shown", "failed"]);
+    const later = staged();
+    later.stage.setReal(later.source);
+    later.stage.show(true);
+    await later.settle();
+    jest.advanceTimersByTime(60_000);
+    later.lose();
+    later.giveBack();
+    await later.settle();
+    expect([later.stage.isShown, later.asked.length]).toEqual([true, 2]);
+    expect(later.real).toEqual(["loading", "shown", "loading", "shown"]);
+  });
+
+  it("are asked for again when the 3D view is next shown, if their files did not come", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    let isAway = true;
+    const { stage, source, real, asked, settle } = staged(async () => {
+      if (isAway) throw new RealMapAway("Failed to fetch");
+      return map;
+    });
+    stage.setReal(source);
+    stage.show(true);
+    await settle();
+    await settle();
+    expect([asked.length, real]).toEqual([1, ["loading", "failed"]]);
+    isAway = false;
+    stage.show(false);
+    stage.show(true);
+    await settle();
+    expect([asked.length, real]).toEqual([2, ["loading", "failed", "loading", "shown"]]);
+    error.mockRestore();
+  });
+
+  it("come back for what a player sees beside the flat map, when the browser took the memory", async () => {
+    const { stage, source, real, settle, lose, giveBack } = staged();
+    stage.setReal(source);
+    stage.show(false);
+    stage.look(true);
+    await settle();
+    expect([mockMade.length, stage.isShown, real]).toEqual([1, false, ["loading", "shown"]]);
+    jest.advanceTimersByTime(60_000);
+    lose();
+    giveBack();
+    await settle();
+    expect([mockMade.length, stage.isShown, real]).toEqual([2, false, ["loading", "shown", "loading", "shown"]]);
+  });
+
+  it("are no longer loaded once the page is left", async () => {
+    const { stage, source, real, asked, settle } = staged(() => new Promise(() => undefined));
+    stage.setReal(source);
+    stage.show(true);
+    await settle();
+    stage.dispose();
+    await settle();
+    expect([asked[0].aborted, real]).toEqual([true, ["loading"]]);
   });
 });

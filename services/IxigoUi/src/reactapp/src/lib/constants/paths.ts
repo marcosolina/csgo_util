@@ -21,6 +21,7 @@ export const SERVICES_URLS = {
     "get-dem-data-users-scores": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/demdata/usersscores",
     "get-stats": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/charts/view",
     "get-replay": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/replays", // Append the DEM file name as path param
+    "get-real-map": PROXY_BASE_PATH + "/ixigo-dem-manager/demmanager/real-maps", // Append the map's name as path param
   },
   "event-dispatcher": {
     "gateway-path": "ixigo-event-dispatcher",

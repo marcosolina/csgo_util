@@ -13,6 +13,10 @@ export type CardSize = "full" | "small" | "narrow";
 interface IPlayerCardProps extends IPlayerPanel {
   weapons: IWeapons | null;
   size: CardSize;
+  /** The one the page looks at: the 3D view's open floor follows them, and the picture in the corner is what they see */
+  isChosen?: boolean;
+  /** Without it the card is only read */
+  onChoose?: (player: number) => void;
 }
 
 /** The C4's item definition index */
@@ -37,7 +41,7 @@ const Explained: React.FC<{ text: string; testId: string; color?: string; childr
  * A player at the moment shown. Drawn again only when something of theirs changes (a memo over plain values), not with
  * every other player's. A part the replay does not hold is left out.
  */
-export const PlayerCard: React.FC<IPlayerCardProps> = memo(({ weapons, size, ...p }) => {
+export const PlayerCard: React.FC<IPlayerCardProps> = memo(({ weapons, size, isChosen = false, onChoose, ...p }) => {
   const { t } = useTranslation();
   const text = (key: string) => t(`${LANG_BASE_PATH}.panels.${key}`) as string;
   const color = teamColor(p.side);
@@ -99,9 +103,16 @@ export const PlayerCard: React.FC<IPlayerCardProps> = memo(({ weapons, size, ...
       ${p.money}
     </Box>
   );
+  const asButton = onChoose && {
+    component: "button" as const,
+    type: "button" as const,
+    "data-keeps-space": true,
+    "aria-pressed": isChosen,
+    "aria-label": t(`${LANG_BASE_PATH}.panels.choose`, { name: p.name, interpolation: { escapeValue: false } }) as string,
+  };
   const name = (
     <Tooltip title={p.name} disableInteractive>
-      <Typography component="span" noWrap data-testid="card-name" sx={{ flex: 1, minWidth: 0, fontSize: "inherit", lineHeight: "inherit", fontWeight: 700 }}>
+      <Typography component="span" {...asButton} noWrap data-testid="card-name" sx={{ flex: 1, minWidth: 0, fontSize: "inherit", lineHeight: "inherit", fontWeight: 700, ...(onChoose ? { p: 0, border: 0, background: "none", color: "inherit", fontFamily: "inherit", textAlign: "left", cursor: "pointer" } : {}) }}>
         {p.name}
       </Typography>
     </Tooltip>
@@ -115,10 +126,18 @@ export const PlayerCard: React.FC<IPlayerCardProps> = memo(({ weapons, size, ...
     overflow: "hidden",
   };
   const data = { "data-testid": "player-card", "data-player": p.player, "data-alive": p.alive };
+  // The mouse can press the whole card; the keyboard and a screen reader the name, a button, so that the rest is still read out
+  const pressed = onChoose && {
+    onClick: (event: React.MouseEvent<HTMLElement>) => {
+      // After a click the space bar plays and pauses, as after one on a floor
+      if (event.detail > 0 && document.activeElement instanceof HTMLElement && event.currentTarget.contains(document.activeElement)) document.activeElement.blur();
+      onChoose(p.player);
+    },
+  };
 
   if (isFull) {
     return (
-      <Box {...data} sx={{ ...frame, flexShrink: 0, backgroundColor: "#1c1c1c", px: 1, py: 0.75, display: "flex", flexDirection: "column", gap: "5px", fontSize: 13, lineHeight: "18px" }}>
+      <Box {...data} {...pressed} sx={{ ...frame, flexShrink: 0, ...(pressed ? { cursor: "pointer", "&:hover": { backgroundColor: "#262626" } } : {}), ...(isChosen ? { boxShadow: "inset 0 0 0 2px #fff" } : {}), backgroundColor: "#1c1c1c", px: 1, py: 0.75, display: "flex", flexDirection: "column", gap: "5px", fontSize: 13, lineHeight: "18px" }}>
         <Box sx={{ ...row, gap: 0.75 }}>
           {name}
           {counted("kills", p.kills)}

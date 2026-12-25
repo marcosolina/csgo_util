@@ -1,6 +1,6 @@
 # Iteration 9: realistic smokes, fires and flashbang bursts
 
-**Status:** Review: live since 2026-12-18 · **Started:** 2026-12-18 (plan approved under Marco's instruction of that night)
+**Status:** Closed · **Live since:** 2026-12-18 (PR #211) · **Closed:** 2026-12-24 · **Started:** 2026-12-18 (plan approved under Marco's instruction of that night)
 
 ## Goal
 
@@ -231,3 +231,4 @@ Written on 2026-12-18, at the release.
 - 2026-12-18, Evaluate. Task 06 round 3: fail on small points (2 of 25 smokes left as one piece; no check for the scorch fading or the shadow's strength; thinning checks at their thresholds). Marco chose to fix and run a fourth round: the puffs shrink as the smoke thins, the checks added and given margin (see task 05); the whole default suite: 360 passed. Round 4 started.
 - 2026-12-18, Evaluate. Task 06 round 4: pass (every criterion held; 36 of 38 breakages caught by their own check; the suite passed twice, 360 tests each; three notes outside the contract put to the backlog as IX-076). Release: the commit, the pull request and its merge, under Marco's choice of round 3 ("Fix + round 4", the release after it).
 - 2026-12-18, Release. Pull request #211 merged (commit 98c18872, merge a19a3d4f); Jenkins #20 deployed it in 27 minutes; checked on the live site. Review: the retrospective written; Marco's checklist left for after the release.
+- 2026-12-24, Test and Review. Marco: "close 8 to 13". IX-044 accepted, with IX-074. Iteration 9 closed.

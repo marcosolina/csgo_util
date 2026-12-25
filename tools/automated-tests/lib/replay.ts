@@ -33,6 +33,12 @@ export interface IReplayPlayer {
   kills: Track
   deaths: Track
   assists: Track
+  /** Crouching, in tenths; and the angle through a scope, in degrees. */
+  crouch: Track
+  fov: Track
+  /** Where they look, every aimEvery ticks: differences, in tenths of a degree. */
+  aimYaw: number[]
+  aimPitch: number[]
 }
 
 export interface IReplayKill {
@@ -108,6 +114,7 @@ export interface IReplayBlind {
 }
 
 export interface IReplay extends IReplayHead {
+  aimEvery: number
   players: IReplayPlayer[]
   kills: IReplayKill[]
   shots: IReplayShot[]

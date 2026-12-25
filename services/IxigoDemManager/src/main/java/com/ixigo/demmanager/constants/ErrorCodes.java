@@ -21,4 +21,9 @@ public class ErrorCodes {
 	public static String ERROR_REPLAY_NOT_CS2 = "DEM0011";
 	public static String ERROR_REPLAY_BUILD_FAILED = "DEM0012";
 	public static String ERROR_REPLAY_BUSY = "DEM0013";
+	public static String ERROR_INVALID_MAP_NAME = "DEM0014";
+	public static String ERROR_REAL_MAP_NOT_FOUND = "DEM0015";
+	public static String ERROR_REAL_MAP_FAILED = "DEM0016";
+	public static String ERROR_NO_GAME_SERVER = "DEM0017";
+	public static String ERROR_REAL_MAPS_BUSY = "DEM0018";
 }

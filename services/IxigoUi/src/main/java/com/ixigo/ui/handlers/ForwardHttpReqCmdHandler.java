@@ -2,16 +2,21 @@ package com.ixigo.ui.handlers;
 
 import java.io.Serializable;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,6 +58,9 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 	private final static WebClient.Builder builderForFileDownload = WebClient.builder().clientConnector(new ReactorClientHttpConnector(HttpClient.create().followRedirect(true)));
 	private static final Set<String> HOP_BY_HOP_HEADERS = Set.of("connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "content-length");
 	private static final String REPLAYS_PATH = "/demmanager/replays/";
+	private static final String REAL_MAPS_PATH = "/demmanager/real-maps/";
+	/** What the browser needs to know of a file that passes through: what it is, and for how long it may keep it */
+	private static final List<String> FILE_HEADERS = List.of(HttpHeaders.CONTENT_TYPE, HttpHeaders.CONTENT_DISPOSITION, HttpHeaders.CACHE_CONTROL);
 	private static final String RCON_COMMAND_PATH = "/ixigo-rcon-api/rcon/cmd";
 	private final int size = 100 * 1024 * 1024; // 100MB
 	private final ExchangeStrategies strategies = ExchangeStrategies.builder().codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(size)).build();
@@ -86,7 +94,10 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 			 * Dem files requires more http cache, hence I'll use a custom strategy to allow
 			 * the request to manage multiple Megabytes of data
 			 */
-			if (isReplay(url)) {
+			if (isUnder(url, REAL_MAPS_PATH)) {
+				// The maps of the 3D view: read only too, and up to 200 MB, so they stream through
+				resp = cmd.getHttpMethod() == HttpMethod.GET ? forwardStream(url, cmd.getQueryParams()) : Mono.just(methodNotAllowed());
+			} else if (isUnder(url, REPLAYS_PATH)) {
 				// Replays are read only: another method must not reach the .dem download branch below, which
 				// sends a GET whatever the method
 				resp = cmd.getHttpMethod() == HttpMethod.GET ? forwardReplay(url) : Mono.just(methodNotAllowed());
@@ -113,12 +124,12 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 	}
 
 	/**
-	 * Whether dem-manager will route the path to its replays: it decodes the path and ignores ;parameters
-	 * and repeated slashes, so /demmanager//replays/ and /demmanager;a=b/replays/ are replays too.
+	 * Whether dem-manager will route the path to its replays, or to its maps: it decodes the path and ignores
+	 * ;parameters and repeated slashes, so /demmanager//replays/ and /demmanager;a=b/replays/ are replays too.
 	 */
-	private static boolean isReplay(URL url) {
+	private static boolean isUnder(URL url, String place) {
 		String path = URLDecoder.decode(url.getPath().replace("+", "%2B"), StandardCharsets.UTF_8);
-		return path.replaceAll(";[^/]*", "").replaceAll("/{2,}", "/").contains(REPLAYS_PATH);
+		return path.replaceAll(";[^/]*", "").replaceAll("/{2,}", "/").contains(place);
 	}
 
 	/**
@@ -214,6 +225,24 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 			headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
 			response.headers().firstValue(HttpHeaders.CONTENT_DISPOSITION).ifPresent(value -> headers.set(HttpHeaders.CONTENT_DISPOSITION, value));
 			return new ResponseEntity<Object>(new InputStreamResource(response.body()), headers, status);
+		}).subscribeOn(Schedulers.boundedElastic());
+	}
+
+	/**
+	 * A map of the 3D view, or where it stands: the answer streams through whatever its status (202 while dem-manager
+	 * makes the map), with the headers that say what it is and how long the browser may keep it.
+	 */
+	private Mono<ResponseEntity<Object>> forwardStream(URL url, Map<String, String> queryParams) {
+		return Mono.fromCallable(() -> {
+			String query = queryParams == null ? "" : queryParams.entrySet().stream()
+					.map(p -> URLEncoder.encode(p.getKey(), StandardCharsets.UTF_8) + "=" + URLEncoder.encode(p.getValue(), StandardCharsets.UTF_8))
+					.collect(Collectors.joining("&"));
+			URI address = URI.create(url.toString().replaceAll("[?#].*$", "") + (query.isEmpty() ? "" : "?" + query));
+			var request = HttpRequest.newBuilder(address).timeout(Duration.ofMinutes(10)).GET().build();
+			HttpResponse<java.io.InputStream> response = DOWNLOADS.send(request, HttpResponse.BodyHandlers.ofInputStream());
+			var headers = new HttpHeaders();
+			FILE_HEADERS.forEach(name -> response.headers().firstValue(name).ifPresent(value -> headers.set(name, value)));
+			return new ResponseEntity<Object>(new InputStreamResource(response.body()), headers, HttpStatus.valueOf(response.statusCode()));
 		}).subscribeOn(Schedulers.boundedElastic());
 	}
 

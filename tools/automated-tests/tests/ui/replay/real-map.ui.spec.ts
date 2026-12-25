@@ -19,8 +19,22 @@ test.use({ launchOptions: { args: ['--enable-gpu', ...(process.env.IXIGO_TESTS_H
 
 const lake = DEMOS.lakeNew
 const mirage = DEMOS.mirageFit
+const vertigo = DEMOS.vertigo
 /** Frames (8 a second) a player's floor must have been the same around a moment. */
 const SETTLED = 7
+
+/** The part of the pixels of two pictures of the same size that are clearly another colour, everywhere or in a box: left, top, right, bottom. */
+function differing(one: PNG, two: PNG, [left, top, right, bottom] = [0, 0, one.width, one.height]): number {
+  let [seen, other] = [0, 0]
+  for (let y = Math.max(0, Math.round(top)); y < Math.min(one.height, bottom); y++) {
+    for (let x = Math.max(0, Math.round(left)); x < Math.min(one.width, right); x++) {
+      const i = (y * one.width + x) * 4
+      seen++
+      if ([0, 1, 2].some((k) => Math.abs(one.data.readUInt8(i + k) - two.data.readUInt8(i + k)) > 40)) other++
+    }
+  }
+  return other / seen
+}
 
 const isPhone = () => test.info().project.name === 'ui-phone'
 
@@ -152,6 +166,113 @@ test.describe('on a PC', () => {
     expect(grounded / spots, 'the ground at the players\' feet').toBeGreaterThan(0.85)
   })
 
+  test('the walls drawn are those of the floor that is open, and of the map as it is held, at rest too', async ({ request, replayPage }) => {
+    const replay = (await waitForReplay(request, lake.file)).json as IReplay
+    const entry = (await radarIndex(request))[lake.map]
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(lake.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    const { drawn } = await replayPage.threeAt(tickOf(replay, framesInPlay(replay, 3)[1]), replay.demo.tickRate)
+    const picture = async () => {
+      // At rest: what is kept of the map is laid on the canvas from the second frame on
+      await replayPage.page.waitForTimeout(400)
+      return PNG.sync.read(await replayPage.page.getByTestId('replay-canvas').screenshot())
+    }
+    const open = async (floor: number) => {
+      await replayPage.floor(floor).click()
+      // The button's own colour is not to be compared
+      await replayPage.page.mouse.move(5, 5)
+      return picture()
+    }
+    const [main, upper, cellar] = [await open(0), await open(1), await open(-1)]
+    // Where the house is on the screen
+    const [left, top, right, bottom] = entry.floors_within!
+    const toCanvas = projectionOf(drawn, main)
+    const corners = [[left, top], [right, top], [left, bottom], [right, bottom]].map(([across, down]) => toCanvas([entry.pos_x + across * entry.scale, entry.pos_y - down * entry.scale, 0]))
+    const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)]
+    const house: [number, number, number, number] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+    expect(differing(main, upper, house), 'the upper floor open instead of the main one').toBeGreaterThan(0.15)
+    expect(differing(main, cellar, house), 'the cellar open instead of the main one').toBeGreaterThan(0.15)
+    expect(differing(upper, cellar, house)).toBeGreaterThan(0.15)
+    expect(differing(main, await open(0)), 'the main floor again').toBeLessThan(0.005)
+    // Turned by the hand, and at rest again
+    const box = (await replayPage.page.getByTestId('replay-3d').boundingBox())!
+    const turn = async (by: number) => {
+      const [x, y] = [box.x + box.width * 0.6, box.y + 60]
+      await replayPage.page.mouse.move(x, y)
+      await replayPage.page.mouse.down()
+      await replayPage.page.mouse.move(x + by, y, { steps: 8 })
+      await replayPage.page.mouse.up()
+      await replayPage.page.mouse.move(5, 5)
+      return picture()
+    }
+    expect(differing(main, await turn(200)), 'turned').toBeGreaterThan(0.2)
+    expect(differing(main, await turn(-200)), 'turned back').toBeLessThan(0.02)
+  })
+
+  test('on a screen of another scale the map stays under the players', async ({ browser, request }) => {
+    const replay = (await waitForReplay(request, mirage.file)).json as IReplay
+    // A window of its own: Playwright's sets a scale again at every screenshot, so these are the browser's own too
+    const context = await browser.newContext({ viewport: null, deviceScaleFactor: undefined })
+    try {
+      const page = await context.newPage()
+      const session = await context.newCDPSession(page)
+      const moveToScreen = (deviceScaleFactor: number) => session.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor, mobile: false })
+      await moveToScreen(1)
+      const replayPage = new ReplayPage(page)
+      replayPage.useRealMaps()
+      await replayPage.goto(mirage.file, '?view=3d')
+      await replayPage.ready()
+      await replayPage.realShown()
+      await replayPage.pauseAt(tickOf(replay, framesInPlay(replay, 3)[1]))
+      const picture = async (scale: number) => {
+        await page.waitForTimeout(800)
+        const { x, y, width, height } = (await page.getByTestId('replay-canvas').boundingBox())!
+        const { data } = await session.send('Page.captureScreenshot', { format: 'png', clip: { x, y, width: Math.floor(width), height: Math.floor(height), scale: 1 / scale } })
+        return PNG.sync.read(Buffer.from(data, 'base64'))
+      }
+      const before = await picture(1)
+      // The page keeps its size, and only what a pixel of it is changes
+      for (const scale of [1.5, 1]) {
+        await moveToScreen(scale)
+        const now = await picture(scale)
+        expect([now.width, now.height]).toEqual([before.width, before.height])
+        expect(differing(before, now), `on a screen of scale ${scale}`).toBeLessThan(0.08)
+      }
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('who is hidden under the floor that is open is faint, also where nobody can walk over them', async ({ request, replayPage }) => {
+    test.setTimeout(120_000)
+    const replay = (await waitForReplay(request, vertigo.file)).json as IReplay
+    const truth = (await floorTruth(request, (await radarIndex(request))[vertigo.map], vertigo.map))!
+    const floors = replay.players.map((_, i) => playerFloors(replay, truth, i))
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(vertigo.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    await replayPage.floor(0).click()
+    const under: boolean[] = []
+    // The Terrorists' spawn is under a slab of the main floor, with nothing to walk on over it
+    for (const frame of framesInPlay(replay, 30)) {
+      const { drawn } = await replayPage.threeAt(tickOf(replay, frame), replay.demo.tickRate)
+      for (const man of drawn.living) {
+        const around = new Set(Array.from({ length: 2 * SETTLED + 1 }, (_, i) => floors.at(man.player)!(frame - SETTLED + i)))
+        if (around.size > 1) continue
+        if (around.has(-1)) under.push(man.isElsewhere)
+        else expect(man.isElsewhere, `frame ${frame}, player ${man.player} on the open floor`).toBe(false)
+      }
+    }
+    expect(under.length, 'players on the lower floor').toBeGreaterThan(20)
+    // The others are in the open there, in plain sight
+    expect(under.filter(Boolean).length / under.length).toBeGreaterThan(0.7)
+  })
+
   test('the page keeps sixty frames a second with the real map and what a player sees', async ({ replayPage }) => {
     test.setTimeout(120_000)
     replayPage.useRealMaps()
@@ -169,6 +290,62 @@ test.describe('on a PC', () => {
       })
     // Other tests' browsers use the same graphics card meanwhile: a page that can does it in one of these stretches
     await expect.poll(framesASecond, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(57)
+    // Nor is what the player sees drawn less often than their aim is known (32 times a second) while the map is turned
+    const picturesWhileTurned = async () => {
+      const box = (await replayPage.page.getByTestId('replay-3d').boundingBox())!
+      const [x, y] = [box.x + box.width * 0.6, box.y + 60]
+      await replayPage.page.mouse.move(x, y)
+      await replayPage.page.mouse.down()
+      const counted = replayPage.page.evaluate(async () => {
+        const page = window as unknown as { __ixigoReplayEyes(): object | null; __ixigoReplay3d(): { hold: { turn: number } } }
+        const [from, seen, turns] = [performance.now(), new Set<object | null>(), new Set<number>()]
+        while (performance.now() - from < 2000) {
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+          seen.add(page.__ixigoReplayEyes())
+          turns.add(page.__ixigoReplay3d().hold.turn)
+        }
+        return { pictures: seen.size / 2, turns: turns.size / 2 }
+      })
+      let isCounting = true
+      void counted.finally(() => (isCounting = false))
+      for (let i = 1; isCounting; i++) await replayPage.page.mouse.move(x + 200 * Math.sin(i / 40), y)
+      await replayPage.page.mouse.up()
+      const { pictures, turns } = await counted
+      return turns > 25 ? pictures : 0
+    }
+    await expect.poll(picturesWhileTurned, { timeout: 40_000, intervals: [100] }).toBeGreaterThan(32)
+  })
+
+  test('what a player sees is of the player chosen and of the moment shown while the replay stands still, the map turned or not', async ({ page, request, replayPage }) => {
+    const replay = (await waitForReplay(request, lake.file)).json as IReplay
+    replayPage.useRealMaps()
+    await replayPage.goto(lake.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    const box = (await page.getByTestId('replay-3d').boundingBox())!
+    const pixels = () => replayPage.eyes.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+    const frames = framesInPlay(replay, 8)
+    let last = ''
+    for (const [i, frame] of frames.entries()) {
+      const living = livingAt(replay, frame)
+      await replayPage.pauseAt(tickOf(replay, frame))
+      for (const p of [living.at(i % living.length)!, living.at((i + 1) % living.length)!]) {
+        if (i % 2 === 0) {
+          await page.mouse.move(box.x + box.width * 0.6, box.y + 60)
+          await page.mouse.down()
+          await page.mouse.move(box.x + box.width * 0.6 + 10 + 5 * i, box.y + 60, { steps: 3 + i })
+          await page.mouse.up()
+        }
+        await replayPage.card(p.index).click()
+        await page.waitForTimeout(250)
+        const eyes = (await replayPage.eyesDrawn())!
+        expect(eyes.player, `frame ${frame}`).toBe(p.index)
+        expect(Math.hypot(eyes.x - p.x, eyes.y - p.y), `frame ${frame}, ${p.player.name}`).toBeLessThan(0.1)
+        const now = await pixels()
+        expect(now === last, `frame ${frame}: another picture than the one before`).toBe(false)
+        last = now
+      }
+    }
   })
 
   test('a floor chosen by its number stays open, Follow goes back to the player, and Apart pulls the floors apart', async ({ request, replayPage }) => {

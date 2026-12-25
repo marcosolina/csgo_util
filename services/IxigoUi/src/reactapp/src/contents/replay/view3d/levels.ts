@@ -29,8 +29,6 @@ const EAVES = 48;
 const HOLD_SECONDS = 0.5;
 /** As high as a jump goes, in game units: over ground of their floor by no more, who is killed lies on it, also where two floors meet */
 const JUMP = 64;
-/** Ground of a floor this far over somebody's feet, in game units, is over their head and hides them from above */
-const HEAD = 72;
 /** The game's, in units a second every second */
 const GRAVITY = 800;
 /** From one floor to another a player glides this long, in seconds of the game */
@@ -111,12 +109,6 @@ export class Levels {
     const grid = this.grids[floor];
     // Under a storey of the same floor, what is under the point is the lowest ground there
     return [heightAt(grid, x, y), lowestAt(grid, x, y)].find((ground) => ground <= z + STEP) ?? null;
-  }
-
-  /** Whether what is at a point has the ground of a floor over it, one from `floor`, its own, up to `open` */
-  isCovered(floor: number, open: number, x: number, y: number, z: number): boolean {
-    // Only the mesh's own ground: what a floor is widened to is over nobody
-    return this.grids.slice(floor + 1, open + 1).some((grid) => !Number.isNaN(lowestAt(grid, x, y)) && heightAt(grid, x, y) > z + HEAD);
   }
 
   /** The floor a player is on at a tick; the last they were on, dead */

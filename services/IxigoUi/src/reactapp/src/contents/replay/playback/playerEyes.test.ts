@@ -40,6 +40,13 @@ describe("what a player sees", () => {
     expect(last).toEqual({ ...eyes.at(0, 1011), isAlive: false });
   });
 
+  it("goes on with a player who is killed by the game as they change sides, and is back at once", () => {
+    const kills = [{ tick: 1004, attacker: null, victim: 0, x: 40, y: 0, z: 10 }];
+    const eyes = eyesOf([player()], { kills } as never);
+    expect([eyes.at(0, 1006)?.isAlive, eyes.at(0, 1010)?.isAlive]).toEqual([false, true]);
+    expect(eyes.at(0, 1016)).toMatchObject({ x: 160, isAlive: true });
+  });
+
   it("looks as a round starts the way the player stands when they are back in it", () => {
     const rounds = [
       { number: 1, startTick: 900, endTick: 1005, officialEndTick: null },

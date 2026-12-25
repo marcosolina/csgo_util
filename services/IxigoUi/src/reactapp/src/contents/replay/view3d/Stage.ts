@@ -31,8 +31,10 @@ const TOO_MUCH_MS = 15000;
 
 /** While the map is turned both it and what a player sees are drawn anew: with frames longer than this on average, in seconds, the graphics card cannot do both... */
 const SLOW_FRAME = 1 / 54;
-/** ...and what the player sees is drawn at one frame in so many meanwhile */
-const EYES_EVERY = 3;
+/** ...and what the player sees is drawn at every second frame meanwhile, about as often as the replay has their aim, or at the worst at every third */
+const EYES_EVERY_MOST = 3;
+/** Judged by so many frames of turning, the first few left out: they can be the movement's own beginning */
+const PACE_FRAMES = { first: 6, judged: 24 };
 
 /** The real walls are worth going closer to than the ground is */
 const MOST_ZOOM_REAL = 12;
@@ -74,10 +76,13 @@ export class Stage {
   private readonly giveUp = new AbortController();
   /** The picture of what a player sees is on the page: the view is needed also while the flat map is shown */
   private isLooking = false;
-  /** How long a frame takes on average while the map is turned with a player's picture beside it; and whether that was ever too long */
-  private pace = 1 / 60;
-  private isHeavy = false;
+  /** At one frame in so many what a player sees is drawn while the map is turned; how many frames and seconds of turning that was judged by; and how many frames it has been left out for */
+  private eyesEvery = 1;
+  private paced = { frames: 0, seconds: 0 };
   private eyesSkipped = 0;
+  /** What the picture on the page is of: the same again is not drawn */
+  private eyesKey = "";
+  private eyesTarget: HTMLCanvasElement | null = null;
   /** What a player saw when it was last drawn, for the automated tests */
   eyesDrawn: IEyes | null = null;
 
@@ -102,6 +107,7 @@ export class Stage {
   look(isLooking: boolean) {
     this.isLooking = isLooking;
     if (!isLooking) this.eyesDrawn = null;
+    this.forgetEyes();
     this.bringReal();
     if (isLooking) this.begin(false);
   }
@@ -109,29 +115,47 @@ export class Stage {
   /** Draws what a player sees on a canvas of its own; before draw, since it goes through this one's */
   drawEyes(target: HTMLCanvasElement, player: number, frame: IFrame) {
     if (!this.view || !this.isLooking) return;
-    if (this.isLeftOut(frame.since)) return;
-    this.fit(frame.canvas);
     const ratio = Math.min(MOST_RATIO, window.devicePixelRatio || 1);
     const [width, height] = [Math.round(target.clientWidth * ratio), Math.round(target.clientHeight * ratio)];
     if (width === 0 || height === 0) return;
+    const { tick, playing, speed, since } = frame;
+    const key = [player, tick, playing, speed, width, height, this.view.realVersion].join();
+    const isLeftOut = this.isLeftOut(since);
+    if (target === this.eyesTarget && key === this.eyesKey) return;
+    // Only of a game that goes on, whose next frames make up for it: paused, or of another player, it is drawn at once
+    if (isLeftOut && playing && target === this.eyesTarget && this.eyesDrawn?.player === player) return;
+    this.eyesSkipped = 0;
+    this.fit(frame.canvas);
     if (target.width !== width || target.height !== height) {
       target.width = width;
       target.height = height;
     }
     this.eyesDrawn = this.view.drawEyes(target, player, frame);
+    this.eyesTarget = target;
+    this.eyesKey = this.eyesDrawn ? key : "";
   }
 
-  /** Whether what a player sees is left as it is for this frame, `since` so many seconds after the last one */
+  /** The canvases of the page are empty again: what a player sees is drawn at the next frame, whatever it was */
+  forgetEyes() {
+    this.eyesKey = "";
+  }
+
+  /** Whether what a player sees can be left as it is for this frame, `since` so many seconds after the last one: the map is being turned, and the graphics card does not do both at every frame */
   private isLeftOut(since: number): boolean {
-    if (!this.isShown || !this.view?.isMapMoving) {
-      this.eyesSkipped = 0;
+    const { paced } = this;
+    // While the map's pictures still come, frames are long for another reason
+    if (!this.isShown || !this.view?.isMapMoving || !this.view.isRealWhole) {
+      paced.frames = paced.seconds = 0;
       return false;
     }
-    this.pace += (since - this.pace) / 12;
-    // Once too much, it stays so: else it would go to and fro
-    this.isHeavy = this.isHeavy || this.pace > SLOW_FRAME;
-    this.eyesSkipped = this.isHeavy ? (this.eyesSkipped + 1) % EYES_EVERY : 0;
-    return this.eyesSkipped !== 0;
+    paced.frames++;
+    if (paced.frames > PACE_FRAMES.first) paced.seconds += since;
+    if (paced.frames === PACE_FRAMES.first + PACE_FRAMES.judged) {
+      // Once too much, it stays so: else it would go to and fro
+      if (paced.seconds / PACE_FRAMES.judged > SLOW_FRAME) this.eyesEvery = Math.min(EYES_EVERY_MOST, this.eyesEvery + 1);
+      paced.frames = paced.seconds = 0;
+    }
+    return ++this.eyesSkipped < this.eyesEvery;
   }
 
   private begin(atOnce: boolean) {

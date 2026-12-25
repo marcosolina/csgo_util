@@ -62,6 +62,26 @@ COPY parsers/DemParserNodeJs/package.json parsers/DemParserNodeJs/package-lock.j
 RUN --mount=type=cache,target=/root/.npm cd demParserCsgo && npm ci
 COPY parsers/DemParserNodeJs/ demParserCsgo/
 
+# The map builder (a replay's 3D view on the game's real walls, ADR-010): Node runs its TypeScript as it is, and sharp
+# ships a native library. Source 2 Viewer's command-line tool (MIT, https://s2v.app) reads the game's files; nothing of
+# the game itself is in the image. Its release is pinned by its checksums.
+FROM node:${NODE_VERSION}-bookworm-slim AS map-builder
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
+ARG TARGETARCH
+ARG S2V_VERSION=21.2
+ARG S2V_SHA256_AMD64=e097d2d69854fa28d2ae7bd3698de23fc922f64a89037abedb3ed8b34527f8ba
+ARG S2V_SHA256_ARM64=d87e721c74e72f8f16bd0fa43e8020412602f24ff063ea5cadcc5f8f66af0df7
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip && rm -rf /var/lib/apt/lists/*
+RUN case "$TARGETARCH" in arm64) arch=arm64; sum=$S2V_SHA256_ARM64 ;; *) arch=x64; sum=$S2V_SHA256_AMD64 ;; esac \
+ && curl -fsSL -o /tmp/s2v.zip "https://github.com/ValveResourceFormat/ValveResourceFormat/releases/download/$S2V_VERSION/cli-linux-$arch.zip" \
+ && echo "$sum  /tmp/s2v.zip" | sha256sum -c - \
+ && mkdir /s2v && unzip -q /tmp/s2v.zip -d /s2v && rm /tmp/s2v.zip && chmod 755 /s2v/Source2Viewer-CLI
+WORKDIR /mapBuilderCs2
+COPY parsers/MapBuilderCS2/package.json parsers/MapBuilderCS2/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY parsers/MapBuilderCS2/ ./
+RUN npx tsc -p tsconfig.json && npm prune --omit=dev
+
 FROM eclipse-temurin:${JAVA_VERSION}-jre AS jre
 
 #################################################################################
@@ -129,18 +149,22 @@ ENV JAVA_HOME=/opt/java/openjdk \
     PATH=/opt/java/openjdk/bin:$PATH \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError" \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
-    NPM_CONFIG_CACHE=/tmp/npm-cache
+    NPM_CONFIG_CACHE=/tmp/npm-cache \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 \
+    DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/dotnet
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl \
+ && apt-get install -y --no-install-recommends curl libfontconfig1 libstdc++6 \
  && rm -rf /var/lib/apt/lists/* \
  && npm install -g ts-node@10.9.2 \
  && npm cache clean --force \
- && mkdir -p /app/logs /var/www/html/cstrike/demfiles \
- && chmod 1777 /app/logs \
+ && mkdir -p /app/logs /var/www/html/cstrike/demfiles /real-maps \
+ && chmod 1777 /app/logs /real-maps \
  && chown 1000:1000 /var/www/html/cstrike/demfiles
 COPY --from=parsers /build/demParserCs2 /demParserCs2
 COPY --from=parsers /build/demParserCsgo /demParserCsgo
+COPY --from=map-builder /s2v /s2v
+COPY --from=map-builder /mapBuilderCs2 /mapBuilderCs2
 COPY --from=java-build /out/IxigoDemManager.jar /app/app.jar
 WORKDIR /app
 # uid 1000 is the "node" user of the base image; the dem files folder is a host mount

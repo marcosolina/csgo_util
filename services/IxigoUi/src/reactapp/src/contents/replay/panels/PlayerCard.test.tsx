@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { TEAM_T } from "../../../services/dem-manager/replayInterfaces";
 import { IWeapons } from "../../../services/weapons";
 import { IPlayerPanel } from "../playback/playerPanels";
@@ -45,6 +45,22 @@ describe("PlayerCard", () => {
     show(alive, "narrow");
     expect([text("card-kills"), text("card-deaths"), text("card-assists")]).toEqual([null, null, null]);
     expect(text("card-health")).toBe("48");
+  });
+
+  it("can be pressed anywhere where the page looks at a player, its name a button and the rest still read out", () => {
+    const onChoose = jest.fn();
+    render(<PlayerCard {...alive} weapons={weapons} size="full" onChoose={onChoose} isChosen />);
+    const button = screen.getByRole("button");
+    expect([button.textContent, button.getAttribute("aria-pressed")]).toEqual(["Wagatha", "true"]);
+    expect(screen.getByTestId("player-card").hasAttribute("role")).toBe(false);
+    fireEvent.click(button);
+    fireEvent.click(screen.getByTestId("card-health"));
+    expect(onChoose.mock.calls).toEqual([[3], [3]]);
+  });
+
+  it("is no button anywhere else", () => {
+    show(alive, "full");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it.each<CardSize>(["full", "small", "narrow"])("says a dead player is dead, with nothing carried (%s)", (size) => {

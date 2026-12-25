@@ -27,8 +27,10 @@ export interface IThreeDrawn {
   change: number
   /** The replay's time it shows. */
   seconds: number
+  /** The real map is drawn (IX-130), open at the floor of this number, or with its floors apart (null); not there while the ground is drawn instead. */
+  real?: { open: number | null }
   /** The living, each with the player's index in the replay, then the killed not long ago. */
-  living: (IStanding & { player: number })[]
+  living: (IStanding & { player: number; isElsewhere: boolean; isChosen: boolean })[]
   fallen: (IStanding & { dead: number })[]
   outlines: (IStanding & { team: number; ink: number })[]
   /** Fires and scorch marks lying on the ground: the middle of each one's squares, moved with its floor. */

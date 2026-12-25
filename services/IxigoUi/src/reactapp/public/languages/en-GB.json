@@ -45,7 +45,22 @@
       },
       "floors": {
         "label": "Floor of the map",
-        "floor": "Floor {{number}}"
+        "floor": "Floor {{number}}",
+        "follow": "Follow the chosen player from floor to floor",
+        "apart": "Pull the floors apart"
+      },
+      "eyes": {
+        "label": "What {{name}} sees",
+        "larger": "Make it larger",
+        "smaller": "Make it smaller",
+        "close": "Close: a click on a player's card shows it again"
+      },
+      "real": {
+        "waiting": "This map's real walls are waiting to be made: the replay shows them by itself when they are ready.",
+        "players": "This map's real walls will be made when nobody is playing on the CS2 server.",
+        "making": "This map's real walls are being made, for the first time: the replay shows them by itself in a few minutes.",
+        "loading": "Loading the map's real walls",
+        "failed": "The map's real walls could not be shown."
       },
       "view": {
         "toThree": "See the map in 3D",
@@ -69,6 +84,7 @@
         "warmup": "Warmup"
       },
       "panels": {
+        "choose": "Look at {{name}}",
         "terrorists": "Terrorists",
         "counterTerrorists": "Counter-Terrorists",
         "freeze": "Freeze",

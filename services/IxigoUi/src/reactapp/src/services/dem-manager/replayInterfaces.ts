@@ -16,6 +16,8 @@ export interface IReplay {
   demo: IReplayDemo;
   /** Ticks between two frames: frame i is at tick firstTick + i * sampleEvery */
   sampleEvery: number;
+  /** Ticks between two looks of the players' aimYaw and aimPitch */
+  aimEvery?: number;
   firstTick: number;
   frameCount: number;
   rounds: IReplayRound[];
@@ -103,6 +105,13 @@ export interface IReplayPlayer {
   kills: ReplayTrack;
   deaths: ReplayTrack;
   assists: ReplayTrack;
+  /** How far down the player crouches, in tenths: 0 standing, 10 all the way; null while dead */
+  crouch?: ReplayTrack;
+  /** The angle seen through a scope, in degrees of a picture of 4 to 3; null without one (90) and while dead */
+  fov?: ReplayTrack;
+  /** Where the player looks every aimEvery ticks: tenths of a degree, each as its difference from the one before */
+  aimYaw?: number[];
+  aimPitch?: number[];
 }
 
 /** The players' tracks that came after the first release of version 2 */

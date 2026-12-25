@@ -21,6 +21,8 @@ const fetchWithin = async (url: string, ms: number): Promise<Response> => {
 /** One map's entry in public/navmeshes/navmeshes.json (written by tools/navmesh/extract-navmesh.ts) */
 export interface INavMeshEntry {
   file: string;
+  /** The Workshop item it is of; none for the game's own maps */
+  workshop_id?: string;
 }
 
 export type INavMeshIndex = Record<string, INavMeshEntry>;

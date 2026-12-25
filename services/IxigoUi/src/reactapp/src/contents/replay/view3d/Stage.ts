@@ -1,7 +1,9 @@
+import { IRealMap, RealMapAway } from "../../../services/real-maps";
 import { ICanvasSize } from "../canvas/projection";
+import { IEyes } from "../playback/playerEyes";
 import { ReplayIndex } from "../playback/replayIndex";
 import { FIRST_HOLD, heldMoved, heldTurned, IHold } from "./camera";
-import { IDrawn3d, IFrame, IView3dInputs, View3d } from "./View3d";
+import { IDrawn3d, IFloorsShown, IFrame, IView3dInputs, View3d } from "./View3d";
 
 /** The change from one view to the other, in seconds */
 const CHANGE_SECONDS = 0.6;
@@ -13,6 +15,27 @@ const MEMORY_WAIT_MS = 3000;
 
 /** What became of the 3D view without the person: there can be none here; its memory was taken away, does not come though asked for, was given back */
 export type StageNews = "failed" | "lost" | "late" | "back";
+
+/** How the real map comes along: so much of it is here (0 to 1), it is drawn, or it could not be */
+export type RealNews = { status: "loading"; share: number } | { status: "shown" } | { status: "failed" };
+
+/** Where a map's real walls come from: loaded when they are first shown, and again when the browser has taken the graphics card's memory */
+export interface IRealSource {
+  load(options: { signal: AbortSignal; onBytes: (share: number) => void }): Promise<IRealMap>;
+}
+
+/** The files are this much of the work of showing a real map, the graphics card's part the rest */
+const FILES_SHARE = 0.6;
+/** The memory taken away so soon after a real map was put in it, in milliseconds: it was too much for this graphics card */
+const TOO_MUCH_MS = 15000;
+
+/** While the map is turned both it and what a player sees are drawn anew: with frames longer than this on average, in seconds, the graphics card cannot do both... */
+const SLOW_FRAME = 1 / 54;
+/** ...and what the player sees is drawn at one frame in so many meanwhile */
+const EYES_EVERY = 3;
+
+/** The real walls are worth going closer to than the ground is */
+const MOST_ZOOM_REAL = 12;
 
 /** The change starts and ends gently */
 const eased = (share: number) => share * share * (3 - 2 * share);
@@ -44,9 +67,22 @@ export class Stage {
   private waiting = 0;
   /** The view the page opens on is there at once, without the movement */
   private isOpening = true;
+  private source: IRealSource | null = null;
+  /** The view the real map was last asked for, and when it was all there */
+  private realFor: View3d | null = null;
+  private realSince = -Infinity;
+  private readonly giveUp = new AbortController();
+  /** The picture of what a player sees is on the page: the view is needed also while the flat map is shown */
+  private isLooking = false;
+  /** How long a frame takes on average while the map is turned with a player's picture beside it; and whether that was ever too long */
+  private pace = 1 / 60;
+  private isHeavy = false;
+  private eyesSkipped = 0;
+  /** What a player saw when it was last drawn, for the automated tests */
+  eyesDrawn: IEyes | null = null;
 
   /** `onNews`: the page shows the flat map with its controls when there is no 3D view, or none for now, and the 3D view when it is back */
-  constructor(private readonly element: HTMLCanvasElement, private readonly index: ReplayIndex, private readonly inputs: IView3dInputs, private readonly onNews: (news: StageNews) => void) {
+  constructor(private readonly element: HTMLCanvasElement, private readonly index: ReplayIndex, private readonly inputs: IView3dInputs, private readonly onNews: (news: StageNews) => void, private readonly onReal: (news: RealNews) => void = () => undefined) {
     element.addEventListener("webglcontextlost", this.lost);
     element.addEventListener("webglcontextrestored", this.restored);
   }
@@ -58,10 +94,67 @@ export class Stage {
     this.isOpening = false;
     // The person's own choice again, not the browser's
     if (isThree) this.isMissed = false;
-    if (!isThree || this.view || this.isMaking) return;
+    this.bringReal();
+    if (isThree) this.begin(atOnce);
+  }
+
+  /** Whether the page shows what a player sees: that needs the view, and the real map, whichever map is shown */
+  look(isLooking: boolean) {
+    this.isLooking = isLooking;
+    if (!isLooking) this.eyesDrawn = null;
+    this.bringReal();
+    if (isLooking) this.begin(false);
+  }
+
+  /** Draws what a player sees on a canvas of its own; before draw, since it goes through this one's */
+  drawEyes(target: HTMLCanvasElement, player: number, frame: IFrame) {
+    if (!this.view || !this.isLooking) return;
+    if (this.isLeftOut(frame.since)) return;
+    this.fit(frame.canvas);
+    const ratio = Math.min(MOST_RATIO, window.devicePixelRatio || 1);
+    const [width, height] = [Math.round(target.clientWidth * ratio), Math.round(target.clientHeight * ratio)];
+    if (width === 0 || height === 0) return;
+    if (target.width !== width || target.height !== height) {
+      target.width = width;
+      target.height = height;
+    }
+    this.eyesDrawn = this.view.drawEyes(target, player, frame);
+  }
+
+  /** Whether what a player sees is left as it is for this frame, `since` so many seconds after the last one */
+  private isLeftOut(since: number): boolean {
+    if (!this.isShown || !this.view?.isMapMoving) {
+      this.eyesSkipped = 0;
+      return false;
+    }
+    this.pace += (since - this.pace) / 12;
+    // Once too much, it stays so: else it would go to and fro
+    this.isHeavy = this.isHeavy || this.pace > SLOW_FRAME;
+    this.eyesSkipped = this.isHeavy ? (this.eyesSkipped + 1) % EYES_EVERY : 0;
+    return this.eyesSkipped !== 0;
+  }
+
+  private begin(atOnce: boolean) {
+    if (this.view || this.isMaking) return;
     // After the browser has drawn the button pressed: on a slow phone the making takes a second
     this.isMaking = true;
     window.requestAnimationFrame(() => window.setTimeout(() => this.make(atOnce)));
+  }
+
+  /** The map's real walls, for this view to draw when it is shown; null while there are none */
+  setReal(source: IRealSource | null) {
+    this.source = source;
+    this.bringReal();
+  }
+
+  /** Whether the map's real walls are there to be drawn */
+  get hasReal(): boolean {
+    return this.view?.hasReal ?? false;
+  }
+
+  /** The number of the floor the real map is open at; null without one, or with its floors apart */
+  get openFloor(): number | null {
+    return this.isShown ? this.view?.openFloor ?? null : null;
   }
 
   /** Whether there is a 3D view to draw instead of the flat one */
@@ -75,16 +168,17 @@ export class Stage {
   }
 
   /** Goes on with what moves by itself, by so many seconds; whether there is something new to draw */
-  advance(seconds: number): boolean {
+  advance(seconds: number, floors: IFloorsShown): boolean {
     const goal = this.isWanted && this.view ? 1 : 0;
     const isChanging = this.change !== goal;
     if (isChanging) {
       const step = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 1 : seconds / CHANGE_SECONDS;
       this.change = goal > this.change ? Math.min(1, this.change + step) : Math.max(0, this.change - step);
     }
+    const isPulling = this.view?.pull(seconds, floors) ?? false;
     const isMoved = this.moves !== this.movesDrawn;
     this.movesDrawn = this.moves;
-    return isChanging || isMoved || (this.isShown && this.areNamesGliding);
+    return isChanging || isPulling || isMoved || (this.isShown && this.areNamesGliding);
   }
 
   /** Draws the moment, on its own canvas and, with `ctx`, over it on the players' */
@@ -113,7 +207,7 @@ export class Stage {
   /** The hand moves what is at a place of the canvas to another, and zooms so many times */
   move(from: [number, number], to: [number, number], times = 1) {
     if (!this.view) return;
-    this.hold = heldMoved(this.view.world, this.size, this.hold, from, to, times);
+    this.hold = heldMoved(this.view.world, this.size, this.hold, from, to, times, this.hasReal ? MOST_ZOOM_REAL : undefined);
     this.moves++;
   }
 
@@ -133,6 +227,7 @@ export class Stage {
     this.element.removeEventListener("webglcontextrestored", this.restored);
     this.isDisposed = true;
     window.clearTimeout(this.waiting);
+    this.giveUp.abort();
     this.view?.dispose();
     this.view = null;
     this.hide();
@@ -141,7 +236,7 @@ export class Stage {
   private make(atOnce: boolean) {
     this.isMaking = false;
     window.clearTimeout(this.waiting);
-    if (this.view || !this.isWanted || this.isDisposed) return;
+    if (this.view || !(this.isWanted || this.isLooking) || this.isDisposed) return;
     try {
       const gl = this.element.getContext("webgl2", { alpha: false, antialias: true, stencil: true });
       if (!gl) throw new Error("3D view: no WebGL2");
@@ -154,9 +249,10 @@ export class Stage {
         this.change = 1;
         this.moves++;
       }
+      this.bringReal();
     } catch (error) {
       console.error(error);
-      this.isWanted = false;
+      this.isWanted = this.isLooking = false;
       this.onNews("failed");
     }
   }
@@ -166,11 +262,74 @@ export class Stage {
     // Without this it never does
     event.preventDefault();
     this.isMissed = this.isWanted;
+    // Without the real map there is room again
+    if (performance.now() - this.realSince < TOO_MUCH_MS) {
+      this.source = null;
+      this.onReal({ status: "failed" });
+    } else if (this.view && this.realFor === this.view && this.source) {
+      this.onReal({ status: "loading", share: 0 });
+    }
+    // What it was still loading is not to go on in the memory given back
+    this.view?.dispose();
     this.view = null;
     this.change = 0;
     this.moves++;
     if (this.isMissed) this.onNews("lost");
   };
+
+  /** Loads the real map and has the view draw it, once for each view, when the person first looks at it */
+  private async bringReal() {
+    const { source, view } = this;
+    if (!source || !view || !(this.isWanted || this.isLooking) || this.realFor === view) return;
+    this.realFor = view;
+    // Told every hundredth: the page draws its line again each time
+    let told = -1;
+    let isShown = false;
+    const tell = (share: number) => {
+      const now = Math.floor(share * 100);
+      if (now === told || this.view !== view || isShown) return;
+      told = now;
+      this.onReal({ status: "loading", share });
+    };
+    const isWaitedFor = () => this.isShown;
+    // The pictures are unpacked while the last files still come
+    let files = 0;
+    let pictures = 0;
+    const both = () => tell(files * FILES_SHARE + pictures * (1 - FILES_SHARE));
+    try {
+      tell(0);
+      view.prepareReal();
+      const onBytes = (share: number) => {
+        files = share;
+        both();
+      };
+      const map = await source.load({ signal: this.giveUp.signal, onBytes });
+      if (this.view !== view) return;
+      this.realSince = performance.now();
+      const onStep = (share: number) => {
+        this.realSince = performance.now();
+        pictures = share;
+        both();
+        // A replay that stands still shows them too
+        if (isShown) this.moves++;
+      };
+      const onShown = () => {
+        if (this.view !== view) return;
+        isShown = true;
+        this.moves++;
+        this.onReal({ status: "shown" });
+      };
+      await view.setReal(map, isWaitedFor, { onStep, onShown });
+      if (this.view === view) this.moves++;
+    } catch (error) {
+      if (this.isDisposed || this.view !== view) return;
+      // Files that did not come are asked for again when the 3D view is next shown
+      if (error instanceof RealMapAway) this.realFor = null;
+      // The ground is still there to play on
+      console.error(error);
+      this.onReal({ status: "failed" });
+    }
+  }
 
   private readonly late = () => {
     if (!this.isWanted) return;
@@ -181,8 +340,8 @@ export class Stage {
 
   private readonly restored = () => {
     // Asked for again meanwhile, it is only waited for
-    if (this.isWanted) this.make(true);
-    else if (this.isMissed) {
+    if (this.isWanted || this.isLooking) this.make(this.isWanted);
+    if (!this.isWanted && this.isMissed) {
       this.isOpening = true;
       this.onNews("back");
     }

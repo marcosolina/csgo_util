@@ -1,6 +1,6 @@
 # Iteration 12: the Stats pages' tables kept as left
 
-**Status:** Review: live since 2026-12-22 · **Started:** 2026-12-21
+**Status:** Closed · **Live since:** 2026-12-22 (PR #216) · **Closed:** 2026-12-24 · **Started:** 2026-12-21
 
 ## Goal
 
@@ -170,3 +170,4 @@ On the live site, on the PC and the iPhone:
 - 2026-12-22, Evaluate. Round 1 failed on a row cut by the window's edge and on eight breakages the suite missed; fixed, with the tabs' own state (IX-092) that one of the new checks brought up. Round 2 failed on a click alone on a sort or on Expand and on five breakages the suite missed; fixed. Round 3 failed on ten more breakages the suite missed and on the used row's place when a match was added and the page cannot scroll; Marco chose to add the ten checks before the release and accepted the second.
 - 2026-12-22, Release. The ten checks added, each seen failing on a page broken its way, on both screens; the whole suite passed; the pull request opened and merged at Marco's word ("commit and push everything, raise the PR and merge it").
 - 2026-12-22, live. Merged with PR #216 (merge commit 35c154a4), deployed by Jenkins #26 (SUCCESS in 27 minutes) and checked on the live site: it serves `main.a48bf4cb.js`, the version tested; a game watched from page 3 of the recent matches came back to 21-30 of 1436, marked, on the same pixel; the browser's back from CS2 Server shows Join us again. It closes after Marco's checklist.
+- 2026-12-24, Test and Review. Marco: "close 8 to 13". IX-073 and IX-092 accepted, with IX-090. Iteration 12 closed.

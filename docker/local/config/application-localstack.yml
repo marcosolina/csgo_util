@@ -15,3 +15,21 @@ ixigo:
   end-points:
     gateway:
       domain: "host.docker.internal"
+# server-helper beside this PC's own CS2: it only hands out the game's files. No game server, so no events and no
+# demos to upload (an event sent to it finds an empty folder)
+com:
+  ixigo:
+    serverhelper:
+      dem-files:
+        dem-files-folder-full-path: /app/logs
+      events:
+        send-events: false
+        event-file-reader-impl: TAIL
+        event-file-path: /app/logs/no-events.txt
+      maps:
+        root-folder: /cs2/game/csgo/maps
+        workshop-folder: /cs2/workshop
+        # nobody to wait for before a map is made
+        game-server-host: ""
+      dyndns:
+        enabled: false

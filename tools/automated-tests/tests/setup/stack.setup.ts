@@ -6,6 +6,7 @@ import { settings } from '../../lib/settings'
 import { pollUntil } from '../../lib/wait'
 import { viewData, type IMatchStats, type IQueueRow } from '../../services/dem-manager/data'
 import { listDemFiles } from '../../services/dem-manager/files'
+import { REAL_MAPS, waitForRealMap } from '../../services/dem-manager/realMaps'
 import { waitForReplay } from '../../services/dem-manager/replays'
 import { assertListenersOnThisPc } from '../../services/event-dispatcher/listeners'
 
@@ -24,6 +25,7 @@ test('the local stack answers', async ({ request }) => {
     ['event-dispatcher', `${s.eventDispatcher}/actuator/health`],
     ['players-manager', `${s.playersManager}/actuator/health`],
     ['rcon-api', `${s.rconApi}/actuator/health`],
+    ['server-helper', `${s.serverHelper}/actuator/health`],
     ['the UI forwarder, to rcon-api', `${s.ui}/services/ixigo-rcon-api/rcon/actuator/health`],
   ]
   const down: string[] = []
@@ -98,4 +100,10 @@ test('the named CS2 demos have their replays built', async ({ request }) => {
     const { json } = await waitForReplay(request, demo.file)
     expect(json.demo.map, demo.file).toBe(demo.map)
   }
+})
+
+test('the real maps the 3D checks look at are made', async ({ request }) => {
+  // Kept from one run to the next (LOCAL_MAPS_FOLDER): made here once, from this PC's own CS2, as the page would ask
+  test.setTimeout(20 * 60_000)
+  for (const name of Object.values(REAL_MAPS)) await waitForRealMap(request, name)
 })

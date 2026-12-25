@@ -4,6 +4,11 @@ import { ReplayPlayer, TEAM_CT, TEAM_T, Track } from "./format";
 export const ROUND_TIME_PROP = "CCSGameRulesProxy.CCSGameRules.m_iRoundTime";
 /** Whether the round is in its freeze time, as the game rules say. */
 export const FREEZE_PROP = "CCSGameRulesProxy.CCSGameRules.m_bFreezePeriod";
+/** How far down a player is crouching, from 0 to 1. */
+export const DUCK_PROP = "CCSPlayerPawn.CCSPlayer_MovementServices.m_flDuckAmount";
+/** The angle a player sees through a scope, in degrees; 0 or 90 without one. */
+export const FOV_PROP = "CCSPlayerPawn.CCSPlayer_CameraServices.m_iFOV";
+const USUAL_FOV = 90;
 
 /**
  * The player properties read at the frame ticks, as demoparser2 names them. team_rounds_total is read
@@ -35,6 +40,8 @@ export const FRAME_PROPS = [
   "assists_total",
   ROUND_TIME_PROP,
   FREEZE_PROP,
+  DUCK_PROP,
+  FOV_PROP,
 ];
 
 type Column<T> = Array<T | null>;
@@ -70,6 +77,8 @@ export interface FrameColumns {
   assists_total: Column<number>;
   [ROUND_TIME_PROP]: Column<number>;
   [FREEZE_PROP]: Column<boolean>;
+  [DUCK_PROP]: Column<number>;
+  [FOV_PROP]: Column<number>;
 }
 
 /** One row of the columns, the shape tests write by hand. Missing properties count as null. */
@@ -216,6 +225,10 @@ export function buildPlayers(
     player.kills[frame] = columns.kills_total[i];
     player.deaths[frame] = columns.deaths_total[i];
     player.assists[frame] = columns.assists_total[i];
+    const duck = columns[DUCK_PROP][i];
+    player.crouch[frame] = alive && duck !== null ? Math.round(duck * 10) : null;
+    const fov = columns[FOV_PROP][i];
+    player.fov[frame] = alive && fov !== null && fov > 0 && fov !== USUAL_FOV ? fov : null;
     if (team === TEAM_T || team === TEAM_CT) played.add(id);
   }
 
@@ -260,6 +273,8 @@ const TRACKS = [
   "kills",
   "deaths",
   "assists",
+  "crouch",
+  "fov",
 ] as const;
 
 function holdPrevious(player: ReplayPlayer, frame: number): void {
@@ -275,12 +290,14 @@ function markDead(player: ReplayPlayer, frame: number): void {
   player.armor[frame] = 0;
   player.helmet[frame] = 0;
   player.kit[frame] = 0;
+  player.crouch[frame] = null;
+  player.fov[frame] = null;
 }
 
 function newPlayer(id: number, name: string, steamid: string | null, frameCount: number): ReplayPlayer {
   const steamId = steamid ?? "0";
   const tracks = Object.fromEntries(TRACKS.map((track) => [track, new Array<number | null>(frameCount).fill(null)])) as Record<(typeof TRACKS)[number], Track>;
-  return { id, name, steamId, isBot: steamId === "0", ...tracks };
+  return { id, name, steamId, isBot: steamId === "0", ...tracks, aimYaw: [], aimPitch: [] };
 }
 
 /** 1 or 0, null when the demo does not say. */

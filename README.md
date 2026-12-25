@@ -51,6 +51,7 @@ This is a personal project that I made to simplify few things that I do when pla
     - [IxigoUi](./services/IxigoUi/): This Spring Boot Service it is used to provide a simple UI that can be used to perform some tasks when we play on our CSGO dedicate server. For example it can be used to quickly change the map, add / remove bot and balance the teams
   - **parsers**: the ".dem" parsers that the DEM manager runs
     - [DemoParserCS2](./parsers/DemoParserCS2/): CS2 demos
+    - [MapBuilderCS2](./parsers/MapBuilderCS2/): the CS2 maps' real walls and textures for the replays' 3D view
     - [DemParserNodeJs](./parsers/DemParserNodeJs/): CSGO demos (still needed to re-parse the old games)
   - **plugins**: [IxigoPlugin](./plugins/IxigoPlugin/), the CS2 server plugin (CounterStrikeSharp) that exports the game events
   - **tools**: [automated-tests](./tools/automated-tests/) (Playwright suite, run against the local stack before each release) and [IxigoUtils](./tools/IxigoUtils/) (DAO/DTO generator)

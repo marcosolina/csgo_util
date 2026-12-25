@@ -1,6 +1,6 @@
 # Iteration 19: game night on CS2, the teams of who is on the server
 
-**Status:** Approved by Marco on 2026-12-24, evaluated, to be merged · **Started:** 2026-12-24
+**Status:** Live since 2026-12-24, closes after Marco's checklist · **Started:** 2026-12-24
 
 ## Goal
 
@@ -62,6 +62,11 @@ Proposed by Claude, approved by Marco on 2026-12-24:
 - [ ] On the next game night: `!balance` answers with the teams, and the voice channels match them.
 - [ ] The Join us page.
 
+## Retrospective
+
+- **Worked:** Marco on the CS2 test server while the code was still open: trying the move as a spectator is what brought the rule that spectators are never moved, before anything was live. The evaluator's breakages of round 1 taken over as they were to try the new tests on.
+- **To do better:** the first evaluation was started while Marco was still trying the plugin, and had to be stopped: a person's test comes before the evaluator when both look at the same thing. Round 1's main failure was a criterion of our own (the voice channels) that no test looked at: each criterion that names a test is ticked against the test's name before the evaluator is called.
+
 ## Log
 
 - 2026-12-24, Research. Started at Marco's word ("let's do 19 and after 18"). On the game night of 2026-12-21 the bot's moves used the right players, as far as the log and the recordings show: the gain is for the nights when the voice channel and the server differ, for players without statistics, and for answers that say what happened.
@@ -76,3 +81,5 @@ Proposed by Claude, approved by Marco on 2026-12-24:
 - 2026-12-24, the new checks tried on what they should catch: the bot broken in seven ways and the page in eight, each seen by at least one of them.
 - 2026-12-24, Marco joined the test server once more, as a Terrorist: the plugin's new way of writing a player's line reads the same Steam ID and name as the one before it.
 - 2026-12-24, [round 2](../evaluations/IX-080-06-r2.md): PASS, with the whole default suite (801 passed, 7 skipped). What it found outside the contract is in the backlog: IX-124 (a name with an address in it), IX-125 (the messages on a phone held sideways), IX-126 (four small ones).
+- 2026-12-24, Release. Merged into `main` at Marco's word ("if it passes, commit, push, raise the PR and merge it"): PR #223, deployed by Jenkins #33, a quick deploy that replaced the Discord bot and the UI and kept the database (1,436 matches). Checked on the live site: the script that was tested, the Teams page's button, the Join us page without the six pictures and with the card's new text; the bot connected to Discord without errors.
+- 2026-12-24, the live CS2 server, at Marco's word ("once it's merged, rebuild the live CS2 server too"): nobody on it, its image built from `main` and its container replaced on the mini PC. The plugin is loaded, `ixigo_players` answers through rcon-api as the bot asks it (`ixigo_players 0`), server-helper is up. The image before it is kept there as `ixigo/cs2-server:before-it19`, to be removed once a game night went well.

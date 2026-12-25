@@ -30,8 +30,12 @@ export interface ISettings {
   playersManager: string
   /** rcon-api, direct: http://localhost:8083/rcon */
   rconApi: string
+  /** server-helper beside this PC's own CS2, direct: http://localhost:8084/ixigohelper */
+  serverHelper: string
   /** The folder of .dem files dem-manager reads (one subfolder per night), on this PC. */
   demFolder: string
+  /** The folder dem-manager keeps the real maps in (LOCAL_MAPS_FOLDER of docker/local/.env), on this PC. */
+  mapsFolder: string
   /**
    * Where the setup downloads a named demo the demo folder lacks: the live dem-manager through the public
    * gateway, `<demSource>/files/<name>` (IXIGO_TESTS_DEM_SOURCE overrides it).
@@ -148,7 +152,9 @@ export function settings(): ISettings {
       env.IXIGO_TESTS_PLAYERS_MANAGER ?? 'http://localhost:8082/playersmanager',
     ),
     rconApi: assertLocal('IXIGO_TESTS_RCON_API', env.IXIGO_TESTS_RCON_API ?? 'http://localhost:8083/rcon'),
+    serverHelper: assertLocal('IXIGO_TESTS_SERVER_HELPER', env.IXIGO_TESTS_SERVER_HELPER ?? 'http://localhost:8084/ixigohelper'),
     demFolder: assertLocalFolder('LOCAL_DEM_FOLDER', expandVariables('LOCAL_DEM_FOLDER', fromLocalEnv('LOCAL_DEM_FOLDER'), env)),
+    mapsFolder: assertLocalFolder('LOCAL_MAPS_FOLDER', expandVariables('LOCAL_MAPS_FOLDER', fromLocalEnv('LOCAL_MAPS_FOLDER'), env)),
     demSource: assertWebAddress('IXIGO_TESTS_DEM_SOURCE', env.IXIGO_TESTS_DEM_SOURCE ?? LIVE_DEM_SOURCE),
     database: {
       host: new URL(assertLocal('IXIGO_TESTS_DATABASE', env.IXIGO_TESTS_DATABASE ?? 'postgres://localhost:5432')).hostname,

@@ -73,6 +73,15 @@ const usualHeight = ({ heights }: IHeights): number => {
   return Float32Array.from(some).sort()[some.length >> 1] ?? 0;
 };
 
+/** A map on its way from its floors together to its floors apart, both as worldOf makes them, `share` from 0 to 1 */
+export const worldBetween = (together: IWorld, apart: IWorld, share: number): IWorld => ({
+  ...together,
+  // Always as far away: the picture is only enlarged, never seen from elsewhere
+  reach: apart.reach,
+  towards: { points: apart.points, share },
+  floors: share > 0.5 ? apart.floors : together.floors,
+});
+
 /**
  * The map as the camera needs it: `feet` is how low each floor goes (feetOf), `lifts` how far each is moved, `main` the
  * one that stays. Its points are the farthest ones of the ground in every direction, for the camera to look at a few hundred of them at every frame.

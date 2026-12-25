@@ -4,7 +4,7 @@ import { useGetRadars } from "../../services/radars";
 import { useFloorPictures } from "./floors/useFloorPictures";
 import { useGetNavMesh, useGetNavMeshIndex } from "./floor/useNavMesh";
 import { IUseReplayContentResult, ReplayPageState } from "./interfaces";
-import { chooseMap } from "./mapEntry";
+import { chooseMap, realMapName } from "./mapEntry";
 import { MAP_WAIT_MS, replayPageState } from "./pageState";
 import { useRadarPicture } from "./useRadarPicture";
 
@@ -80,6 +80,7 @@ export const useReplayContent = (fileName: string | undefined): IUseReplayConten
     radarLoading: radarsQuery.isLoading || (radar !== null && !radarImageDone),
     navMesh: navMeshQuery.data ?? null,
     navMeshLoading,
+    realMapName: realMapName(replay?.demo, navMeshEntry),
     retry: () => {
       setGaveUp(false);
       replayQuery.refetch();

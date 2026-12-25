@@ -104,7 +104,7 @@ export const drawLabels = (ctx: CanvasRenderingContext2D, labels: IPlayerLabel[]
  * has a flash at the end of the line, pointing where the bullet went, and the weapon in yellow. Every
  * name and icon is drawn first and every dot over them, so they never hide another player's dot. On a map
  * with several floors a player on another one than the floor shown is a hollow circle with an arrow beside
- * it, up or down, under the name and the weapon a little fainter (IX-015).
+ * it, up or down, under the name and the weapon a little fainter (IX-015). The `chosen` one has a white ring.
  */
 export const drawPlayers = (
   ctx: CanvasRenderingContext2D,
@@ -113,7 +113,8 @@ export const drawPlayers = (
   canvas: ICanvasSize,
   icons: WeaponIcons | null = null,
   shooting: Map<number, number> = new Map(),
-  marks: IFloorMarks = ONE_FLOOR
+  marks: IFloorMarks = ONE_FLOOR,
+  chosen: number | null = null
 ) => {
   const r = dotRadius(canvas);
   setLabelFont(ctx, canvas);
@@ -155,6 +156,13 @@ export const drawPlayers = (
     ctx.fill();
     ctx.stroke();
     if (mark !== 0) drawFloorArrow(ctx, x, y, r, mark);
+    if (sample.index === chosen) {
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 };
 

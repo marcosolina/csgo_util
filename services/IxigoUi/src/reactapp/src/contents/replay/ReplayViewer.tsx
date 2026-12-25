@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { INotificationType } from "../../lib/constants";
 import { IReplay } from "../../services/dem-manager";
 import { IRadar } from "../../services/radars";
+import { fetchRealMap, useRealMapState } from "../../services/real-maps";
 import { INavMesh } from "./floor/navMesh";
 import ReplayCanvas from "./canvas/ReplayCanvas";
 import { FloorSwitch } from "./floors/FloorSwitch";
@@ -17,15 +18,19 @@ import { KillFeed } from "./panels/KillFeed";
 import { Scoreboard } from "./panels/Scoreboard";
 import { TeamPanels } from "./panels/TeamPanels";
 import PlaybackControls, { IBackAction } from "./PlaybackControls";
-import { addressFloor, addressIsThree, addressStart, IAddressWarning } from "./playback/addressStart";
+import { addressFloor, addressIsThree, addressStart, FLOOR_PARAM, IAddressWarning } from "./playback/addressStart";
 import { playWhileShown } from "./playback/autoplay";
 import { PlaybackClock } from "./playback/PlaybackClock";
 import { ReplayIndex } from "./playback/replayIndex";
 import { createTestHook, installTestHook, noteFor } from "./playback/testHook";
 import { useWide } from "./useWide";
 import { isInPieces } from "./view3d/ground";
-import { hasWebGl2, StageNews } from "./view3d/Stage";
-import { IView3dInputs } from "./view3d/View3d";
+import { EyesPicture } from "./view3d/real/EyesPicture";
+import { RealFloors } from "./view3d/real/RealFloors";
+import { plainGround } from "./view3d/real/plainGround";
+import { RealNote } from "./view3d/real/RealNote";
+import { hasWebGl2, IRealSource, RealNews, StageNews } from "./view3d/Stage";
+import { IFloorsShown, IView3dInputs } from "./view3d/View3d";
 import { ViewSwitch } from "./view3d/ViewSwitch";
 
 interface IReplayViewerProps {
@@ -44,6 +49,8 @@ interface IReplayViewerProps {
   navMesh: INavMesh | null;
   /** The mesh is still loading: there can still be a 3D view */
   navMeshLoading?: boolean;
+  /** The map's name for its real walls, in the 3D view; null when there can be none */
+  realMapName?: string | null;
   /** The address's query string: `?round=7&t=83` opens there (IX-048), `&floor=-1` on that floor (IX-103), `&view=3d` in 3D (IX-102) */
   search: string;
   /** A phone held sideways (IX-062): the controls in a column beside the map, with the way back and the title */
@@ -82,6 +89,9 @@ const LAYOUTS = {
 /** The note's line above them, only when there is a note: an empty one would still cost the map its gap */
 const NOTE_ROWS = { wide: '"note note note"', upright: '"note"' };
 
+/** The real map's floors as it is first shown: one open, the chosen player's (Marco, 2026-12-25) */
+const FIRST_FLOORS: IFloorsShown = { areApart: false, isFollowing: true, floor: 0 };
+
 /** There is no 3D view here: the map has no heights, or the browser no WebGL2 */
 const NO_THREE: IAddressWarning = { key: "noThree", values: {} };
 /** There is one, but the browser needs its memory for now */
@@ -104,7 +114,7 @@ const useAddressWarning = (warning: IAddressWarning | null) => {
  * panels with the score, the clock and the kill feed; it plays as it shows and while its tab is shown, from the round and
  * time its address names, and the space bar plays and pauses
  */
-const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, radarImage, floors, floorPictures, radarMismatch, radarLoading, navMesh, navMeshLoading = false, search, sideways = false, back, scoreSlot = null }) => {
+const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, radarImage, floors, floorPictures, radarMismatch, radarLoading, navMesh, navMeshLoading = false, realMapName = null, search, sideways = false, back, scoreSlot = null }) => {
   const { t } = useTranslation();
   const isWide = useWide() && !sideways;
   const layout = sideways ? "sideways" : isWide ? "wide" : "upright";
@@ -127,15 +137,34 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
   useEffect(() => setChosen(null), [index, search]);
   const floor = useFloors({ replay, radar, radarImage, floors, floorPictures, navMesh, floor: chosen ?? wanted.floor });
 
+  // The map's real walls (IX-130), on a PC only: a phone gets what it had, and loads nothing of them (Marco, 2026-12-25).
+  // Asked for as the replay opens, so that a map that is not there is made meanwhile; loaded when the 3D view is shown
+  const [isForReal, setIsForReal] = useState(isWide);
+  useEffect(() => {
+    // A window made narrow later keeps what it has
+    if (isWide) setIsForReal(true);
+  }, [isWide]);
+  const [hasThreeFailed, setHasThreeFailed] = useState(false);
+  const hasGround = useMemo(() => navMesh !== null && !isInPieces(navMesh.areas) && hasWebGl2(), [navMesh]);
+  // A map without a radar has a 3D view only with its real walls
+  const isBare = hasGround && radar === null && !radarLoading;
+  const realName = isForReal && hasGround && !hasThreeFailed && (radarImage !== null || isBare) ? realMapName : null;
+  const realState = useRealMapState(realName);
+  const isOnPlain = isBare && realState !== null && realState.status !== "none";
+
   // The 3D view needs the map's picture and the heights of its ground
   const three = useMemo<IView3dInputs | null>(() => {
-    if (!radar || !radarImage || !navMesh || isInPieces(navMesh.areas) || !hasWebGl2()) return null;
+    if (!navMesh || !hasGround) return null;
+    if (isOnPlain) {
+      const plain = plainGround(navMesh.areas);
+      return { radar: plain.radar, floors: [], pictures: [plain.picture], mesh: navMesh };
+    }
+    if (!radar || !radarImage) return null;
     if (!floorPictures) return { radar, floors: [], pictures: [radarImage], mesh: navMesh };
     return { radar, floors, pictures: floorPictures.pixels.map((pixels) => new ImageData(pixels, floorPictures.width, floorPictures.height)), mesh: navMesh };
-  }, [radar, radarImage, navMesh, floors, floorPictures]);
+  }, [radar, radarImage, navMesh, hasGround, isOnPlain, floors, floorPictures]);
   // What the person chose, at first the address's; and whether the browser could not make it after all
   const [wantsThree, setWantsThree] = useState(() => addressIsThree(search));
-  const [hasThreeFailed, setHasThreeFailed] = useState(false);
   useEffect(() => {
     setWantsThree(addressIsThree(search));
     setHasThreeFailed(false);
@@ -154,9 +183,40 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
     setIsThreeLate(false);
   };
 
+  const realStamp = realState?.status === "ready" ? realState.stamp : null;
+  const real = useMemo<IRealSource | null>(() => (realName && realStamp ? { load: (options) => fetchRealMap(realName, options) } : null), [realName, realStamp]);
+  const [realNews, setRealNews] = useState<RealNews | null>(null);
+  useEffect(() => setRealNews(null), [index, real]);
+  const isReal = isThree && realNews?.status === "shown";
+  const [realFloors, setRealFloors] = useState<IFloorsShown>(FIRST_FLOORS);
+  useEffect(() => setRealFloors(new URLSearchParams(search).get(FLOOR_PARAM) === null ? FIRST_FLOORS : { ...FIRST_FLOORS, isFollowing: false, floor: wanted.floor }), [index, search, wanted.floor]);
+  const [openFloor, setOpenFloor] = useState<number | null>(null);
+  const showFloors = (floors: IFloorsShown) => {
+    setRealFloors(floors);
+    // The flat map shows the same floor when it comes back
+    if (!floors.isFollowing) setChosen(floors.floor);
+  };
+
+  // The player the page looks at: the one whose card was clicked, until then nobody, in 3D too (Marco, 2026-12-25)
+  const [player, setPlayer] = useState<number | null>(null);
+  // What they see is in the corner until it is closed
+  const [areEyesClosed, setAreEyesClosed] = useState(false);
+  const [eyesCanvas, setEyesCanvas] = useState<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    setPlayer(null);
+    setAreEyesClosed(false);
+  }, [index]);
+  const choosePlayer = (wanted: number) => {
+    setPlayer(wanted);
+    setAreEyesClosed(false);
+  };
+  const hasRealWalls = realNews?.status === "shown";
+  const canComeReal = hasRealWalls || (realState !== null && realState.status !== "none" && realNews?.status !== "failed");
+  const hasEyes = isWide && hasThree && player !== null && canComeReal && !areEyesClosed;
+
   useAddressWarning(start.warning);
   useAddressWarning(wanted.warning);
-  useAddressWarning(wantsThree && !hasThree && !radarLoading && !navMeshLoading ? NO_THREE : null);
+  useAddressWarning(wantsThree && !hasThree && !radarLoading && !navMeshLoading && !(realName && !realState) ? NO_THREE : null);
   useAddressWarning(isThreeLate ? NO_THREE_NOW : null);
 
   useEffect(() => {
@@ -165,9 +225,9 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
       // dialog (Share's): there the space bar presses the dialog's buttons, and the replay stays at the moment shared
       const typing = event.target instanceof HTMLInputElement && event.target.type !== "range";
       const inDialog = event.target instanceof Element && event.target.closest(".MuiDialog-root") !== null;
-      // The floor switch keeps the space bar too, for whoever chooses a floor with the keyboard
-      const onFloors = event.target instanceof Element && event.target.closest('[data-testid="replay-floors"]') !== null;
-      if (event.code === "Space" && !typing && !inDialog && !onFloors) {
+      // The floor switch and the players' names keep the space bar too, for whoever chooses one with the keyboard
+      const isKept = event.target instanceof Element && event.target.closest('[data-testid="replay-floors"], [data-keeps-space]') !== null;
+      if (event.code === "Space" && !typing && !inDialog && !isKept) {
         event.preventDefault();
         clock.toggle();
       }
@@ -189,7 +249,8 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
     [replay.demo.file, index, clock, radar, radarKey, note]
   );
 
-  const noteText = note && (
+  // Not over the real map, which is no walked area
+  const noteText = note && !isReal && (
     <Typography data-testid="replay-walked-area" data-note={note} variant="caption" color="text.secondary" align="center">
       {t(`${LANG_BASE_PATH}.${note}`, { map: replay.demo.map })}
     </Typography>
@@ -217,12 +278,36 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
       <Box data-testid="replay-viewer" data-layout={layout} sx={{ display: "grid", gap: 1, width: "100%", flex: 1, minHeight: 0, ...areas, ...withNote }}>
         {!sideways && noteText && <Box key="note" sx={{ gridArea: "note", textAlign: "center" }}>{noteText}</Box>}
         <Box key="map" sx={{ gridArea: "map", position: "relative", display: "flex", minWidth: 0, minHeight: 0 }}>
-          <ReplayCanvas index={index} clock={clock} radar={radar} radarImage={floor.image} floor={floor.shown} floorView={floor.view} navMesh={navMesh} three={hasThree ? three : null} isThree={isThree} onThreeNews={onThreeNews}>
+          <ReplayCanvas index={index} clock={clock} radar={radar} radarImage={floor.image} floor={floor.shown} floorView={floor.view} navMesh={navMesh} three={hasThree ? three : null} isThree={isThree} onThreeNews={onThreeNews} real={real} onRealNews={setRealNews} floors={realFloors} onOpenFloor={setOpenFloor} chosen={player} eyesCanvas={hasEyes ? eyesCanvas : null}
+            over={
+              hasEyes &&
+              player !== null && (
+                <EyesPicture
+                  index={index}
+                  clock={clock}
+                  player={player}
+                  onCanvas={setEyesCanvas}
+                  onClose={() => setAreEyesClosed(true)}
+                  waiting={!hasRealWalls && <RealNote state={realState} news={realNews} />}
+                />
+              )
+            }
+          >
             {/* On a phone the map reaches the bottom right corner: on Train a player would be over the numbers a seventh of the
                 time, and in the bottom left one hardly ever, on any map measured (IX-015) */}
             {!isThree && (
               <Box sx={{ position: "absolute", bottom: isWide && hasThree ? 52 : 0, ...(isWide ? { right: 0 } : { left: 0 }) }}>
                 <FloorSwitch numbers={floor.numbers} shown={floor.shown} onChange={setChosen} small={!isWide} />
+              </Box>
+            )}
+            {isReal && isWide && (
+              <Box sx={{ position: "absolute", bottom: 52, right: 0 }}>
+                <RealFloors numbers={floors.map((f) => f.number).reverse()} open={openFloor} floors={realFloors} onChange={showFloors} />
+              </Box>
+            )}
+            {isThree && !hasEyes && (
+              <Box sx={{ position: "absolute", bottom: 0, left: 0 }}>
+                <RealNote state={realState} news={realNews} />
               </Box>
             )}
             {/* In the corner in both views, on every screen: it never moves (Marco, 2026-12-22) */}
@@ -241,7 +326,7 @@ const ReplayViewer: React.FC<IReplayViewerProps> = ({ replay, radar, radarKey, r
           )}
         </Box>
         {isWide && (
-          <TeamPanels key="players" index={index} clock={clock} size="full">
+          <TeamPanels key="players" index={index} clock={clock} size="full" chosen={player} onChoose={realName && canComeReal ? choosePlayer : undefined}>
             {(terrorists, counterTerrorists) => (
               <>
                 <Box sx={{ gridArea: "t", display: "flex", flexDirection: "column", minHeight: 0, pt: FEED_HEIGHT }}>{terrorists}</Box>

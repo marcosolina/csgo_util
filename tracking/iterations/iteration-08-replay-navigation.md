@@ -1,6 +1,6 @@
 # Iteration 8: getting to and from a replay
 
-**Status:** Review: live since 2026-12-18 · **Started:** 2026-12-17
+**Status:** Closed · **Live since:** 2026-12-18 (PR #210) · **Closed:** 2026-12-24 · **Started:** 2026-12-17
 
 ## Goal
 
@@ -277,3 +277,4 @@ Written on 2026-12-18, at the release, while Marco slept: he asked for the merge
 - 2026-12-18, Evaluate. Task 06 round 8: pass (35 of 35 of round 7's map breakages and 53 new ones caught, each on its project; the suite passed twice in a row, 342 tests each, after a first run that lost one request of the stack). Its notes outside the contract kept as notes; the map pictures' strictness said in the suite's README. Release started, at Marco's word of the night.
 - 2026-12-18, Release. Commit 03ec4c55 pushed (iteration 9's plan, research and ADR-008 with it, its code kept out); [PR #210](https://github.com/marcosolina/csgo_util/pull/210) merged by Claude in Marco's Chrome (bypass rules) at 03:20, merge commit 159b0563. Jenkins IxiGoDeploy #19: SUCCESS in 32 minutes, deployed 159b0563, the reparse at 1,432 parsed and 21 failed. Live: the served bundle is `main.c724b6c3.js` (the one the evaluator checked), a link with `?round=2&t=23` opens the long Inferno there, the Share button is on the page.
 - 2026-12-18, Review. Waiting for Marco's checklist and the iPhone check (above).
+- 2026-12-24, Test and Review. Marco: "close 8 to 13". IX-047, IX-038, IX-039, IX-048 and IX-069 accepted, with IX-067. Iteration 8 closed.

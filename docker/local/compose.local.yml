@@ -32,6 +32,32 @@ services:
   dem-manager:
     volumes:
       - ${LOCAL_DEM_FOLDER}:/var/www/html/cstrike/demfiles
+      - ${LOCAL_MAPS_FOLDER}:/real-maps
+
+  # Hands dem-manager the game's files for the replays' 3D maps, from this PC's own CS2 (read only). In production it
+  # is beside the CS2 server, in that server's container.
+  server-helper:
+    image: ${REGISTRY}/ixigo/server-helper:${TAG}
+    profiles: [server-helper]
+    restart: unless-stopped
+    mem_limit: ${JAVA_MEM_LIMIT:-768m}
+    ports: ["8084:8084"]
+    environment:
+      IXIGO_PROFILE: ${IXIGO_PROFILE}
+      IXIGO_CONFIG_SERVER_URI: ${IXIGO_CONFIG_SERVER_URI}
+      IXIGO_CONFIG_SERVER_USER: ${IXIGO_CONFIG_SERVER_USER}
+      IXIGO_CONFIG_SERVER_PASSW: ${IXIGO_CONFIG_SERVER_PASSW}
+      IXIGO_EUREKA_SERVER: ${IXIGO_EUREKA_SERVER}
+      EUREKA_INSTANCE_IP_ADDRESS: ${HOST_ADDRESS}
+    volumes:
+      - ${CS2_GAME_FOLDER}:/cs2/game:ro
+      - ${CS2_WORKSHOP_FOLDER}:/cs2/workshop:ro
+    healthcheck:
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5m
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8084/ixigohelper/actuator/health"]
 
   # Starts dem-manager after the NAS comes up on the mini PC; nothing to wait for here. Profiles add up
   # across Compose files, so it cannot be left out by profile: no replica instead.

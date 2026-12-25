@@ -9,10 +9,10 @@ import { grenadeMomentAt } from "../playback/grenadeMoment";
 import { momentAt } from "../playback/moment";
 import { PlaybackClock } from "../playback/PlaybackClock";
 import { ReplayIndex } from "../playback/replayIndex";
-import { installTestHook3d } from "../playback/testHook";
+import { installTestHook3d, installTestHookEyes } from "../playback/testHook";
 import { holdWithHand } from "../view3d/hand";
-import { Stage, StageNews } from "../view3d/Stage";
-import { IFrame, IView3dInputs } from "../view3d/View3d";
+import { IRealSource, RealNews, Stage, StageNews } from "../view3d/Stage";
+import { IFloorsShown, IFrame, IView3dInputs } from "../view3d/View3d";
 import { drawBombOnMap, drawBombOnPlayers } from "./drawBomb";
 import { INavMesh } from "../floor/navMesh";
 import { IFloorView } from "../floors/FloorView";
@@ -48,9 +48,23 @@ interface IReplayCanvasProps {
   isThree?: boolean;
   /** It cannot be made here, whatever its inputs promised, or the browser took it away or gave it back */
   onThreeNews?: (news: StageNews) => void;
+  /** The map's real walls for the 3D view (IX-130); null while there are none */
+  real?: IRealSource | null;
+  onRealNews?: (news: RealNews) => void;
+  /** How the real map's floors are shown; and, told back, the number of the one that is open (null with none) */
+  floors?: IFloorsShown;
+  onOpenFloor?: (floor: number | null) => void;
+  /** The player the person has chosen, by their index; null for nobody */
+  chosen?: number | null;
+  /** The canvas for what that player sees (IX-020); null while the page does not show it */
+  eyesCanvas?: HTMLCanvasElement | null;
+  /** Over everything, the players too */
+  over?: React.ReactNode;
   /** What lies on the map under the players (the floor switch): no control may hide a player */
   children?: React.ReactNode;
 }
+
+const FLOORS_APART: IFloorsShown = { areApart: true, isFollowing: false, floor: 0 };
 
 /**
  * Two stacked canvases filling the space the page leaves them: the map, drawn again only when the size
@@ -62,7 +76,7 @@ interface IReplayCanvasProps {
  * The 3D view (view3d/) has a canvas of its own over the map's, and draws the names, the shots and the bomb on the
  * players' canvas in place of the flat view.
  */
-const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radarImage, floor: floorShown, floorView, navMesh, three = null, isThree = false, onThreeNews, children }) => {
+const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radarImage, floor: floorShown, floorView, navMesh, three = null, isThree = false, onThreeNews, real = null, onRealNews, floors = FLOORS_APART, onOpenFloor, chosen = null, eyesCanvas = null, over, children }) => {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLCanvasElement>(null);
@@ -150,23 +164,37 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
 
   // The 3D view is made when it is first shown; another map or another replay has another one
   const [stage, setStage] = useState<Stage | null>(null);
-  const onNews = useRef(onThreeNews);
-  onNews.current = onThreeNews;
+  const onNews = useRef({ onThreeNews, onRealNews, onOpenFloor });
+  onNews.current = { onThreeNews, onRealNews, onOpenFloor };
+  // Read at every frame: a change of them is drawn by the next one
+  const look = useRef({ floors, chosen, eyesCanvas });
+  look.current = { floors, chosen, eyesCanvas };
   useEffect(() => {
     const element = threeRef.current;
     if (!element || !three) return;
-    const made = new Stage(element, index, three, (news) => onNews.current?.(news));
+    const made = new Stage(
+      element,
+      index,
+      three,
+      (news) => onNews.current.onThreeNews?.(news),
+      (news) => onNews.current.onRealNews?.(news)
+    );
     const letGo = holdWithHand(element, made);
     const removeHook = installTestHook3d(window, () => made.drawn);
+    const removeEyesHook = installTestHookEyes(window, () => made.eyesDrawn);
     setStage(made);
     return () => {
       setStage(null);
       removeHook();
+      removeEyesHook();
       letGo();
       made.dispose();
     };
   }, [index, three]);
   useEffect(() => stage?.show(isThree), [stage, isThree]);
+  useEffect(() => stage?.setReal(real), [stage, real]);
+  const isLooking = eyesCanvas !== null && chosen !== null;
+  useEffect(() => stage?.look(isLooking), [stage, isLooking]);
 
   useEffect(() => {
     const ctx = prepare(playersRef.current, canvas);
@@ -174,6 +202,7 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
     let frame = 0;
     let drawn = "";
     let before = performance.now();
+    let open: number | null | undefined;
     const draw = () => {
       const now = performance.now();
       // A tab that was hidden comes back after a long time: nothing glides that far at once
@@ -183,14 +212,18 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
       const playing = clock.isPlaying();
       const speed = clock.getSpeed();
       // How long the shots and kills last depends on the speed and on whether it plays
-      const key = `${tick}|${playing}|${speed}`;
+      const { floors: shownFloors, chosen: player, eyesCanvas: eyes } = look.current;
+      const key = `${tick}|${playing}|${speed}|${player}|${shownFloors.isFollowing}|${shownFloors.floor}|${eyes ? eyes.clientWidth : 0}|${stage?.hasReal}`;
       try {
-        const isMoving = stage?.advance(since) ?? false;
+        const isMoving = stage?.advance(since, shownFloors) ?? false;
         if (key !== drawn || isMoving) {
           drawn = key;
-          const shown: IFrame = { tick, playing, speed, canvas, flat: projection, icons, shapes, pictures, since };
-          if (stage?.isShown) stage.draw(ctx, shown);
-          else {
+          const shown: IFrame = { tick, playing, speed, canvas, flat: projection, icons, shapes, pictures, since, chosen: player, floors: shownFloors };
+          if (eyes && player !== null) stage?.drawEyes(eyes, player, shown);
+          if (stage?.isShown) {
+            stage.draw(ctx, shown);
+            if (stage.openFloor !== open) onNews.current.onOpenFloor?.((open = stage.openFloor));
+          } else {
             stage?.hide();
             drawFlat(ctx, index, shown, floorView);
           }
@@ -228,12 +261,13 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
       )}
       {children}
       <canvas ref={playersRef} data-testid="replay-players" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} />
+      {over}
     </Box>
   );
 };
 
 /** The flat map's moment on the players' canvas */
-const drawFlat = (ctx: CanvasRenderingContext2D, index: ReplayIndex, { tick, playing, speed, canvas, flat: projection, icons, shapes, pictures }: IFrame, floorView: IFloorView) => {
+const drawFlat = (ctx: CanvasRenderingContext2D, index: ReplayIndex, { tick, playing, speed, canvas, flat: projection, icons, shapes, pictures, chosen }: IFrame, floorView: IFloorView) => {
   const moment = momentAt(index, tick, speed, playing);
   const grenades = grenadeMomentAt(index, tick, speed, playing);
   const bomb = bombStateAt(index, tick);
@@ -247,7 +281,7 @@ const drawFlat = (ctx: CanvasRenderingContext2D, index: ReplayIndex, { tick, pla
   drawBombOnMap(ctx, bomb, icons, projection, canvas, marks);
   drawGrenadeFlights(ctx, grenades, projection, canvas, marks);
   drawShotsAndKills(ctx, moment, projection, canvas, marks);
-  drawPlayers(ctx, samples, projection, canvas, icons, moment.shooting, marks);
+  drawPlayers(ctx, samples, projection, canvas, icons, moment.shooting, marks, chosen);
   // Over them: hits, bursts and the blinded, the bomb's carrier and progress
   drawHits(ctx, moment, projection, canvas, marks);
   drawBurstsAndBlinded(ctx, grenades, samples, projection, canvas, marks);

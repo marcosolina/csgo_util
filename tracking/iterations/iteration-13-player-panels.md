@@ -1,6 +1,6 @@
 # Iteration 13: the players' panels, the clock, the kill feed and the timeline's marks
 
-**Status:** Live since 2026-12-22, waits for Marco's checklist · **Started:** 2026-12-22
+**Status:** Closed · **Live since:** 2026-12-22 (PR #217) · **Closed:** 2026-12-24 · **Started:** 2026-12-22
 
 ## Goal
 
@@ -164,3 +164,4 @@ On the live site, on the PC and the iPhone (upright and sideways):
 - 2026-12-22, Evaluate. Round 1 failed on two small things, both fixed, with a check for each breakage the suite had missed.
 - 2026-12-22, Release. The whole default suite passed on the local stack (618 of 618). Marco gave the go-ahead ("yes, commit, push, raise the PR and merge it").
 - 2026-12-22, Live. Merged with PR #217 (`3c6472ea`), deployed by Jenkins #27, the first quick deploy: SUCCESS in about two minutes, `dem-manager` and `ui` replaced, 1,436 matches with the same ids before and after, `REBUILD_DB` offered by the job. On the live site (`main.294e7f4e.js`) a Dust2 replay shows the panels, the score, the clock and the marks.
+- 2026-12-24, Test and Review. Marco: "close 8 to 13". IX-013, IX-014 and IX-100 accepted, with IX-099. Iteration 13 closed.

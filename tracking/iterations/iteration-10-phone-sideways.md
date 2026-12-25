@@ -1,6 +1,6 @@
 # Iteration 10: the replay page on a phone held sideways
 
-**Status:** Review: live since 2026-12-18 · **Started:** 2026-12-18 (at Marco's word, "start the next iteration", after iteration 9's merge)
+**Status:** Closed · **Live since:** 2026-12-18 (PR #212) · **Closed:** 2026-12-24 · **Started:** 2026-12-18 (at Marco's word, "start the next iteration", after iteration 9's merge)
 
 ## Goal
 
@@ -159,3 +159,4 @@ Written on 2026-12-18, at the release.
 - 2026-12-18, Evaluate. Round 3's gaps closed and checked against all 22 bundles. Task 05's code review: 13 findings, 10 fixed (the UI's title tooltip, Share's tooltip and two Jest points among them; the local stack's UI rebuilt), 3 to backlog IX-084.
 - 2026-12-18, Release. On the rebuilt page `main.01f8689a.js`: the 30 breakages (Claude's 8, the evaluators' 22) each caught, the controls passing; the spec 60 of 60 over three runs; the whole default suite: 380 passed in 5.5 minutes; UI Jest 205; every gate clean. Commit, pull request and merge at Marco's choice of round 3.
 - 2026-12-18, Release. Pull request #212 merged (commit 59636ce9, merge 88bab843); Jenkins #21 deployed it in 27 minutes; checked on the live site. Review: the retrospective written; Marco's checklist left for after the release. Iteration 11 (RCON, moved up from 17 at Marco's word) started meanwhile.
+- 2026-12-24, Test and Review. Marco: "close 8 to 13". IX-062 accepted, with IX-077. Iteration 10 closed.

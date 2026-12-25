@@ -30,6 +30,17 @@ jest.mock("./PlaybackControls", () => ({ __esModule: true, default: (props: { pl
 // No icons: nothing is asked of the network
 jest.mock("../../services/weapons", () => ({ useGetWeapons: () => ({ data: null }) }));
 let mockWide = false;
+// The names the map's real walls were asked by
+const mockRealNames: (string | null)[] = [];
+let mockRealState: { status: string } | null = null;
+jest.mock("../../services/real-maps", () => ({
+  useRealMapState: (name: string | null) => {
+    mockRealNames.push(name);
+    return name === null ? null : mockRealState;
+  },
+  fetchRealMap: jest.fn(),
+  RealMapAway: class extends Error {},
+}));
 jest.mock("./useWide", () => ({ useWide: () => mockWide }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -150,6 +161,12 @@ describe("the 3D view's button", () => {
 
   beforeEach(() => {
     mockWebGl2 = true;
+    mockWide = false;
+    mockRealState = null;
+    // jsdom has none
+    (window as unknown as { ImageData: unknown }).ImageData = class {
+      constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {}
+    };
   });
 
   it("goes to the 3D view and back, naming the other one", () => {
@@ -218,5 +235,41 @@ describe("the 3D view's button", () => {
     act(() => mockCanvas.onThreeNews?.("failed"));
     expect([button(), mockCanvas.isThree]).toEqual([null, false]);
     expect(await screen.findByText("page.replay.address.noThree")).toBeTruthy();
+  });
+
+  it("is there without a radar too on a PC, once the map's real walls are there or on their way", async () => {
+    const area = { minX: -100, maxX: 500, minY: 0, maxY: 200, minZ: 0, maxZ: 10 };
+    const bare = (more = {}) => viewer({ navMesh: { ...mesh, areas: [area] as INavMesh["areas"] }, search: "?view=3d", radar: null, radarImage: null, realMapName: "de_test", ...more });
+    mockWide = true;
+    const { rerender } = render(bare());
+    // Not known yet: nothing is said
+    expect(button()).toBeNull();
+    expect(screen.queryByText("page.replay.address.noThree")).toBeNull();
+    mockRealState = { status: "making" };
+    rerender(bare());
+    expect([button()?.textContent, mockCanvas.isThree]).toEqual(["2D", true]);
+    const { radar: ground } = mockCanvas.three as { radar: IRadar };
+    // The mesh in its middle, all of it on the ground
+    expect(ground.pos_x + (ground.width * ground.scale) / 2).toBeCloseTo(200);
+    expect(ground.width * ground.scale).toBeGreaterThan(600);
+    mockRealState = { status: "none" };
+    rerender(bare());
+    expect(button()).toBeNull();
+    expect(await screen.findByText("page.replay.address.noThree")).toBeTruthy();
+  });
+
+  it("asks for the map's real walls on a PC, as the replay opens, and never on a phone", () => {
+    const names = () => Array.from(new Set(mockRealNames.splice(0)));
+    names();
+    const { rerender } = render(viewer({ realMapName: "de_test@123" }));
+    expect(names()).toEqual([null]);
+    mockWide = true;
+    rerender(viewer({ realMapName: "de_test@123" }));
+    expect(names()).toContain("de_test@123");
+    // A window made narrow keeps what it has
+    mockWide = false;
+    names();
+    rerender(viewer({ realMapName: "de_test@123" }));
+    expect(names()).toEqual(["de_test@123"]);
   });
 });

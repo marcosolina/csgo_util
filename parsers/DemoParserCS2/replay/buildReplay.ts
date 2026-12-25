@@ -8,6 +8,7 @@ import { buildBlinds, buildHits, buildKills, buildShots, EVENT_PLAYER_PROPS, LAY
 import { buildGrenades, GRENADE_EVENT_NAMES, GRENADE_EXTRA_FIELDS, GrenadeEvent, GrenadeRow } from "./grenades";
 import { addBombStops, BOMB_EVENT_NAMES, BombEvent, buildBombCarrier, buildBombEvents, dropLandingTicks, WeaponRow } from "./bomb";
 import { addonsOf, patchNumber } from "./demoFile";
+import { addAims, AIM_EVERY, AIM_PROPS, aimTicks } from "./aim";
 
 /** CS2 demos run at 64 ticks a second; 8 ticks between frames gives 8 frames a second. */
 const TICK_RATE = 64;
@@ -49,6 +50,8 @@ export function buildReplay(demoPath: string): Replay {
   const grenadeSets = new GrenadeSets();
   const players = buildPlayers(columns, timeline.firstTick, SAMPLE_EVERY, timeline.frameCount, deaths, grenadeSets);
 
+  addAims(players, (parseTicks(demoPath, AIM_PROPS, aimTicks(timeline), null, true) ?? {}) as object, timeline);
+
   const index = playerIndex(players);
   const inReplay = eventsInReplay(events, timeline);
 
@@ -75,6 +78,7 @@ export function buildReplay(demoPath: string): Replay {
       tickRate: TICK_RATE,
     },
     sampleEvery: SAMPLE_EVERY,
+    aimEvery: AIM_EVERY,
     firstTick: timeline.firstTick,
     frameCount: timeline.frameCount,
     rounds,

@@ -9,6 +9,7 @@ import { playerFloors } from '../../../lib/playerFloors'
 import { framesInPlay, livingAt, tickOf, type IReplay } from '../../../lib/replay'
 import { OVER_GROUND, projectionOf, PULL } from '../../../lib/three'
 import { ReplayPage } from '../../../pages/ReplayPage'
+import { REAL_MAPS, realMapSurfaces } from '../../../services/dem-manager/realMaps'
 import { waitForReplay } from '../../../services/dem-manager/replays'
 import { radarIndex } from '../../../services/ui/maps'
 
@@ -36,6 +37,21 @@ function differing(one: PNG, two: PNG, [left, top, right, bottom] = [0, 0, one.w
   }
   return other / seen
 }
+
+type Colour = [number, number, number]
+const colourAt = (picture: PNG, x: number, y: number): Colour => {
+  const at = (Math.round(y) * picture.width + Math.round(x)) * 4
+  return [picture.data.readUInt8(at), picture.data.readUInt8(at + 1), picture.data.readUInt8(at + 2)]
+}
+/** The page's own background, where nothing is drawn. */
+const isBackground = (colour: Colour) => Math.max(...colour.map((value) => Math.abs(value - 18))) < 7
+/** Clearly of a colour, not a grey; and as good as white, as a surface is that has no picture. */
+const isTinted = (colour: Colour) => Math.max(...colour) - Math.min(...colour) > 0.2 * Math.max(...colour)
+const isPale = (colour: Colour) => Math.min(...colour) > 170 && Math.max(...colour) - Math.min(...colour) < 30
+/** A man's own colour in full, whatever light is on him: seen through a wall, or drawn faintly, it is mixed with what is there. */
+const isInFull = (team: 'CT' | 'T', [red, , blue]: Colour) => (team === 'T' ? red > 90 && red > 3.6 * blue : blue > 90 && blue > 2.2 * red)
+const shareOf = <T>(all: T[], is: (one: T) => boolean) => all.filter(is).length / Math.max(1, all.length)
+const median = (numbers: number[]) => numbers.toSorted((a, b) => a - b).at(Math.floor(numbers.length / 2))!
 
 const isPhone = () => test.info().project.name === 'ui-phone'
 
@@ -129,6 +145,7 @@ test.describe('on a PC', () => {
     let spots = 0
     let grounded = 0
     const colourful: number[] = []
+    const tinted: number[] = []
     const frames = framesInPlay(replay, 6)
     for (const frame of frames) {
       const living = livingAt(replay, frame)
@@ -157,6 +174,10 @@ test.describe('on a PC', () => {
         }
         return { empty: (4 * empty) / data.length, colours: colours.size }
       })
+      // The surfaces have their pictures: without them they are white, in the many colours of the light alone
+      const all = Array.from({ length: 90 * 60 }, (_, i) => pixel(((i % 90) * (picture.width - 1)) / 89, (Math.floor(i / 90) * (picture.height - 1)) / 59) as Colour).filter((colour) => !isBackground(colour))
+      tinted.push(shareOf(all, isTinted))
+      expect(shareOf(all, isPale), `frame ${frame}: what is as good as white, seen from above`).toBeLessThan(0.06)
       // Everywhere there is a wall, the ground or the sky, in the many colours of a photograph
       expect(seen.empty, `frame ${frame}: what is left empty`).toBeLessThan(0.05)
       colourful.push(seen.colours)
@@ -165,11 +186,100 @@ test.describe('on a PC', () => {
     expect(colourful.filter((colours) => colours > 150).length, `colours seen: ${colourful.join(', ')}`).toBeGreaterThanOrEqual(frames.length - 1)
     expect(spots).toBeGreaterThan(30)
     expect(grounded / spots, 'the ground at the players\' feet').toBeGreaterThan(0.85)
+    expect(Math.min(...tinted), 'what is clearly of a colour, seen from above').toBeGreaterThan(0.45)
+  })
+
+  test('what has holes, what is painted on the ground and the water are drawn too', async ({ request, replayPage }) => {
+    test.setTimeout(120_000)
+    replayPage.useRealMaps()
+    const show = async (file: string) => {
+      const replay = (await waitForReplay(request, file)).json as IReplay
+      await replayPage.goto(file, '?view=3d')
+      await replayPage.ready()
+      await replayPage.realShown()
+      const seen = async (tick: number) => {
+        await replayPage.pauseAt(tick)
+        const picture = await replayPage.mapPicture()
+        return { picture, toCanvas: projectionOf((await replayPage.threeDrawn())!, picture) }
+      }
+      return { tick: tickOf(replay, framesInPlay(replay, 3)[1]), seen }
+    }
+    const surfaces = await realMapSurfaces(request, REAL_MAPS.mirage)
+    const { tick, seen } = await show(mirage.file)
+    const { picture, toCanvas } = await seen(tick)
+    // The broken edges of the holes in the walls, a picture with holes itself: as high as they are, where without them the ground is
+    const holes = surfaces.filter(({ kind, name }) => kind === 'cutout' && name.includes('wall_hole')).flatMap(({ boxes }) => boxes)
+    expect(holes.length, 'the holes in Mirage\'s walls').toBeGreaterThan(1)
+    for (const [left, bottom, low, right, top, high] of holes) {
+      const places = Array.from({ length: 12 * 12 }, (_, i): [number, number] => [left + ((right - left) * ((i % 12) + 0.5)) / 12, bottom + ((top - bottom) * (Math.floor(i / 12) + 0.5)) / 12])
+      const tops = await replayPage.topsAt(places)
+      expect(shareOf(tops, (at) => at > low + 15 && at < high + 5), `the edges of the hole at ${left}, ${bottom}`).toBeGreaterThan(0.4)
+    }
+    // The bomb sites' letters, sprayed on the ground in red
+    const letters = surfaces.filter(({ kind, name }) => kind === 'overlay' && /bombsite_[ab]$/.test(name)).flatMap(({ boxes }) => boxes)
+    expect(letters.length, 'the letters of Mirage\'s bomb sites').toBe(2)
+    for (const [left, bottom, , right, top, high] of letters) {
+      const inside = Array.from({ length: 40 * 40 }, (_, i) => toCanvas([left + ((right - left) * (i % 40)) / 39, bottom + ((top - bottom) * Math.floor(i / 40)) / 39, high]))
+      expect(shareOf(inside, ([x, y]) => {
+        const [red, green, blue] = colourAt(picture, x, y)
+        return red > 1.7 * green && red > 1.7 * blue
+      }), `the red of the letter at ${left}, ${bottom}`).toBeGreaterThan(0.1)
+    }
+
+    // Lake's water is never the same twice, and the land is
+    const lakeSurfaces = await realMapSurfaces(request, REAL_MAPS.lake)
+    const water = lakeSurfaces.filter(({ kind }) => kind === 'water').flatMap(({ boxes }) => boxes)
+    const onLake = await show(lake.file)
+    const [before, after] = [await onLake.seen(onLake.tick), await onLake.seen(onLake.tick + 200)]
+    const places = Array.from({ length: 70 * 70 }, (_, i): [number, number] => [-1700 + 60 * (i % 70), -12300 + 60 * Math.floor(i / 70)])
+    const level = water[0][2]
+    const tops = await replayPage.topsAt(places)
+    const moving = { water: [] as boolean[], land: [] as boolean[] }
+    places.forEach(([x, y], i) => {
+      const height = tops.at(i)!
+      const isWater = height <= level + 1 && water.some(([left, bottom, , right, top]) => x > left && x < right && y > bottom && y < top)
+      const [px, py] = before.toCanvas([x, y, isWater ? level : height])
+      if (height < -1000 || px < 1 || py < 1 || px > before.picture.width - 2 || py > before.picture.height - 2) return
+      const [one, two] = [colourAt(before.picture, px, py), colourAt(after.picture, px, py)]
+      moving[isWater ? 'water' : 'land'].push(one.some((value, k) => Math.abs(value - two.at(k)!) > 2))
+    })
+    expect(Math.min(moving.water.length, moving.land.length), 'places of the water, and of the land').toBeGreaterThan(300)
+    expect(shareOf(moving.water, Boolean), 'the water that moved').toBeGreaterThan(0.15)
+    expect(shareOf(moving.land, Boolean), 'the land that did').toBeLessThan(0.1)
+  })
+
+  test('who is on the open floor is seen in full, who is elsewhere faintly', async ({ request, replayPage }) => {
+    test.setTimeout(120_000)
+    const replay = (await waitForReplay(request, vertigo.file)).json as IReplay
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(vertigo.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    // With the lower floor open who is on the upper one stands in the open air: only how he is drawn makes him faint
+    const inFull = { here: [] as number[], elsewhere: [] as number[] }
+    for (const floor of [0, -1]) {
+      await replayPage.floor(floor).click()
+      for (const frame of framesInPlay(replay, 12)) {
+        const { drawn } = await replayPage.threeAt(tickOf(replay, frame), replay.demo.tickRate)
+        const picture = await replayPage.mapPicture()
+        const toCanvas = projectionOf(drawn, picture)
+        for (const { player, at: [x, y, z], size, isElsewhere } of drawn.living) {
+          const [[footX, footY], [, headY]] = [toCanvas([x, y, z]), toCanvas([x, y, z + size])]
+          const body = Array.from({ length: 8 * 3 }, (_, i): [number, number] => [footX + 0.1 * ((i % 3) - 1) * (footY - headY), footY - (0.15 + 0.107 * Math.floor(i / 3)) * (footY - headY)])
+          const team = livingAt(replay, frame).find((p) => p.index === player)!.team
+          inFull[isElsewhere ? 'elsewhere' : 'here'].push(shareOf(body, ([px, py]) => isInFull(team, colourAt(picture, px, py))))
+        }
+      }
+    }
+    expect(Math.min(inFull.here.length, inFull.elsewhere.length), 'men on the open floor, and elsewhere').toBeGreaterThan(20)
+    // Some of them stand behind a wall, a box or somebody else
+    expect(shareOf(inFull.here, (share) => share > 0.75), 'who is on the open floor in their full colour').toBeGreaterThan(0.6)
+    expect(shareOf(inFull.elsewhere, (share) => share > 0.3), 'who is elsewhere in theirs').toBeLessThan(0.1)
   })
 
   test('everybody stands on the ground that is drawn, between walls cut over their heads, also with the floors apart', async ({ request, replayPage }) => {
     test.setTimeout(120_000)
-    const median = (numbers: number[]) => numbers.toSorted((a, b) => a - b).at(Math.floor(numbers.length / 2))!
     // One floor, where nothing is over anybody
     const flat = (await waitForReplay(request, mirage.file)).json as IReplay
     replayPage.useRealMaps()

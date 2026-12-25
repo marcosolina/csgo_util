@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { PNG } from 'pngjs'
 import { installCanvasProbe } from '../lib/probe/canvasProbe'
 import type { ICard, IKillLine } from '../lib/panels'
 import type { IMapDraw, IRecordedFrame } from '../lib/probe/frame'
@@ -350,6 +351,19 @@ export class ReplayPage {
       const drawn = (window as unknown as { __ixigoReplay3d(): { topAt(x: number, y: number): number } }).__ixigoReplay3d()
       return all.map(([x, y]) => drawn.topAt(x, y))
     }, places)
+  }
+
+  /** The 3D canvas alone, as it is on the screen: without the names over it and the buttons and the picture in its corners. */
+  async mapPicture(): Promise<PNG> {
+    const hidden = await this.page.addStyleTag({ content: '[data-testid="replay-players"], [data-testid="replay-view"], [data-testid="replay-eyes"], [data-testid="replay-floors"] { opacity: 0 !important }' })
+    try {
+      await this.page.mouse.move(5, 5)
+      // The map at rest is laid on the canvas from what is kept of it, and the names' glide is over
+      await this.page.waitForTimeout(400)
+      return PNG.sync.read(await this.page.getByTestId('replay-canvas').screenshot())
+    } finally {
+      await hidden.evaluate((element) => (element as HTMLElement).remove())
+    }
   }
 
   /** What the 3D view drew last, or null while the flat map is shown. */

@@ -36,6 +36,8 @@ const EYES_EVERY_MOST = 3;
 /** Judged by so many frames of turning, the first few left out: they can be the movement's own beginning. At every second frame already it is judged for longer, and more finely */
 const PACE_FRAMES = { first: 6, judged: 24 };
 const FINE = { judged: 90, slow: 1 / 58.6 };
+/** A longer frame counts as one this long, in seconds: a slow graphics card shows in many frames, while the browser or another program can hold the page up for a tenth of a second once */
+const LATE_FRAME = 1 / 30;
 /** So long after the map was last moved it is still being turned, in seconds: a slow hand does not move it at every frame */
 const STILL_TURNING = 0.25;
 
@@ -158,7 +160,7 @@ export class Stage {
       return false;
     }
     paced.frames++;
-    if (paced.frames > PACE_FRAMES.first) paced.seconds += since;
+    if (paced.frames > PACE_FRAMES.first) paced.seconds += Math.min(since, LATE_FRAME);
     const [judged, slow] = this.eyesEvery > 1 ? [FINE.judged, FINE.slow] : [PACE_FRAMES.judged, SLOW_FRAME];
     if (paced.frames === PACE_FRAMES.first + judged) {
       // Once too much, it stays so: else it would go to and fro

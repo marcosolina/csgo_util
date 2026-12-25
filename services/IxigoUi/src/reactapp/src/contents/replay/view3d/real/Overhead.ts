@@ -6,7 +6,7 @@ const MOST_PIXELS = 1024;
 const LEAST_STEP = 8;
 /** Somebody is looked at this far to each side, in game units: a cable or a lamp over their head hides nobody */
 const AROUND = 20;
-/** Over them, in game units, is what no wall and no shelf of their own floor reaches, since those are cut lower */
+/** Over the ground they are on, in game units, is what no wall and no shelf of their own floor reaches, since those are cut lower */
 const OVER = 116;
 
 /** How far away what is drawn is, as three bytes: a script cannot read it otherwise */
@@ -30,15 +30,16 @@ export interface ITops {
   heights: Float32Array;
 }
 
-/** Whether most of what is shown right over a place is a floor over it */
-export const isUnder = ({ left, bottom, step, columns, rows, heights }: ITops, x: number, y: number, z: number): boolean => {
+/** How high the map is drawn at a place; lower than anything where it is not */
+export const topAt = ({ left, bottom, step, columns, rows, heights }: ITops, x: number, y: number): number => {
+  const [column, row] = [Math.floor((x - left) / step), Math.floor((y - bottom) / step)];
+  return column >= 0 && row >= 0 && column < columns && row < rows ? heights[row * columns + column] : -1e6;
+};
+
+/** Whether most of what is shown right over a place is a floor over it; `z`: the ground there, whatever somebody stands on or how high they jump */
+export const isUnder = (tops: ITops, x: number, y: number, z: number): boolean => {
   let over = 0;
-  for (const dy of [-AROUND, 0, AROUND]) {
-    for (const dx of [-AROUND, 0, AROUND]) {
-      const [column, row] = [Math.floor((x + dx - left) / step), Math.floor((y + dy - bottom) / step)];
-      if (column >= 0 && row >= 0 && column < columns && row < rows && heights[row * columns + column] > z + OVER) over++;
-    }
-  }
+  for (const dy of [-AROUND, 0, AROUND]) for (const dx of [-AROUND, 0, AROUND]) if (topAt(tops, x + dx, y + dy) > z + OVER) over++;
   return over >= 5;
 };
 
@@ -63,9 +64,13 @@ export class Overhead {
     return tops;
   }
 
-  private drawn(above: IFromAbove): ITops {
+  /** The map as it is drawn, from straight above; its floors pulled apart too, if they are */
+  drawn(above: IFromAbove): ITops {
     const { gl, real } = this;
-    const { min, max } = real.head.box;
+    const lifts = above.lifts ?? [0];
+    const [min, max] = [[...real.head.box.min], [...real.head.box.max]];
+    min[2] += Math.min(0, ...lifts);
+    max[2] += Math.max(0, ...lifts);
     const step = Math.max(LEAST_STEP, (max[0] - min[0]) / MOST_PIXELS, (max[1] - min[1]) / MOST_PIXELS);
     const [columns, rows] = [0, 1].map((k) => Math.max(1, Math.ceil((max[k] - min[k]) / step)));
     const [wide, high, deep] = [columns * step, rows * step, max[2] - min[2] + 2];

@@ -33,8 +33,11 @@ const TOO_MUCH_MS = 15000;
 const SLOW_FRAME = 1 / 54;
 /** ...and what the player sees is drawn at every second frame meanwhile, about as often as the replay has their aim, or at the worst at every third */
 const EYES_EVERY_MOST = 3;
-/** Judged by so many frames of turning, the first few left out: they can be the movement's own beginning */
+/** Judged by so many frames of turning, the first few left out: they can be the movement's own beginning. At every second frame already it is judged for longer, and more finely */
 const PACE_FRAMES = { first: 6, judged: 24 };
+const FINE = { judged: 90, slow: 1 / 58.6 };
+/** So long after the map was last moved it is still being turned, in seconds: a slow hand does not move it at every frame */
+const STILL_TURNING = 0.25;
 
 /** The real walls are worth going closer to than the ground is */
 const MOST_ZOOM_REAL = 12;
@@ -79,6 +82,9 @@ export class Stage {
   /** At one frame in so many what a player sees is drawn while the map is turned; how many frames and seconds of turning that was judged by; and how many frames it has been left out for */
   private eyesEvery = 1;
   private paced = { frames: 0, seconds: 0 };
+  /** Whether the map is another one at this frame than at the last, and for how long it has not been */
+  private isMapMoved = false;
+  private stillFor = Infinity;
   private eyesSkipped = 0;
   /** What the picture on the page is of: the same again is not drawn */
   private eyesKey = "";
@@ -132,7 +138,9 @@ export class Stage {
     }
     this.eyesDrawn = this.view.drawEyes(target, player, frame);
     this.eyesTarget = target;
-    this.eyesKey = this.eyesDrawn ? key : "";
+    this.eyesKey = this.eyesDrawn || this.view.hasReal ? key : "";
+    // Who has joined and is not in the round yet sees nothing: not what the player before them saw
+    if (!this.eyesDrawn) target.getContext("2d")?.clearRect(0, 0, width, height);
   }
 
   /** The canvases of the page are empty again: what a player sees is drawn at the next frame, whatever it was */
@@ -144,18 +152,20 @@ export class Stage {
   private isLeftOut(since: number): boolean {
     const { paced } = this;
     // While the map's pictures still come, frames are long for another reason
-    if (!this.isShown || !this.view?.isMapMoving || !this.view.isRealWhole) {
+    this.stillFor = this.isMapMoved ? 0 : this.stillFor + since;
+    if (!this.isShown || !this.view?.isRealWhole || this.stillFor > STILL_TURNING) {
       paced.frames = paced.seconds = 0;
       return false;
     }
     paced.frames++;
     if (paced.frames > PACE_FRAMES.first) paced.seconds += since;
-    if (paced.frames === PACE_FRAMES.first + PACE_FRAMES.judged) {
+    const [judged, slow] = this.eyesEvery > 1 ? [FINE.judged, FINE.slow] : [PACE_FRAMES.judged, SLOW_FRAME];
+    if (paced.frames === PACE_FRAMES.first + judged) {
       // Once too much, it stays so: else it would go to and fro
-      if (paced.seconds / PACE_FRAMES.judged > SLOW_FRAME) this.eyesEvery = Math.min(EYES_EVERY_MOST, this.eyesEvery + 1);
+      if (paced.seconds / judged > slow) this.eyesEvery = Math.min(EYES_EVERY_MOST, this.eyesEvery + 1);
       paced.frames = paced.seconds = 0;
     }
-    return ++this.eyesSkipped < this.eyesEvery;
+    return this.isMapMoved && ++this.eyesSkipped < this.eyesEvery;
   }
 
   private begin(atOnce: boolean) {
@@ -202,6 +212,7 @@ export class Stage {
     const isPulling = this.view?.pull(seconds, floors) ?? false;
     const isMoved = this.moves !== this.movesDrawn;
     this.movesDrawn = this.moves;
+    this.isMapMoved = isChanging || isPulling || isMoved;
     return isChanging || isPulling || isMoved || (this.isShown && this.areNamesGliding);
   }
 

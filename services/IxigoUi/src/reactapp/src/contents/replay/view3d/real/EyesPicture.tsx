@@ -2,10 +2,11 @@ import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import CloseFullscreenIcon from "@mui/icons-material/CloseFullscreen";
-import { ReactNode, useState } from "react";
+import { ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LANG_BASE_PATH, teamColor } from "../../constants";
 import { PlaybackClock } from "../../playback/PlaybackClock";
+import { PlayerEyes } from "../../playback/playerEyes";
 import { ReplayIndex } from "../../playback/replayIndex";
 import { useMoment } from "../../playback/useMoment";
 
@@ -27,6 +28,9 @@ const SIZES = { small: "min(480px, 34%)", large: "min(1120px, 74%)" };
 export const EyesPicture: React.FC<IEyesPictureProps> = ({ index, clock, player, onCanvas, onClose, waiting }) => {
   const { t } = useTranslation();
   const [isLarge, setIsLarge] = useState(false);
+  // Who joins during a round has a card, and is in the game from the next one on
+  const eyes = useMemo(() => new PlayerEyes(index), [index]);
+  const isInGame = useMoment(clock, ({ tick }) => eyes.at(player, tick) !== null);
   const side = useMoment(clock, ({ tick }) => index.sideAt(player, tick));
   const name = index.replay.players[player]?.name ?? "";
   const text = (key: string) => t(`${LANG_BASE_PATH}.eyes.${key}`, { name, interpolation: { escapeValue: false } }) as string;
@@ -60,7 +64,15 @@ export const EyesPicture: React.FC<IEyesPictureProps> = ({ index, clock, player,
       </Box>
       <Box sx={{ position: "relative", aspectRatio: "16 / 9", backgroundColor: "#121212" }}>
         <canvas ref={onCanvas} role="img" aria-label={text("label")} onClick={change} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", cursor: "pointer" }} />
-        {waiting && <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>{waiting}</Box>}
+        {(waiting || !isInGame) && (
+          <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            {waiting || (
+              <Typography data-testid="replay-eyes-none" variant="caption" color="text.secondary" align="center" sx={{ px: 1 }}>
+                {text("none")}
+              </Typography>
+            )}
+          </Box>
+        )}
       </Box>
     </Paper>
   );

@@ -1,4 +1,4 @@
-import { isUnder, ITops } from "./Overhead";
+import { isUnder, ITops, topAt } from "./Overhead";
 
 describe("who is under the floor that is open", () => {
   /** Eight units a square: a slab at 200 over the left half, the street's ground at 0 on the right */
@@ -22,5 +22,10 @@ describe("who is under the floor that is open", () => {
     const hole = heights.map((h, i) => (Math.abs((i % columns) - 8) < 5 && Math.abs(Math.floor(i / columns) - 20) < 5 ? 0 : h));
     expect(isUnder({ ...tops, heights: hole }, -92, 4, 0)).toBe(false);
     expect(isUnder(tops, 5000, 0, 0)).toBe(false);
+  });
+
+  it("is asked a place at a time, and is nothing beyond the map", () => {
+    expect([topAt(tops, -60, 0), topAt(tops, 60, 0)]).toEqual([200, 0]);
+    expect(topAt(tops, 0, 5000)).toBeLessThan(-1e5);
   });
 });

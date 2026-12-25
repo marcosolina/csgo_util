@@ -113,6 +113,19 @@ describe("the floors pulled apart", () => {
     expect(levels.groundUnder(2, 650, -50, 300)).toBeNull();
   });
 
+  it("tell who is hidden under the floor that is open: on a box and in a jump too, and not for a step to its edge", () => {
+    // Along the main floor at 10, under the upper one from the 10th frame on; a box and a jump, and one frame out of there
+    const frames = Array.from({ length: 40 }, (_, f) => f);
+    const x = frames.map((f) => (f < 10 || f === 25 ? 350 : 250));
+    const z = frames.map((f) => (f >= 14 && f < 20 ? 45 : f >= 30 && f < 33 ? 60 : 10));
+    const under = new Levels(replay([player(x, z)]), radar, FLOORS, GRIDS);
+    // As the open map is drawn: a slab 130 over the ground, from 200 to 300 along x
+    const hidden = under.hiddenUnder(2, (px, _py, ground) => px > 200 && px < 300 && 140 > ground + 116);
+    expect(Array.from(hidden[0])).toEqual(frames.map((f) => (f < 10 ? 0 : 1)));
+    // Nobody is under the floor they are on
+    expect(Array.from(under.hiddenUnder(1, () => true)[0])).toEqual(frames.map(() => 0));
+  });
+
   it("leave a map with one floor where it is", () => {
     const one = new Levels(replay([player([250, 250], [10, 10])]), radar, [], [GRIDS[1]]);
     expect([one.liftOf(0), one.liftAt(250, -50, 10), one.playerLift(0, 1)]).toEqual([0, 0, 0]);

@@ -341,6 +341,17 @@ export class ReplayPage {
     return this.page.getByTestId(`replay-floor-${number}`)
   }
 
+  /**
+   * How high the real map is drawn at places of the map, looked at from straight above: the page draws it as it drew it
+   * last, its floors apart too, and reads it back from the graphics card. Lower than anything where nothing is drawn.
+   */
+  async topsAt(places: [number, number][]): Promise<number[]> {
+    return this.page.evaluate((all) => {
+      const drawn = (window as unknown as { __ixigoReplay3d(): { topAt(x: number, y: number): number } }).__ixigoReplay3d()
+      return all.map(([x, y]) => drawn.topAt(x, y))
+    }, places)
+  }
+
   /** What the 3D view drew last, or null while the flat map is shown. */
   async threeDrawn(): Promise<IThreeDrawn | null> {
     return this.page.evaluate(() => {

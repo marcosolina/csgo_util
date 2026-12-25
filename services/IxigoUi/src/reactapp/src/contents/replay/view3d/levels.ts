@@ -65,6 +65,7 @@ export class Levels {
   private readonly tracks: ITrack[];
   private readonly flights = new WeakMap<object, Int8Array>();
   private readonly glide: number;
+  private readonly hold: number;
   /** How much less a player in the air climbs from one frame to the next */
   private readonly bend: number;
 
@@ -72,7 +73,8 @@ export class Levels {
     const frames = (seconds: number) => Math.max(1, Math.ceil((seconds * replay.demo.tickRate) / replay.sampleEvery));
     this.glide = frames(GLIDE_SECONDS);
     this.bend = GRAVITY * (replay.sampleEvery / replay.demo.tickRate) ** 2;
-    this.tracks = floors.length > 1 ? replay.players.map((player, index) => this.trackOf(player, index, frames(HOLD_SECONDS))) : [];
+    this.hold = frames(HOLD_SECONDS);
+    this.tracks = floors.length > 1 ? replay.players.map((player, index) => this.trackOf(player, index, this.hold)) : [];
   }
 
   /** How far a floor is moved, by its index from the lowest: the main one stays */
@@ -109,6 +111,27 @@ export class Levels {
     const grid = this.grids[floor];
     // Under a storey of the same floor, what is under the point is the lowest ground there
     return [heightAt(grid, x, y), lowestAt(grid, x, y)].find((ground) => ground <= z + STEP) ?? null;
+  }
+
+  /** The height of the ground somebody is over, whatever they stand on or how high they jump; their own where it is not known */
+  groundOf(floor: number, x: number, y: number, z: number): number {
+    return Math.min(z, this.groundUnder(floor, x, y, z) ?? z);
+  }
+
+  /**
+   * Who is hidden under a floor that is open, for every player at every frame (1 where they are), by whether a place and the
+   * ground there are; as with the floors, what lasts less than half a second changes nothing, as a step to its edge
+   */
+  hiddenUnder(open: number, isUnder: (x: number, y: number, ground: number) => boolean): Int8Array[] {
+    return this.tracks.map((track, index) => {
+      const { x, y, z } = this.replay.players[index];
+      const hidden = Int8Array.from(track.floors, (floor, f) => {
+        const [px, py, pz] = [x[f], y[f], z[f]];
+        return floor < open && px !== null && py !== null && pz !== null && isUnder(px, py, this.groundOf(floor, px, py, pz)) ? 1 : 0;
+      });
+      for (let from = 0; from < hidden.length; from = Math.max(from + 1, track.to[from])) steady(hidden, from, Math.max(from + 1, track.to[from]), this.hold);
+      return hidden;
+    });
   }
 
   /** The floor a player is on at a tick; the last they were on, dead */

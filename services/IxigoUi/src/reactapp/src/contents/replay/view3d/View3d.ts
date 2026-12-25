@@ -28,8 +28,8 @@ import { Levels } from "./levels";
 import { drawOverEyes, smokeBefore, whiteOf } from "./real/drawEyes";
 import { eyesCamera } from "./real/eyesCamera";
 import { cutFloors, placesBeen } from "./real/cutFloors";
-import { isUnder, Overhead } from "./real/Overhead";
-import { RealMap } from "./real/RealMap";
+import { isUnder, ITops, Overhead, topAt } from "./real/Overhead";
+import { IFromAbove, RealMap } from "./real/RealMap";
 import { RealPrograms } from "./real/RealPrograms";
 import { StillMap } from "./real/StillMap";
 import { IMan, IMoment3d, Scene } from "./Scene";
@@ -80,6 +80,8 @@ export interface IDrawn3d {
   living: number[];
   /** The real map is drawn, open at the floor of this number; or its floors are apart (null). Not set while the ground is drawn instead. `isWhole`: with all its pictures */
   real?: { open: number | null; isWhole: boolean };
+  /** How high the real map is drawn at a place, as straight from above, read from the graphics card: for the tests alone, since it takes a while */
+  topAt?: (x: number, y: number) => number;
   /** Where each of their names was drawn: the middle of its foot, its width and its height with the weapon */
   labels: { player: number; x: number; y: number; width: number; height: number }[];
 }
@@ -133,6 +135,8 @@ export class View3d {
   private programs: RealPrograms | null = null;
   private readonly still: StillMap;
   private overhead: Overhead | null = null;
+  /** Who is hidden under each open floor, worked out once with what is drawn of it */
+  private readonly hidden = new WeakMap<ITops, Int8Array[]>();
   private isDisposed = false;
   private readonly eyes: PlayerEyes;
   /** The index of the floor that is open */
@@ -189,11 +193,6 @@ export class View3d {
   /** The real map is there with all its pictures */
   get isRealWhole(): boolean {
     return this.real?.isWhole ?? false;
-  }
-
-  /** The real map's walls are drawn anew at every frame, as while the hand turns them */
-  get isMapMoving(): boolean {
-    return this.real !== null && this.still.isMoving;
   }
 
   /** Has the graphics card get ready to draw a real map, while its files still come */
@@ -300,7 +299,7 @@ export class View3d {
       seconds: tick / tickRate,
     };
     // What stands on the map is there after the first quarter of the change: from straight above it is little to see
-    const above = { cut: CUT, open: this.open, lifts: apart > 0 && this.grids.length > 1 ? this.grids.map((_, floor) => this.levels.liftOf(floor) * apart) : null };
+    const above: IFromAbove = { cut: CUT, open: this.open, lifts: apart > 0 && this.grids.length > 1 ? this.grids.map((_, floor) => this.levels.liftOf(floor) * apart) : null };
     const drawMap =
       real &&
       (() => {
@@ -310,7 +309,7 @@ export class View3d {
       });
     this.scene.draw(camera, moment, apart, Math.min(1, change * 4), drawMap ?? undefined);
     frame.pictures.sweep();
-    this.drawn = { camera, moment, living: samples.map((sample) => sample.index), labels: [], ...(real ? { real: { open: this.openFloor, isWhole: real.isWhole } } : {}) };
+    this.drawn = { camera, moment, living: samples.map((sample) => sample.index), labels: [], ...(real ? { real: { open: this.openFloor, isWhole: real.isWhole }, topAt: this.topsOf(above) } : {}) };
 
     const projection = this.projection(camera, canvas, apart, tick, lifts);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -390,15 +389,24 @@ export class View3d {
     if (!this.overhead || this.pulled > 0.5 || this.grids.length < 2) return ONE_FLOOR;
     const tops = this.overhead.at(this.open, { cut: CUT, open: this.open, lifts: null });
     // Under what is shown of the open floor they are not in sight; beside it, as in the street under a roof, they are
-    const markOf = (floor: number, x: number, y: number, z: number): FloorMark => (floor > this.open ? 1 : floor < this.open && isUnder(tops, x, y, z) ? -1 : 0);
+    const markOf = (floor: number, x: number, y: number, z: number): FloorMark => (floor > this.open ? 1 : floor < this.open && isUnder(tops, x, y, this.levels.groundOf(floor, x, y, z)) ? -1 : 0);
+    let hidden = this.hidden.get(tops);
+    if (!hidden) this.hidden.set(tops, (hidden = this.levels.hiddenUnder(this.open, (x, y, ground) => isUnder(tops, x, y, ground))));
+    const tracks = hidden;
     const point = (x: number, y: number, z: number | null) => (z === null ? 0 : markOf(this.levels.floorAt(x, y, z), x, y, z));
     const now = this.playersTick(tick);
     const frame = Math.floor(this.index.playersFrameAt(tick));
     const player = (index: number): FloorMark => {
-      const { x, y, z } = this.index.replay.players[index];
-      return markOf(this.levels.playerFloor(index, now), x[frame] ?? NaN, y[frame] ?? NaN, z[frame] ?? NaN);
+      const floor = this.levels.playerFloor(index, now);
+      return floor > this.open ? 1 : floor < this.open && tracks[index]?.[frame] === 1 ? -1 : 0;
     };
     return { player, point, air: point };
+  }
+
+  /** For the tests: the map as it was drawn last, looked at from straight above when they ask */
+  private topsOf(above: IFromAbove): (x: number, y: number) => number {
+    let tops: ReturnType<Overhead["drawn"]> | null = null;
+    return (x, y) => topAt((tops ??= (this.overhead as Overhead).drawn(above)), x, y);
   }
 
   /** The tick to look for the players' floors at: as a round starts they are not back in it yet, but where the last one left them */

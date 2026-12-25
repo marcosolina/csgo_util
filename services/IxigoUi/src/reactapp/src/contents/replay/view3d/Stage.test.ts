@@ -9,17 +9,19 @@ const mockReal: unknown[] = [];
 let mockFails = false;
 /** Whose eyes were drawn, and when; and how the view says the map is */
 const mockEyes: [number, number][] = [];
-const mockMap = { isMapMoving: false, isRealWhole: true, realVersion: 7 };
+const mockMap = { hasReal: true, isRealWhole: true, realVersion: 7 };
+/** Who has a card and is not in the game */
+const mockAbsent = 9;
 jest.mock("./View3d", () => ({
   View3d: function MockView3d(this: Record<string, unknown>, gl: unknown) {
     mockMade.push(gl);
     this.dispose = () => undefined;
     this.pull = () => false;
     this.prepareReal = () => undefined;
-    Object.defineProperties(this, { isMapMoving: { get: () => mockMap.isMapMoving }, isRealWhole: { get: () => mockMap.isRealWhole }, realVersion: { get: () => mockMap.realVersion } });
+    Object.defineProperties(this, { hasReal: { get: () => mockMap.hasReal }, isRealWhole: { get: () => mockMap.isRealWhole }, realVersion: { get: () => mockMap.realVersion } });
     this.drawEyes = (_target: unknown, player: number, { tick }: { tick: number }) => {
       mockEyes.push([player, tick]);
-      return { player };
+      return player === mockAbsent ? null : { player };
     };
     this.setReal = async (map: unknown, _isWaitedFor: unknown, { onShown }: { onShown: () => void }) => {
       if (mockFails) throw new Error("no room on the graphics card");
@@ -284,7 +286,7 @@ describe("what a player sees", () => {
   const setUp = () => {
     jest.useFakeTimers();
     mockEyes.length = 0;
-    Object.assign(mockMap, { isMapMoving: false, isRealWhole: true, realVersion: 7 });
+    Object.assign(mockMap, { hasReal: true, isRealWhole: true, realVersion: 7 });
     const stage = new Stage(canvasWithMemory().element, {} as ReplayIndex, {} as IView3dInputs, () => undefined);
     stage.show(true);
     stage.look(true);
@@ -292,20 +294,22 @@ describe("what a player sees", () => {
     stage.advance(1, FLOORS);
     const target = document.createElement("canvas");
     Object.defineProperties(target, { clientWidth: { value: 480 }, clientHeight: { value: 270 } });
-    const draw = (player: number, tick: number, { playing = false, since = 1 / 60 } = {}) => {
+    let cleared = 0;
+    target.getContext = (() => ({ clearRect: () => cleared++ })) as unknown as typeof target.getContext;
+    const draw = (player: number, tick: number, { playing = false, since = 1 / 60, isTurned = false } = {}) => {
       const before = mockEyes.length;
+      if (isTurned) stage.turn(0.01, 0);
+      stage.advance(since, FLOORS);
       stage.drawEyes(target, player, { tick, playing, speed: 1, since, canvas: size } as unknown as IFrame);
       return mockEyes.length > before;
     };
-    return { stage, draw };
+    return { stage, draw, clearings: () => cleared };
   };
   afterEach(() => jest.useRealTimers());
 
-  /** Turns the map while the game goes on, so many frames; which of them had the picture drawn */
-  const turned = (draw: ReturnType<typeof setUp>["draw"], frames: number, since: number, from = 0) => {
-    mockMap.isMapMoving = true;
-    return Array.from({ length: frames }, (_, i) => draw(1, 1000 + from + i, { playing: true, since }));
-  };
+  /** Turns the map while the game goes on, so many frames, or only at some of them; which of all had the picture drawn */
+  const turned = (draw: ReturnType<typeof setUp>["draw"], frames: number, since: number, from = 0, isTurnedAt: (frame: number) => boolean = () => true) =>
+    Array.from({ length: frames }, (_, i) => draw(1, 1000 + from + i, { playing: true, since, isTurned: isTurnedAt(i) }));
   const share = (drawn: boolean[]) => drawn.filter(Boolean).length / drawn.length;
 
   it("is drawn anew when anything of it changes, and not while nothing does", () => {
@@ -331,8 +335,32 @@ describe("what a player sees", () => {
     turned(draw, 300, 1 / 45, 100);
     expect(share(turned(draw, 30, 1 / 45, 500))).toBeCloseTo(1 / 3);
     // The map standing still again
-    mockMap.isMapMoving = false;
     expect([draw(1, 2000, { playing: true }), draw(1, 2001, { playing: true })]).toEqual([true, true]);
+  });
+
+  it("is so too when a slow hand turns the map, which does not move it at every frame", () => {
+    const { draw } = setUp();
+    // At two frames in three, never more than two in a row
+    const slowly = (i: number) => i % 3 !== 2;
+    turned(draw, 60, 1 / 45, 0, slowly);
+    const drawn = turned(draw, 30, 1 / 60, 60, slowly);
+    expect(share(drawn)).toBeLessThan(0.75);
+    // Where the map stands still for a frame there is time for it
+    expect(drawn.filter((_, i) => !slowly(i)).every(Boolean)).toBe(true);
+  });
+
+  it("is judged by the turning alone, not by a slow frame now and then while the game plays", () => {
+    const { draw } = setUp();
+    turned(draw, 300, 1 / 30, 0, () => false);
+    expect(share(turned(draw, 28, 1 / 60, 300))).toBe(1);
+  });
+
+  it("is empty for who has joined and is not in the round yet, not what the player before saw", () => {
+    const { stage, draw, clearings } = setUp();
+    draw(1, 500);
+    expect([draw(mockAbsent, 500), stage.eyesDrawn, clearings()]).toEqual([true, null, 1]);
+    expect(draw(mockAbsent, 500)).toBe(false);
+    expect([draw(1, 500), stage.eyesDrawn]).toEqual([true, { player: 1 }]);
   });
 
   it("is of the player chosen and of the moment shown, at once, also then", () => {

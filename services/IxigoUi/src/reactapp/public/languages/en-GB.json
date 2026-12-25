@@ -53,7 +53,8 @@
         "label": "What {{name}} sees",
         "larger": "Make it larger",
         "smaller": "Make it smaller",
-        "close": "Close: a click on a player's card shows it again"
+        "close": "Close: a click on a player's card shows it again",
+        "none": "{{name}} is not in the game at this moment"
       },
       "real": {
         "waiting": "This map's real walls are waiting to be made: the replay shows them by itself when they are ready.",

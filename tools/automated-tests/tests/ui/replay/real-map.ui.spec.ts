@@ -20,6 +20,7 @@ test.use({ launchOptions: { args: ['--enable-gpu', ...(process.env.IXIGO_TESTS_H
 const lake = DEMOS.lakeNew
 const mirage = DEMOS.mirageFit
 const vertigo = DEMOS.vertigo
+const bank = DEMOS.bank
 /** Frames (8 a second) a player's floor must have been the same around a moment. */
 const SETTLED = 7
 
@@ -166,6 +167,56 @@ test.describe('on a PC', () => {
     expect(grounded / spots, 'the ground at the players\' feet').toBeGreaterThan(0.85)
   })
 
+  test('everybody stands on the ground that is drawn, between walls cut over their heads, also with the floors apart', async ({ request, replayPage }) => {
+    test.setTimeout(120_000)
+    const median = (numbers: number[]) => numbers.toSorted((a, b) => a - b).at(Math.floor(numbers.length / 2))!
+    // One floor, where nothing is over anybody
+    const flat = (await waitForReplay(request, mirage.file)).json as IReplay
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(mirage.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    const under: number[] = []
+    const walls: number[] = []
+    for (const frame of framesInPlay(flat, 8)) {
+      await replayPage.threeAt(tickOf(flat, frame), flat.demo.tickRate)
+      for (const p of livingAt(flat, frame)) {
+        under.push(...(await replayPage.topsAt([[p.x, p.y]])).map((top) => top - p.z))
+        const around = Array.from({ length: 21 * 21 }, (_, i): [number, number] => [p.x + 24 * ((i % 21) - 10), p.y + 24 * (Math.floor(i / 21) - 10)])
+        walls.push(...(await replayPage.topsAt(around)).map((top) => top - p.z))
+      }
+    }
+    expect(under.length).toBeGreaterThan(20)
+    expect(Math.abs(median(under)), 'the ground under their feet, in game units').toBeLessThan(6)
+    // The walls are cut 110 over the ground: around them there are some as high as that, and few higher
+    const seen = walls.filter((height) => height > -1000)
+    expect(seen.filter((height) => height > 70 && height < 125).length / seen.length, 'walls higher than a player').toBeGreaterThan(0.03)
+
+    // The house on Lake, its floors apart: who is upstairs stands on the floor that was lifted with them
+    const replay = (await waitForReplay(request, lake.file)).json as IReplay
+    const truth = (await floorTruth(request, (await radarIndex(request))[lake.map], lake.map))!
+    const floors = replay.players.map((_, i) => playerFloors(replay, truth, i))
+    await replayPage.goto(lake.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    await replayPage.apart.click()
+    await replayPage.page.waitForTimeout(700)
+    const upstairs = framesInPlay(replay, 200).flatMap((frame) =>
+      livingAt(replay, frame)
+        .filter((p) => Array.from({ length: 2 * SETTLED + 1 }, (_, i) => floors.at(p.index)!(frame - SETTLED + i)).every((floor) => floor === 1))
+        .map((p) => ({ frame, player: p.index })),
+    )
+    const lifted: number[] = []
+    for (const { frame, player } of upstairs.slice(0, 12)) {
+      const { drawn } = await replayPage.threeAt(tickOf(replay, frame), replay.demo.tickRate)
+      const man = drawn.living.find((one) => one.player === player)!
+      lifted.push((await replayPage.topsAt([[man.at[0], man.at[1]]]))[0] - (man.at[2] - OVER_GROUND))
+    }
+    expect(lifted.length).toBeGreaterThan(5)
+    expect(Math.abs(median(lifted)), 'the upper floor under who is upstairs, pulled up with them').toBeLessThan(30)
+  })
+
   test('the walls drawn are those of the floor that is open, and of the map as it is held, at rest too', async ({ request, replayPage }) => {
     const replay = (await waitForReplay(request, lake.file)).json as IReplay
     const entry = (await radarIndex(request))[lake.map]
@@ -271,6 +322,51 @@ test.describe('on a PC', () => {
     expect(under.length, 'players on the lower floor').toBeGreaterThan(20)
     // The others are in the open there, in plain sight
     expect(under.filter(Boolean).length / under.length).toBeGreaterThan(0.7)
+  })
+
+  test('who is hidden under a floor stays faint in a jump and on a box', async ({ request, replayPage }) => {
+    const replay = (await waitForReplay(request, bank.file)).json as IReplay
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(bank.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    await replayPage.floor(1).click()
+    // Under the bank's roof, on their way over its counters
+    const player = 4
+    for (let frame = 3470; frame <= 3494; frame += 2) {
+      const { drawn } = await replayPage.threeAt(tickOf(replay, frame), replay.demo.tickRate)
+      expect(drawn.living.find((man) => man.player === player)?.isElsewhere, `frame ${frame}, ${replay.players.at(player)!.z.at(frame)} high`).toBe(true)
+    }
+  })
+
+  test('who has joined and is not in the round yet sees nothing, and not what the player before them saw', async ({ request, replayPage }) => {
+    const bare = DEMOS.cobblestoneCsgo
+    const replay = (await waitForReplay(request, bare.file)).json as IReplay
+    // Somebody has a card while they are not in the game: neither alive, nor killed since the round began
+    const isWaiting = (index: number, frame: number) => {
+      const p = replay.players.at(index)!
+      const start = replay.rounds.findLast((round) => round.startTick <= tickOf(replay, frame))!.startTick
+      return p.alive.at(frame) !== 1 && !replay.kills.some((kill) => kill.victim === index && kill.tick >= start && kill.tick <= tickOf(replay, frame))
+    }
+    replayPage.useRealMaps()
+    await replayPage.goto(bare.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    const frame = 400
+    await replayPage.pauseAt(tickOf(replay, frame))
+    await replayPage.page.waitForTimeout(300)
+    const cards = await replayPage.cards.evaluateAll((all) => all.map((card) => Number((card as HTMLElement).dataset.player)))
+    const newcomer = cards.find((index) => isWaiting(index, frame))
+    expect(newcomer, 'somebody with a card who is not in the round').toBeDefined()
+    await replayPage.card(livingAt(replay, frame)[0].index).click()
+    await expect.poll(async () => (await replayPage.eyesDrawn())?.player).toBe(livingAt(replay, frame)[0].index)
+    await expect(replayPage.page.getByTestId('replay-eyes-none')).toHaveCount(0)
+    await replayPage.card(newcomer!).click()
+    await expect(replayPage.page.getByTestId('replay-eyes-none')).toBeVisible()
+    expect(await replayPage.eyesDrawn()).toBeNull()
+    const isEmpty = await replayPage.eyes.locator('canvas').evaluate((canvas: HTMLCanvasElement) => canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.every((value) => value === 0))
+    expect(isEmpty, 'nothing of the picture before').toBe(true)
   })
 
   test('the page keeps sixty frames a second with the real map and what a player sees', async ({ replayPage }) => {

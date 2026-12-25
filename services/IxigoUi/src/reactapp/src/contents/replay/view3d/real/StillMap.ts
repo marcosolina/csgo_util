@@ -43,9 +43,6 @@ export interface IStill {
  * with how far away they are, and laid on the canvas at each frame, until the view of them changes.
  */
 export class StillMap {
-  /** The last picture asked for was drawn at once, as while the hand turns the map */
-  isMoving = false;
-  private key = "";
   private kept = "";
   private keptWaves: number | null = null;
   private keptAt = 0;
@@ -58,17 +55,11 @@ export class StillMap {
 
   constructor(private readonly gl: WebGL2RenderingContext) {}
 
-  /** Puts the map on the cleared canvas; `render` draws it where it is told. A view seen for the first time can be another one at the next frame: it is kept from the second on */
+  /** Puts the map on the cleared canvas; `render` draws it where it is told. Kept at once: a hand that turns the map slowly does not move it at every frame */
   draw({ key, waves }: IStill, render: () => void) {
     const { gl } = this;
     // In the canvas's own pixels: on a screen of another scale it has others, though the page has not
     key = `${key}|${gl.drawingBufferWidth}|${gl.drawingBufferHeight}`;
-    this.isMoving = key !== this.key;
-    this.key = key;
-    if (this.isMoving) {
-      render();
-      return;
-    }
     const isOld = waves !== this.keptWaves && performance.now() - this.keptAt >= WAVES_MS;
     if (this.kept !== key || isOld) {
       this.keep(render);

@@ -30,7 +30,10 @@ export class PlayerEyes {
 
   /** Null for somebody not in the game, or not back in it yet */
   at(player: number, tick: number): IEyes | null {
-    const death = this.index.deathsAt(tick).find((d) => d.index === player);
+    const frame = Math.floor(this.index.playersFrameAt(tick));
+    // Who changes sides before the round begins is killed by the game, and back at once
+    const isBackSince = (killed: number) => this.index.replay.players[player]?.alive[frame] === 1 && this.index.tickOfFrame(frame) > killed;
+    const death = this.index.deathsAt(tick).find((d) => d.index === player && !isBackSince(d.tick));
     const eyes = this.seenAt(player, death ? Math.max(this.index.firstTick, death.tick - 1) : tick);
     return eyes && { ...eyes, isAlive: !death };
   }

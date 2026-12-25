@@ -28,6 +28,7 @@ import { Levels } from "./levels";
 import { drawOverEyes, smokeBefore, whiteOf } from "./real/drawEyes";
 import { eyesCamera } from "./real/eyesCamera";
 import { cutFloors, placesBeen } from "./real/cutFloors";
+import { isUnder, Overhead } from "./real/Overhead";
 import { RealMap } from "./real/RealMap";
 import { RealPrograms } from "./real/RealPrograms";
 import { StillMap } from "./real/StillMap";
@@ -131,6 +132,7 @@ export class View3d {
   private real: RealMap | null = null;
   private programs: RealPrograms | null = null;
   private readonly still: StillMap;
+  private overhead: Overhead | null = null;
   private isDisposed = false;
   private readonly eyes: PlayerEyes;
   /** The index of the floor that is open */
@@ -179,6 +181,16 @@ export class View3d {
     return this.real && this.pulled < 1 ? this.inputs.floors[this.open]?.number ?? 0 : null;
   }
 
+  /** Another one when the real map's walls would be drawn otherwise from the same place; 0 without them */
+  get realVersion(): number {
+    return this.real?.version ?? 0;
+  }
+
+  /** The real map is there with all its pictures */
+  get isRealWhole(): boolean {
+    return this.real?.isWhole ?? false;
+  }
+
   /** The real map's walls are drawn anew at every frame, as while the hand turns them */
   get isMapMoving(): boolean {
     return this.real !== null && this.still.isMoving;
@@ -211,6 +223,7 @@ export class View3d {
         onStep,
         onShown: () => {
           this.real = real;
+          this.overhead = new Overhead(this.gl, real);
           onShown?.();
         },
       });
@@ -292,7 +305,7 @@ export class View3d {
       real &&
       (() => {
         const seconds = tick / tickRate;
-        const key = [...Array.from(camera.matrix), above.open, ...(above.lifts ?? []), canvas.width, canvas.height, real.version].join();
+        const key = [...Array.from(camera.matrix), above.open, ...(above.lifts ?? []), real.version].join();
         this.still.draw({ key, waves: real.hasWater ? seconds : null }, () => real.draw(camera.matrix, camera.position, seconds, above));
       });
     this.scene.draw(camera, moment, apart, Math.min(1, change * 4), drawMap ?? undefined);
@@ -374,9 +387,10 @@ export class View3d {
 
   /** Who and what is over the open floor, or hidden under it; on the ground, or with the floors apart, everything is on its own */
   private marksAt(tick: number): IFloorMarks {
-    if (!this.real || this.pulled > 0.5 || this.grids.length < 2) return ONE_FLOOR;
-    // Under the open floor's own ground, not in sight; beside it, as in the street under a roof, they are
-    const markOf = (floor: number, x: number, y: number, z: number): FloorMark => (floor > this.open ? 1 : floor < this.open && this.levels.isCovered(floor, this.open, x, y, z) ? -1 : 0);
+    if (!this.overhead || this.pulled > 0.5 || this.grids.length < 2) return ONE_FLOOR;
+    const tops = this.overhead.at(this.open, { cut: CUT, open: this.open, lifts: null });
+    // Under what is shown of the open floor they are not in sight; beside it, as in the street under a roof, they are
+    const markOf = (floor: number, x: number, y: number, z: number): FloorMark => (floor > this.open ? 1 : floor < this.open && isUnder(tops, x, y, z) ? -1 : 0);
     const point = (x: number, y: number, z: number | null) => (z === null ? 0 : markOf(this.levels.floorAt(x, y, z), x, y, z));
     const now = this.playersTick(tick);
     const frame = Math.floor(this.index.playersFrameAt(tick));

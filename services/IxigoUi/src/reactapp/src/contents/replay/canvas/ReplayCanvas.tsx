@@ -203,6 +203,7 @@ const ReplayCanvas: React.FC<IReplayCanvasProps> = ({ index, clock, radar, radar
     let drawn = "";
     let before = performance.now();
     let open: number | null | undefined;
+    stage?.forgetEyes();
     const draw = () => {
       const now = performance.now();
       // A tab that was hidden comes back after a long time: nothing glides that far at once

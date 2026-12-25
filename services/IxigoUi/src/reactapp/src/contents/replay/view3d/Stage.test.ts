@@ -1,18 +1,26 @@
 import { ReplayIndex } from "../playback/replayIndex";
 import { IRealMap, RealMapAway } from "../../../services/real-maps";
 import { IRealSource, RealNews, Stage } from "./Stage";
-import { IFloorsShown, IView3dInputs } from "./View3d";
+import { IFloorsShown, IFrame, IView3dInputs } from "./View3d";
 
 const mockMade: unknown[] = [];
 /** The real maps the views were given */
 const mockReal: unknown[] = [];
 let mockFails = false;
+/** Whose eyes were drawn, and when; and how the view says the map is */
+const mockEyes: [number, number][] = [];
+const mockMap = { isMapMoving: false, isRealWhole: true, realVersion: 7 };
 jest.mock("./View3d", () => ({
   View3d: function MockView3d(this: Record<string, unknown>, gl: unknown) {
     mockMade.push(gl);
     this.dispose = () => undefined;
     this.pull = () => false;
     this.prepareReal = () => undefined;
+    Object.defineProperties(this, { isMapMoving: { get: () => mockMap.isMapMoving }, isRealWhole: { get: () => mockMap.isRealWhole }, realVersion: { get: () => mockMap.realVersion } });
+    this.drawEyes = (_target: unknown, player: number, { tick }: { tick: number }) => {
+      mockEyes.push([player, tick]);
+      return { player };
+    };
     this.setReal = async (map: unknown, _isWaitedFor: unknown, { onShown }: { onShown: () => void }) => {
       if (mockFails) throw new Error("no room on the graphics card");
       mockReal.push(map);
@@ -268,5 +276,76 @@ describe("the map's real walls", () => {
     stage.dispose();
     await settle();
     expect([asked[0].aborted, real]).toEqual([true, ["loading"]]);
+  });
+});
+
+describe("what a player sees", () => {
+  const size = { width: 800, height: 600 };
+  const setUp = () => {
+    jest.useFakeTimers();
+    mockEyes.length = 0;
+    Object.assign(mockMap, { isMapMoving: false, isRealWhole: true, realVersion: 7 });
+    const stage = new Stage(canvasWithMemory().element, {} as ReplayIndex, {} as IView3dInputs, () => undefined);
+    stage.show(true);
+    stage.look(true);
+    jest.advanceTimersByTime(100);
+    stage.advance(1, FLOORS);
+    const target = document.createElement("canvas");
+    Object.defineProperties(target, { clientWidth: { value: 480 }, clientHeight: { value: 270 } });
+    const draw = (player: number, tick: number, { playing = false, since = 1 / 60 } = {}) => {
+      const before = mockEyes.length;
+      stage.drawEyes(target, player, { tick, playing, speed: 1, since, canvas: size } as unknown as IFrame);
+      return mockEyes.length > before;
+    };
+    return { stage, draw };
+  };
+  afterEach(() => jest.useRealTimers());
+
+  /** Turns the map while the game goes on, so many frames; which of them had the picture drawn */
+  const turned = (draw: ReturnType<typeof setUp>["draw"], frames: number, since: number, from = 0) => {
+    mockMap.isMapMoving = true;
+    return Array.from({ length: frames }, (_, i) => draw(1, 1000 + from + i, { playing: true, since }));
+  };
+  const share = (drawn: boolean[]) => drawn.filter(Boolean).length / drawn.length;
+
+  it("is drawn anew when anything of it changes, and not while nothing does", () => {
+    const { stage, draw } = setUp();
+    expect([draw(1, 500), draw(1, 500), draw(1, 508), draw(2, 508), draw(2, 508)]).toEqual([true, false, true, true, false]);
+    // More of the map's pictures have come
+    mockMap.realVersion++;
+    expect(draw(2, 508)).toBe(true);
+    // The browser has emptied the canvases
+    stage.forgetEyes();
+    expect(draw(2, 508)).toBe(true);
+  });
+
+  it("is drawn at every frame while the map is turned, on a graphics card that does both", () => {
+    const { draw } = setUp();
+    expect(share(turned(draw, 200, 1 / 60))).toBe(1);
+  });
+
+  it("is drawn less often while the map is turned when that is too much, no less than at every third frame", () => {
+    const { draw } = setUp();
+    turned(draw, 30, 1 / 45);
+    expect(share(turned(draw, 28, 1 / 60, 30))).toBeCloseTo(1 / 2);
+    turned(draw, 300, 1 / 45, 100);
+    expect(share(turned(draw, 30, 1 / 45, 500))).toBeCloseTo(1 / 3);
+    // The map standing still again
+    mockMap.isMapMoving = false;
+    expect([draw(1, 2000, { playing: true }), draw(1, 2001, { playing: true })]).toEqual([true, true]);
+  });
+
+  it("is of the player chosen and of the moment shown, at once, also then", () => {
+    const { draw } = setUp();
+    turned(draw, 300, 1 / 45);
+    expect([draw(2, 3000), draw(3, 3000), draw(3, 3100), draw(3, 3200), draw(1, 3200, { playing: true })]).toEqual([true, true, true, true, true]);
+  });
+
+  it("is not judged by the long frames of loading", () => {
+    const { draw } = setUp();
+    mockMap.isRealWhole = false;
+    turned(draw, 300, 1 / 20);
+    mockMap.isRealWhole = true;
+    expect(share(turned(draw, 100, 1 / 60, 300))).toBe(1);
   });
 });

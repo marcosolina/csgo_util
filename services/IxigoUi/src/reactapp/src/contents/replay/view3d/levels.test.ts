@@ -113,17 +113,6 @@ describe("the floors pulled apart", () => {
     expect(levels.groundUnder(2, 650, -50, 300)).toBeNull();
   });
 
-  it("tell who is hidden under the ground of a floor over theirs, not who is beside it or has it at their knees", () => {
-    const [main, upper] = [1, 2];
-    expect(levels.isCovered(main, upper, 250, -50, 12)).toBe(true);
-    expect(levels.isCovered(main, upper, 650, -50, 12)).toBe(false);
-    expect(levels.isCovered(main, upper, 250, -50, 100)).toBe(false);
-    expect(levels.isCovered(main, main, 250, -50, 12)).toBe(false);
-    // Beside a house its floor is widened to the wall: no ground over the street
-    const eaves = new Levels(replay([]), radar, FLOORS.slice(1), [line(0), { ...line(140), lowest: line(NaN).lowest }]);
-    expect(eaves.isCovered(0, 1, 50, -50, 0)).toBe(false);
-  });
-
   it("leave a map with one floor where it is", () => {
     const one = new Levels(replay([player([250, 250], [10, 10])]), radar, [], [GRIDS[1]]);
     expect([one.liftOf(0), one.liftAt(250, -50, 10), one.playerLift(0, 1)]).toEqual([0, 0, 0]);

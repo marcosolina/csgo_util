@@ -14,6 +14,23 @@ const FRAGMENT = `#version 300 es
     gl_FragDepth = texelFetch(depths, at, 0).r;
   }`;
 
+/** A program that draws one triangle over the whole canvas, its colours by `fragment` */
+export const wholeCanvas = (gl: WebGL2RenderingContext, fragment: string): WebGLProgram => {
+  const program = gl.createProgram();
+  if (!program) throw new Error("Real map: the graphics card gave no program");
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) throw new Error("Real map: the graphics card gave no shader");
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`Real map: ${gl.getProgramInfoLog(program)}`);
+  return program;
+};
+
 /** What a picture of the map is of: the same key, the same picture */
 export interface IStill {
   key: string;
@@ -43,6 +60,9 @@ export class StillMap {
 
   /** Puts the map on the cleared canvas; `render` draws it where it is told. A view seen for the first time can be another one at the next frame: it is kept from the second on */
   draw({ key, waves }: IStill, render: () => void) {
+    const { gl } = this;
+    // In the canvas's own pixels: on a screen of another scale it has others, though the page has not
+    key = `${key}|${gl.drawingBufferWidth}|${gl.drawingBufferHeight}`;
     this.isMoving = key !== this.key;
     this.key = key;
     if (this.isMoving) {
@@ -147,18 +167,7 @@ export class StillMap {
 
   private made(): WebGLProgram {
     const { gl } = this;
-    const program = gl.createProgram();
-    if (!program) throw new Error("Real map: the graphics card gave no program");
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-      const shader = gl.createShader(type);
-      if (!shader) throw new Error("Real map: the graphics card gave no shader");
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-      gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`Real map: ${gl.getProgramInfoLog(program)}`);
+    const program = wholeCanvas(gl, FRAGMENT);
     gl.useProgram(program);
     ["colours", "depths"].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
     return program;

@@ -24,6 +24,22 @@ export function requestRealMapFile(request: APIRequestContext, name: string, fil
   return request.get(`${baseOf(route)}/real-maps/${encodeURIComponent(name)}/${file}?v=${encodeURIComponent(stamp)}${part === undefined ? '' : `&part=${part}`}`, { maxRedirects: 0, failOnStatusCode: false })
 }
 
+/** A kind of surface of a real map, by its name in the game, and the boxes it is in: least x, y, z, most x, y, z. */
+export interface ISurface {
+  kind: 'solid' | 'cutout' | 'overlay' | 'water' | 'glass'
+  name: string
+  boxes: [number, number, number, number, number, number][]
+}
+
+/** What a made map is of, as its own file says: where on it something with holes, painted on or wet is to be seen. */
+export async function realMapSurfaces(request: APIRequestContext, name: string): Promise<ISurface[]> {
+  const response = await requestRealMapFile(request, name, 'map.json', await waitForRealMap(request, name))
+  if (response.status() !== 200) throw new Error(`map.json of the real map ${name}: ${response.status()}`)
+  const { materials } = (await response.json()) as { materials: { kind: ISurface['kind']; name: string; squares: number[][] }[] }
+  // Each square has how many triangles are in it before its box, and how many from afar after it
+  return materials.map((m) => ({ kind: m.kind, name: m.name, boxes: m.squares.map((square) => square.slice(1, 7) as ISurface['boxes'][number]) }))
+}
+
 /** Asks for a map until it is there; one that is not is made meanwhile, in a minute or two. */
 export async function waitForRealMap(request: APIRequestContext, name: string, timeoutMs = 10 * 60_000): Promise<string> {
   const ready = await pollUntil(

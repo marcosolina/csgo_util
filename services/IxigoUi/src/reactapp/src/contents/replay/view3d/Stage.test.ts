@@ -355,6 +355,32 @@ describe("what a player sees", () => {
     expect(share(turned(draw, 28, 1 / 60, 300))).toBe(1);
   });
 
+  it("is not judged by a frame or two in which something else held the page up", () => {
+    const { draw } = setUp();
+    let from = 0;
+    const go = (frames: number) => turned(draw, frames, 1 / 60, (from += frames) - frames);
+    const holdUp = (since: number) => draw(1, 1000 + from++, { playing: true, since, isTurned: true });
+    go(10);
+    for (const seconds of [0.08, 0.2, 0.12, 0.5]) {
+      holdUp(seconds);
+      expect(share(go(120))).toBe(1);
+    }
+    // Two of them, one soon after the other
+    holdUp(0.2);
+    go(5);
+    holdUp(0.2);
+    expect(share(go(120))).toBe(1);
+  });
+
+  it("is not left out more often for a frame held up, where every second frame is what the graphics card does", () => {
+    const { draw } = setUp();
+    turned(draw, 30, 1 / 45);
+    turned(draw, 40, 1 / 60, 30);
+    draw(1, 1070, { playing: true, since: 0.2, isTurned: true });
+    turned(draw, 200, 1 / 60, 71);
+    expect(share(turned(draw, 60, 1 / 60, 271))).toBeCloseTo(1 / 2);
+  });
+
   it("is empty for who has joined and is not in the round yet, not what the player before saw", () => {
     const { stage, draw, clearings } = setUp();
     draw(1, 500);

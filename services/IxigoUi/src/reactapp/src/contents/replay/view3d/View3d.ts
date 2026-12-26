@@ -135,8 +135,8 @@ export class View3d {
   private programs: RealPrograms | null = null;
   private readonly still: StillMap;
   private overhead: Overhead | null = null;
-  /** Who is hidden under each open floor, worked out once with what is drawn of it */
-  private readonly hidden = new WeakMap<ITops, Int8Array[]>();
+  /** Every player's marks against each open floor, worked out once with what is drawn of it */
+  private readonly playerMarks = new WeakMap<ITops, Int8Array[]>();
   private isDisposed = false;
   private readonly eyes: PlayerEyes;
   /** The index of the floor that is open */
@@ -283,7 +283,7 @@ export class View3d {
       return { ...man, dead: (tick - death.tick) / tickRate, team: death.team };
     });
     const sources = { tickRate, shapes: frame.shapes, pictures: frame.pictures, levels: this.levels, grids: this.grids, apart, tick };
-    const seenOf = (effect: IEffect) => (this.levels.grenadeFloor(effect.grenade, tick) > this.open && marks !== ONE_FLOOR ? OVER_OPEN : 1);
+    const seenOf = ({ grenade, at }: IEffect) => (marks !== ONE_FLOOR && this.levels.isOver(this.open, this.levels.grenadeFloor(grenade, tick), at.x, at.y) ? OVER_OPEN : 1);
     const burning = (effect: IEffect, ended: boolean) => {
       const fire = fireOf(effect, ended, sources);
       const seen = seenOf(effect);
@@ -387,20 +387,16 @@ export class View3d {
   /** Who and what is over the open floor, or hidden under it; on the ground, or with the floors apart, everything is on its own */
   private marksAt(tick: number): IFloorMarks {
     if (!this.overhead || this.pulled > 0.5 || this.grids.length < 2) return ONE_FLOOR;
-    const tops = this.overhead.at(this.open, { cut: CUT, open: this.open, lifts: null });
+    const { open } = this;
+    const tops = this.overhead.at(open, { cut: CUT, open, lifts: null });
     // Under what is shown of the open floor they are not in sight; beside it, as in the street under a roof, they are
-    const markOf = (floor: number, x: number, y: number, z: number): FloorMark => (floor > this.open ? 1 : floor < this.open && isUnder(tops, x, y, this.levels.groundOf(floor, x, y, z)) ? -1 : 0);
-    let hidden = this.hidden.get(tops);
-    if (!hidden) this.hidden.set(tops, (hidden = this.levels.hiddenUnder(this.open, (x, y, ground) => isUnder(tops, x, y, ground))));
-    const tracks = hidden;
-    const point = (x: number, y: number, z: number | null) => (z === null ? 0 : markOf(this.levels.floorAt(x, y, z), x, y, z));
-    const now = this.playersTick(tick);
+    const isHidden = (x: number, y: number, ground: number) => isUnder(tops, x, y, ground);
+    let marks = this.playerMarks.get(tops);
+    if (!marks) this.playerMarks.set(tops, (marks = this.levels.playerMarks(open, isHidden)));
+    const tracks = marks;
+    const point = (x: number, y: number, z: number | null): FloorMark => (z === null ? 0 : this.levels.markOf(open, this.levels.floorAt(x, y, z), x, y, z, isHidden));
     const frame = Math.floor(this.index.playersFrameAt(tick));
-    const player = (index: number): FloorMark => {
-      const floor = this.levels.playerFloor(index, now);
-      return floor > this.open ? 1 : floor < this.open && tracks[index]?.[frame] === 1 ? -1 : 0;
-    };
-    return { player, point, air: point };
+    return { player: (index) => (tracks[index]?.[frame] ?? 0) as FloorMark, point, air: point };
   }
 
   /** For the tests: the map as it was drawn last, looked at from straight above when they ask */

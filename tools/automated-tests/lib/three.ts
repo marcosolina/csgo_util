@@ -35,8 +35,8 @@ export interface IThreeDrawn {
   outlines: (IStanding & { team: number; ink: number })[]
   /** Fires and scorch marks lying on the ground: the middle of each one's squares, moved with its floor. */
   decals: [number, number, number][]
-  puffs: { at: [number, number, number]; radius: number }[]
-  flames: { at: [number, number, number]; height: number }[]
+  puffs: { at: [number, number, number]; radius: number; opacity: number }[]
+  flames: { at: [number, number, number]; height: number; opacity: number }[]
 }
 
 /** How far apart the floors are pulled, in game units (Marco, 2026-12-22). */

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countShares, drawnMask, entryKeys, floorImage, grow, type Mesh, MeshFit, type Picture, rasterMesh, toPixel } from "./measure.ts";
+import { countShares, drawnMask, entryKeys, floorImage, grow, mainImage, type Mesh, MeshFit, type Picture, rasterMesh, toPixel } from "./measure.ts";
 
 /** A picture filled with one colour, with a rectangle of another */
 function picture(width: number, height: number, fill: number[], block: { x0: number; y0: number; x1: number; y1: number; rgba: number[] }): Picture {
@@ -62,6 +62,10 @@ test("a game position lands on the pixel the viewer draws it on; a two-floor map
   assert.equal(floorImage(r, -600), "de_nuke_lower.png");
   assert.equal(floorImage({ ...r, floors_within: [0, 0, 9, 9] }, -600), "de_nuke.png", "floors of one building: the map's own picture");
   assert.equal(floorImage({ ...r, floors: undefined }, -600), "de_nuke.png");
+  // The picture the positions of its main floor are drawn on: ours on a map whose storeys are drawn all over it
+  const drawn = { ...r, floors: r.floors.map((f) => ({ ...f, image: f.name === "default" ? "de_nuke_main.png" : f.image })) };
+  assert.deepEqual([r, drawn, { ...drawn, floors_within: [0, 0, 9, 9] }, { ...r, floors: undefined }].map(mainImage), ["de_nuke.png", "de_nuke_main.png", "de_nuke.png", "de_nuke.png"]);
+  assert.equal(mainImage(drawn), floorImage(drawn, 0));
 });
 
 test("a demo asks for the entry of its Workshop item first, then the map name (ADR-006)", () => {

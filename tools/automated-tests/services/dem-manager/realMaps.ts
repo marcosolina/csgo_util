@@ -11,8 +11,8 @@ export interface IRealMapAnswer {
   sizes: Record<string, number> | null
 }
 
-/** The real maps the page's checks look at: three floors, a Workshop item's; one floor, the game's own; one without a radar; and two with two floors, one of them under slabs nobody walks on, or with boxes under them. Before them the one that is made again for an arriving demo. */
-export const REAL_MAPS = { arriving: 'de_lake@3070563536', lake: 'de_lake@3219506727', mirage: 'de_mirage', cobblestone: 'de_cbble_csgo@3070293560', vertigo: 'de_vertigo', bank: 'de_bank@3070581293' } as const
+/** The real maps the page's checks look at: three floors, a Workshop item's; one floor, the game's own; one without a radar; two with two floors, one of them under slabs nobody walks on, or with boxes under them; and three whose floors we draw. Before them the one that is made again for an arriving demo. */
+export const REAL_MAPS = { arriving: 'de_lake@3070563536', lake: 'de_lake@3219506727', mirage: 'de_mirage', cobblestone: 'de_cbble_csgo@3070293560', vertigo: 'de_vertigo', bank: 'de_bank@3070581293', museum: 'cs_museum_d@3276538015', safehouse: 'de_safehouse@3070550406', westwood: 'de_westwood@3108198185' } as const
 
 const baseOf = (route: 'direct' | 'forwarder') => (route === 'direct' ? settings().demManager : `${settings().ui}/services/ixigo-dem-manager/demmanager`)
 

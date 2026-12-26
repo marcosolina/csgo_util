@@ -105,6 +105,9 @@ export const toPixel = (r: { pos_x: number; pos_y: number; scale: number }, x: n
 export const floorImage = (r: RadarNumbers, z: number): string =>
   (r.floors_within ? undefined : r.floors?.find((f) => z >= f.altitude_min && z < f.altitude_max)?.image) ?? r.image;
 
+/** The main floor's picture: the entry's own, but on a map whose storeys draw-floors.ts drew all over it */
+export const mainImage = (r: RadarNumbers): string => (r.floors_within ? undefined : r.floors?.find((f) => f.name === "default")?.image) ?? r.image;
+
 /** The entries a demo asks for, in the viewer's order (ADR-006): `<map>@<item>` per Workshop id in `addons`, then `<map>` */
 export const entryKeys = (map: string, addons: string | null | undefined): string[] => [
   ...(addons ?? "")

@@ -139,26 +139,50 @@ export const RADAR_FIXES: ReadonlyArray<{ map: string; workshopId?: string; pos_
   },
 ];
 
-/** A storey of a building: its name as the game names a map's floors (`default` is the main one) and its ground's heights */
+/** A storey of a map: its name as the game names a map's floors (`default` is the main one) and its ground's heights */
 export interface DrawnStorey {
   name: string;
   from: number;
   to: number;
+  /** What the radar's picture already shows: it keeps that picture, and none is drawn for it */
   onRadar?: boolean;
+  /** On a map whose radar shows the highest storey: not this one, whatever is under it (Assault's roof) */
+  notOnRadar?: boolean;
 }
 
-/**
- * Buildings with several storeys on a map whose radar is one picture: radars/draw-floors.ts draws a picture for each
- * storey from the navigation mesh, inside `walls` (left, top, right, bottom, in pixels of the radar). The storeys go
- * from the lowest up; `site`, in pixels too, keeps the bomb site as the radar draws it, on the main one. A storey that
- * is `onRadar` is what the radar's picture already shows: it keeps that picture, and none is drawn for it.
- */
-export const DRAWN_FLOORS: ReadonlyArray<{ map: string; workshopId: string; walls: readonly [number, number, number, number]; site?: readonly [number, number, number, number]; storeys: readonly DrawnStorey[]; reason: string }> = [
+type Box = readonly [left: number, top: number, right: number, bottom: number];
+
+/** A map with several storeys whose radar is one picture */
+export interface DrawnMap {
+  map: string;
+  /** Its Workshop item; none for the game's own map */
+  workshopId?: string;
+  /** The building the storeys are of, in pixels of the radar: the rest of the map is one ground. None when they are all over the map. In fours, the squares the viewer compares the storeys by (keepApart in draw-floors.ts) */
+  walls?: Box;
+  /** The bomb site, in pixels too: on the main storey it stays as the radar draws it */
+  site?: Box;
+  /**
+   * The radar shows the highest storey wherever there are several: that one keeps the radar's picture there, and only
+   * the others are drawn. Without it the storeys are drawn whole, inside `walls`
+   */
+  radarShowsHighest?: boolean;
+  /** But not everywhere: the places, in pixels too, where it shows another storey by name, as a room drawn without its roof */
+  radarShows?: ReadonlyArray<{ within: Box; storey: string }>;
+  /** Drawn before the storeys were kept apart square by square (iteration 23), where it changes next to nothing: its pictures stay as they were */
+  asBefore?: boolean;
+  /** From the lowest up */
+  storeys: readonly DrawnStorey[];
+  reason: string;
+}
+
+/** The maps radars/draw-floors.ts draws a picture of each storey for, from the navigation mesh */
+export const DRAWN_FLOORS: readonly DrawnMap[] = [
   ...["3219506727", "3070563536"].map((workshopId) => ({
     map: "de_lake",
     workshopId,
     walls: [419, 592, 565, 785] as const,
     site: [460, 636, 524, 715] as const,
+    asBefore: true,
     storeys: [
       { name: "lower", from: -400, to: -150 },
       { name: "default", from: -150, to: 20 },
@@ -171,27 +195,176 @@ export const DRAWN_FLOORS: ReadonlyArray<{ map: string; workshopId: string; wall
     workshopId: "3070581293",
     // The roof takes 325, 411, 556, 630: a little more, since the 3D view draws the ground 48 units (12 pixels) wider
     walls: [310, 396, 572, 646],
+    asBefore: true,
     storeys: [
       { name: "default", from: -200, to: 80, onRadar: true },
       { name: "higher1", from: 80, to: 400 },
     ],
     reason: "the bank: its roof (123 and up) over the inside, which the radar shows, at the street's height; in nine of our games 29% of the positions are in or on it, and a third of those on the roof (IX-115)",
   },
+  {
+    map: "cs_museum_d",
+    workshopId: "3276538015",
+    walls: [400, 324, 684, 564],
+    storeys: [
+      { name: "default", from: -400, to: 64 },
+      { name: "higher1", from: 64, to: 400 },
+    ],
+    reason: "the museum: the gallery round the hall (144 and up) over the ground floor (-64 to 0), with the station north of it (-300 to -190); the radar is too dark there to tell them apart; 64% of the positions of a game are in it, over half of those in the gallery (IX-139)",
+  },
+  {
+    map: "de_safehouse",
+    workshopId: "3070550406",
+    walls: [368, 464, 648, 708],
+    storeys: [
+      { name: "default", from: 0, to: 330, onRadar: true },
+      { name: "higher1", from: 330, to: 480 },
+    ],
+    reason: "the house: upstairs with its verandas and the garage's roof (330 and up) over the rooms the radar shows; 56% of the positions of a game are in it, two thirds of those upstairs (IX-139)",
+  },
+  {
+    map: "cs_assault",
+    workshopId: "3070594412",
+    radarShowsHighest: true,
+    storeys: [
+      { name: "default", from: -1000, to: -700 },
+      { name: "higher1", from: -700, to: -500 },
+      { name: "higher2", from: -500, to: -300, notOnRadar: true },
+    ],
+    reason: "the warehouse and the street, the gangways, the offices and the road bridge over them, and the warehouse's roof, which the radar leaves out; a game's positions: 56%, 31% and 13% (IX-139)",
+  },
+  {
+    map: "cs_agency",
+    workshopId: "3070584943",
+    radarShowsHighest: true,
+    storeys: [
+      { name: "default", from: 200, to: 450 },
+      { name: "higher1", from: 450, to: 600 },
+    ],
+    reason: "the lower level, and the offices with the gallery over it; a game's positions: 39% and 61% (IX-139)",
+  },
+  {
+    map: "de_westwood",
+    workshopId: "3108198185",
+    radarShowsHighest: true,
+    storeys: [
+      { name: "default", from: 0, to: 130 },
+      { name: "higher1", from: 130, to: 420 },
+    ],
+    reason: "the street and the inside of the houses, and the balconies, the upper rooms and the roofs, which are what the radar shows; a game's positions: 59% and 41% (IX-139)",
+  },
+  {
+    map: "cs_minecraft_landscape",
+    workshopId: "3095875614",
+    radarShowsHighest: true,
+    storeys: [
+      { name: "lower", from: 300, to: 495 },
+      { name: "default", from: 495, to: 1100 },
+    ],
+    reason: "the tunnels, of which the radar shows nothing, under the land; 11% of a game's positions are in them (IX-139)",
+  },
+  {
+    map: "de_overpass",
+    walls: [400, 12, 608, 280],
+    radarShowsHighest: true,
+    storeys: [
+      { name: "lower", from: -50, to: 380 },
+      { name: "default", from: 380, to: 600 },
+    ],
+    reason: "bomb site A over the way under it; Valve's radar shows both levels, tinted; 22% of a game's positions are inside these walls, two thirds of those under the site (IX-139)",
+  },
+  {
+    map: "ar_dizzy",
+    workshopId: "3070553020",
+    radarShowsHighest: true,
+    storeys: [
+      { name: "default", from: 7900, to: 8140 },
+      { name: "higher1", from: 8140, to: 8500 },
+    ],
+    reason: "the lower ground with the passages (7980 to 8130), and the platform (8190) and the two roofs (8330 to 8400) over them; two positions in three of a game are on the lower one, and 8% have the other over them (IX-139)",
+  },
+  {
+    map: "gd_rialto",
+    workshopId: "3085490518",
+    radarShowsHighest: true,
+    storeys: [
+      { name: "default", from: 0, to: 340 },
+      { name: "higher1", from: 340, to: 700 },
+    ],
+    reason: "the streets and the rooms, and the roofs (360 and 500) over the two rows of houses; 5% of a game's positions are in the rooms under them, 4% on them (IX-139)",
+  },
+  {
+    map: "cs_rush_d",
+    workshopId: "3077752384",
+    radarShowsHighest: true,
+    storeys: [
+      { name: "default", from: -200, to: 40 },
+      { name: "higher1", from: 40, to: 260 },
+    ],
+    reason: "the ground and the lower rooms, and the upper rooms, the balconies and the roofs (60 to 200); a game's positions: 80% and 20% (IX-139)",
+  },
+  {
+    map: "de_stmarc",
+    workshopId: "3070562370",
+    walls: [700, 588, 852, 732],
+    storeys: [
+      { name: "default", from: 0, to: 120, onRadar: true },
+      { name: "higher1", from: 120, to: 260 },
+    ],
+    reason: "the house with the lorry in it, whose inside the radar shows (20 to 40), and its upstairs (180 to 200); in a game half of the positions in it are upstairs (IX-139)",
+  },
+  {
+    map: "de_highland",
+    workshopId: "3150246494",
+    walls: [208, 140, 320, 252],
+    storeys: [
+      { name: "lower", from: 300, to: 480 },
+      { name: "default", from: 480, to: 780, onRadar: true },
+      { name: "higher1", from: 780, to: 1030 },
+    ],
+    reason: "the temple: the passages (440) under its platform (680), which the radar shows, and a pagoda's roof (980); a game's positions in it: 13%, 70% and 17% (IX-139)",
+  },
+  {
+    map: "de_codewise_cs2",
+    workshopId: "3100864853",
+    radarShowsHighest: true,
+    // The room with the northern bomb site (36), under flat roofs one can walk on (303 to 413)
+    radarShows: [{ within: [401, 485, 722, 573], storey: "lower" }],
+    // Part of the mesh is a flat sheet at 964 that ends in a straight line across the map, where nobody ever is: no ground of any storey
+    storeys: [
+      { name: "lower", from: -500, to: 100 },
+      { name: "default", from: 100, to: 400 },
+      { name: "higher1", from: 400, to: 900, notOnRadar: true },
+    ],
+    reason: "a tower: the street (-384), which goes on under the building, the main storey with the bomb site (320), which the radar shows, and its pitched roof (420 at the edge to 640), which it does not; a game's positions: about 30%, 40% and 30% (IX-139)",
+  },
 ];
 
-/** The entry an alias copies: the item's entry, plain or `<map>@<item>`, never a copy; undefined when it is not there */
-export function aliasTarget(index: Index, alias: { map: string; workshopId: string }): string | undefined {
-  for (const key of [alias.map, itemKey(alias.map, alias.workshopId)]) {
-    if (index[key]?.workshop_id === alias.workshopId && index[key].alias_of === undefined) return key;
+/**
+ * The floors of our own (DRAWN_FLOORS) in the entry a map had go into its new one, until they are drawn again on the new
+ * picture. A map the game has come to ship with floors keeps the game's. Returns what there is to do, for whoever extracts.
+ */
+export function keepDrawnFloors(map: string, entry: IndexEntry, old: IndexEntry | undefined, drawn = DRAWN_FLOORS): string[] {
+  if (!drawn.some((d) => d.map === map && d.workshopId === entry.workshop_id)) return [];
+  if (entry.floors) return ["has floors from the game now: take it out of DRAWN_FLOORS (tools/lib/maps.ts)"];
+  if (old?.floors && old.workshop_id === entry.workshop_id) {
+    entry.floors = old.floors;
+    if (old.floors_within) entry.floors_within = old.floors_within;
   }
-  return undefined;
+  return ["has floors of our own: run radars/draw-floors.ts again"];
+}
+
+/** The entry of a map: its item's, plain or `<map>@<item>`, or without an item the official map's; never an alias's copy, undefined when it is not there */
+export function entryKeyOf(index: Index, { map, workshopId }: { map: string; workshopId?: string }): string | undefined {
+  const keys = workshopId === undefined ? [map] : [map, itemKey(map, workshopId)];
+  return keys.find((key) => index[key] !== undefined && index[key].workshop_id === workshopId && index[key].alias_of === undefined);
 }
 
 /** Writes each alias whose item's entry is in the index; returns the aliases written */
 export function addAliases(index: Index, aliases = ALIASES): string[] {
   const written: string[] = [];
   for (const a of aliases) {
-    const target = aliasTarget(index, a);
+    const target = entryKeyOf(index, a);
     if (!target) continue;
     const existing = index[a.alias];
     if (existing && existing.alias_of === undefined && originOf(existing).source === "official") continue;

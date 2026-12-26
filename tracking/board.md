@@ -1,10 +1,10 @@
 # Board
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## Current iteration
 
-**Iteration 23: the floors of Museum, and of seven maps like it (IX-138). Plan approved by Marco on 2026-12-25 ("I approve the plan, add codewise and include overpass"); no code written yet, the work goes on on the PC with the graphics card.** Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise and Overpass get their floors to choose from, in 2D and in 3D, as Lake and Bank have. Before 21. [Iteration file](iterations/iteration-23-more-floors.md). Research: [IX-139](research/IX-139-maps-with-storeys.md).
+**Iteration 23: the floors of Museum, and of twelve maps like it (IX-138). Written, reviewed and evaluated on 2026-12-25 and 26, released on 2026-12-26 at Marco's word of the night ("if everything passes, commit, push, raise the PR and merge it"); closes after his checklist.** Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise, Overpass, Dizzy, Rialto, Rush, St. Marc and Highland have their floors to choose from, in 2D and in 3D, as Lake and Bank do; the last five were added by Marco the same day, after a look at every CS2 map on the live site. Plan approved by Marco on 2026-12-25 ("I approve the plan, add codewise and include overpass"). The code review's four findings fixed; two evaluation rounds: round 1 failed on two points (27 of 21,579 dots full on a floor their player was not on, and no check of the 3D view's floor buttons on the new maps), both fixed; round 2 passed, with the whole default suite (862 tests). What it noted besides is IX-143. Then 21 (the services secured), as before. [Iteration file](iterations/iteration-23-more-floors.md). Research: [IX-139](research/IX-139-maps-with-storeys.md).
 
 **Iteration 18: the replay in 3D on the map's real geometry, and what a selected player sees (IX-018, IX-020). Plan approved by Marco on 2026-12-25, both releases written, reviewed and evaluated the same night, live since 2026-12-25 at Marco's word (PR #224, Jenkins #34, full); the faults rounds 2 and 3 of the evaluation found gone since the same day (PR #225 and PR #226).** Rounds 1 to 3 each failed on five criteria, on less each time; round 4 failed on the suite alone (criterion 9), and Marco had the page released before the suite's gaps were closed ("release now then fix"). Two releases: the real maps first, then the player's eyes with "Watch in CS2", which waits for a try in the game with Marco. Research: [IX-018](research/IX-018-map-geometry.md). [Iteration file](iterations/iteration-18-real-maps.md). The new decision: [ADR-010](decisions/ADR-010-real-maps-on-demand.md). Then 21 (the services secured), 17 and 20.
 
@@ -45,7 +45,7 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | ID | What | Who |
 |---|---|---|
 | IX-127 | Iteration 18: the map builder | Claude |
-| IX-138 | Iteration 23: task 01, the drawing tool, is next | Claude |
+| IX-138 | Iteration 23: released; Marco's checklist | Marco |
 | IX-080 | Iteration 19: live; Marco's checklist, on the next game night (Monday 2026-12-28) | Marco |
 
 ## Iterations
@@ -74,4 +74,4 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | 20 | The whole UI restyled in the style of ixico.com (IX-070, Marco's wish of 2026-12-17): the last iteration, on a branch of its own, thrown away if he does not like it | |
 | 21 | The services secured: what everybody may see stays public, what changes something is protected, and the services recognise each other and refuse calls from outside (IX-133, Marco, 2026-12-25). The analysis and the options first (IX-134), for Marco to choose the way; right after 18, before 17 and 20 (Marco, 2026-12-25) | |
 | 22 | The CS2 server downloads the maps of our demos that it lacks, on request, so that their 3D view can be made there (IX-135), and Chalice, whose item has no navigation mesh (IX-137); how to download first (IX-136), on the test server, then on the live one installed anew (Marco, 2026-12-25). Its place among the others is his to say; proposed after 21, since its new route is one to protect | |
-| 23 | The floors of Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise and Overpass, whose radar is one picture (IX-138, Marco, 2026-12-25); before 21 | Plan approved on 2026-12-25 |
+| 23 | The floors of Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise, Overpass, Dizzy, Rialto, Rush, St. Marc and Highland, whose radar is one picture (IX-138, Marco, 2026-12-25); before 21 | Released on 2026-12-26; closes after Marco's checklist |

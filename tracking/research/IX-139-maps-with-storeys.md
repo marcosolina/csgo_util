@@ -28,14 +28,19 @@ Eight of the nine have storeys our players use. Only Mission has none: what lies
 
 | Map | Workshop item | Walls | Storeys | Drawn |
 |---|---|---|---|---|
-| cs_museum_d | 3276538015 | 400, 325, 682, 562 | `default` −400 to 64, `higher1` 64 to 400 | Both from the mesh, as Lake's house |
-| de_safehouse | 3070550406 | 370, 464, 648, 706 | `default` 0 to 330, `higher1` 330 to 480 | `default` is `onRadar`, as Bank |
-| de_overpass | official | 400, 15, 606, 278 | `lower` −50 to 380, `default` 380 to 600 | The new rule, inside the walls |
+| cs_museum_d | 3276538015 | 400, 324, 684, 564 | `default` −400 to 64, `higher1` 64 to 400 | Both from the mesh, as Lake's house |
+| de_safehouse | 3070550406 | 368, 464, 648, 708 | `default` 0 to 330, `higher1` 330 to 480 | `default` is `onRadar`, as Bank |
+| de_overpass | official | 400, 12, 608, 280 | `lower` −50 to 380, `default` 380 to 600 | The new rule, inside the walls |
 | cs_assault | 3070594412 | whole map | `default` −1000 to −700, `higher1` −700 to −500, `higher2` −500 to −300 | The new rule; the radar does not show `higher2`, the roof |
 | cs_agency | 3070584943 | whole map | `default` 200 to 450, `higher1` 450 to 600 | The new rule |
 | de_westwood | 3108198185 | whole map | `default` 0 to 130, `higher1` 130 to 420 | The new rule |
 | cs_minecraft_landscape | 3095875614 | whole map | `lower` 300 to 495, `default` 495 to 1100 | The new rule |
-| de_codewise_cs2 | 3100864853 | whole map | `lower` −500 to 100, `default` 100 to 440, `higher1` 440 to 900 | The new rule; the heights are a first try |
+| de_codewise_cs2 | 3100864853 | whole map | `lower` −500 to 100, `default` 100 to 400, `higher1` 400 to 900 | The new rule; the radar does not show `higher1`, the roof, and shows `lower` in one room (see the corrections) |
+| ar_dizzy | 3070553020 | whole map | `default` 7900 to 8140, `higher1` 8140 to 8500 | The new rule |
+| gd_rialto | 3085490518 | whole map | `default` 0 to 340, `higher1` 340 to 700 | The new rule |
+| cs_rush_d | 3077752384 | whole map | `default` −200 to 40, `higher1` 40 to 260 | The new rule |
+| de_stmarc | 3070562370 | 700, 588, 852, 732 | `default` 0 to 120, `higher1` 120 to 260 | `default` is `onRadar`, as Safehouse |
+| de_highland | 3150246494 | 208, 140, 320, 252 | `lower` 300 to 480, `default` 480 to 780, `higher1` 780 to 1030 | `default` is `onRadar`, as Safehouse: its radar has 512 pixels, and by the new rule 12% of those on another floor passed for being on −1 |
 
 **The new rule,** pixel by pixel (inside the walls when there are any), from the storeys' ground on the mesh:
 
@@ -48,16 +53,31 @@ A map drawn over its whole picture has no `floors_within` in `radars.json`, like
 
 **What each radar shows.** Safehouse: the ground floor's rooms, so it stays as floor 0. Westwood: the roofs, so the inside of the houses is what has to be drawn. Minecraft: nothing of the tunnels. Overpass: both levels, tinted by Valve. Museum: too dark in the building to tell the storeys apart, so both are drawn; the same rule as the other maps' was tried there and reads worse.
 
-**Codewise is a tower.** The street (−384) goes on under the building as a passage, stairs lead up to the main storey (320), and there is another one over it (440 to 640), with a roof to the north at 640. Part of the mesh is a flat sheet at height 964 that ends in a straight line across the map, where nobody ever is: it must not count as ground when the pictures are drawn.
+**Codewise is a tower.** The street (−384) goes on under the building as a passage, stairs lead up to the main storey (320), and over it is the building's pitched roof (420 at its edge to 640), with flat roofs to the north at 640. Part of the mesh is a flat sheet at height 964 that ends in a straight line across the map, where nobody ever is: it must not count as ground when the pictures are drawn.
+
+## Every map on the live site
+
+Marco, 2026-12-25: "loop through all the CS2 maps we have in live ... and check how many of theses have floors so you can update them". The newest replay of each of the 60 maps of the 542 CS2 games on the live site, asked from dem-manager (11 MB, three minutes; no demo downloaded), measured as above. A map has storeys worth choosing when our players stand both over and under other ground, and not on one bridge alone.
+
+- **Added to the eight:** Dizzy (named by Marco the same day; over other ground 5.9%, under 7.9%), Rialto (2.1%, 4.9%), Rush (1.8%, 5.3%), St. Marc (2.7%, 2.0%, all in one house) and Highland (4.4%, 2.8%, nearly all in its temple).
+- **One bridge or crossing alone,** which most of these radars mark with black stripes; a floor would darken a whole map for it: Italy, Golden, Assembly, Debris, Fachwerk, Cache, Dust2 (Short over the CT side).
+- **Nobody on one of the two levels:** Mission (only roofs over the rooms), Whiterun (nothing used under its high part).
+- **Not to be had:** Pool Day (one place twice, 8,192 units apart), Chalice (no mesh), Coastline and the Cobblestone of CS:GO (no radar).
+- All the others: under 2% over other ground.
+
+## Corrections, found in 3D on the PC with the graphics card
+
+- **Codewise's highest storey is the roof,** and the lit room of the radar, with the bomb site, is the main storey under it: the mock-up had each one's picture on the other. The roof is marked `notOnRadar`, as Assault's, and the limit is 400: 440 cut the roof's lowest part in two (32 changes of floor back within two seconds, 15 at 400).
+- **In one room of Codewise,** the northern bomb site, the radar shows the inside at the street's height (36) and not the flat roofs over it (303 to 413): `radarShows` names such a place.
+- **Nearly black ground.** The page takes two pictures no farther apart than 25 for the same ground, so where a radar is nearly black, "nothing of this storey here" looked the same as the other storey's ground, and whoever stood there passed for being on the floor shown (Codewise 15% of those elsewhere, Minecraft 6%). What is darker than 70 under a storey's ground is now drawn between 50 and 70, its shades kept: 3.7% and 2.4%, and at most 2.2% on the other maps drawn by the rule, but for Dizzy (6.4%, on boxes and rails where the mesh has holes) and Highland's floor −1 (6.5%, a few places at the pagodas' edges: one square of the page is 85 units there).
+- **Squares that even out** (found by the first round of the evaluation). The page compares two pictures by squares of four pixels, by the mean of four of them. At a roof's edge the two can even out though they show other things, and a player who stood in Westwood's street for 20 seconds was a full dot on the roofs' floor too. Counted with the page's own code over one game of each map (two of Westwood), Lake and Bank included: 2,039 of 334,604 times somebody was on another storey, 0.6%, and 4% on Highland, whose walls ended in the middle of a square. Since then the tool keeps such squares apart (`keepApart`), and the walls are in multiples of four (the table above has them so): 194 times are left, none longer than half a second. Not counted: places where neither storey has ground on the mesh (a box, a roof's rail), where the two pictures are the same and the page cannot tell, as on every map with floors; the longest is a player who waits 43 seconds on Assault's roof.
+- **The sheet at 964** disturbs nothing: it is not in the pictures, and the 3D views do not show it. But the limit of 900 that leaves it out leaves out real ground too, at 902 to 932, found by the second round of the evaluation: in our game a player stood on it once, for 6 seconds at a height of 908 (round 6, 32 s), with nothing drawn under them on floor 1 and a full dot on floor 0 as well. A limit between 932 and 964 would take it in (IX-143).
 
 ## Open points
 
-- **Codewise:** the heights between the storeys, on the stairs above all, and whether the sheet at 964 disturbs the page, which reads the mesh by itself (`meshCells`, `cutFloors`, `levels.ts`).
 - **Small pieces:** a table, a crate or a lorry's roof just over a storey's limit is drawn as a speck of the storey above (Agency, Assault).
-- **Overpass is an official map:** an entry of `DRAWN_FLOORS` names a Workshop item today, and `extract-radars.ts` keeps the drawn floors by that item.
 - **Overpass's walls** cut the way down from site A towards the water: in 3D, where the floors are pulled apart, whoever crosses that line changes floor.
 - **Westwood:** 4% of the positions are in upper rooms with a roof over them, on the same floor as the roofs.
-- **3D:** nothing of this was looked at in 3D yet.
 
 ## Sources
 

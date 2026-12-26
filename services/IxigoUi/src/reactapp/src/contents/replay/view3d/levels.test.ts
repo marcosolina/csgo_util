@@ -120,10 +120,25 @@ describe("the floors pulled apart", () => {
     const z = frames.map((f) => (f >= 14 && f < 20 ? 45 : f >= 30 && f < 33 ? 60 : 10));
     const under = new Levels(replay([player(x, z)]), radar, FLOORS, GRIDS);
     // As the open map is drawn: a slab 130 over the ground, from 200 to 300 along x
-    const hidden = under.hiddenUnder(2, (px, _py, ground) => px > 200 && px < 300 && 140 > ground + 116);
-    expect(Array.from(hidden[0])).toEqual(frames.map((f) => (f < 10 ? 0 : 1)));
+    const marks = under.playerMarks(2, (px, _py, ground) => px > 200 && px < 300 && 140 > ground + 116);
+    expect(Array.from(marks[0])).toEqual(frames.map((f) => (f < 10 ? 0 : -1)));
     // Nobody is under the floor they are on
-    expect(Array.from(under.hiddenUnder(1, () => true)[0])).toEqual(frames.map(() => 0));
+    expect(Array.from(under.playerMarks(1, () => true)[0])).toEqual(frames.map(() => 0));
+    // With the lowest open they are over it
+    expect(Array.from(under.playerMarks(0, () => true)[0])).toEqual(frames.map(() => 1));
+  });
+
+  it("are in sight beside the building the floors are of, also while its lowest one is open", () => {
+    // The building goes from 0 to 300 along x: out of it from the 20th frame on, but for a step back in of three
+    const frames = Array.from({ length: 60 }, (_, f) => f);
+    const x = frames.map((f) => (f < 20 || (f >= 40 && f < 43) ? 290 : 310));
+    const z = frames.map(() => 10);
+    const house = { ...radar, floors_within: [0, 0, 300, 100] as [number, number, number, number] };
+    const levels = new Levels(replay([player(x, z)]), house, FLOORS, GRIDS);
+    expect(Array.from(levels.playerMarks(0, () => true)[0])).toEqual(frames.map((f) => (f < 20 ? 1 : 0)));
+    // So is what lies there; upstairs is over the open floor wherever it is, and with storeys all over the map so is the main one
+    expect([levels.markOf(0, 1, 310, -50, 10, () => true), levels.markOf(0, 1, 290, -50, 10, () => true), levels.markOf(0, 2, 310, -50, 140, () => true)]).toEqual([0, 1, 1]);
+    expect(new Levels(replay([]), radar, FLOORS, GRIDS).markOf(0, 1, 310, -50, 10, () => true)).toBe(1);
   });
 
   it("leave a map with one floor where it is", () => {
@@ -179,7 +194,7 @@ describe("who is killed", () => {
     const tick = 1000 + last * 8 + 4;
     const kill = { tick, victim: 0, attacker: null, x: places[last][0], y: -50, z: places[last][1] } as IReplayKill;
     const levels = new Levels(replay([victim], [], [kill]), { ...radar, ...within }, floors, grids);
-    return { lies: [tick, tick + 200].map((t) => levels.playerFloor(0, t)), lifts: Array.from({ length: last * 4 + 4 }, (_, i) => levels.playerLift(0, i / 4)) };
+    return { levels, last, lies: [tick, tick + 200].map((t) => levels.playerFloor(0, t)), lifts: Array.from({ length: last * 4 + 4 }, (_, i) => levels.playerLift(0, i / 4)) };
   };
 
   it("as they land from the floor above lies on the one they came down to, and is there by then, gliding", () => {
@@ -193,6 +208,16 @@ describe("who is killed", () => {
       expect(lifts[lifts.length - 1]).toBeLessThanOrEqual(PULL / 8);
       lifts.slice(1).forEach((lift, i) => expect(Math.abs(lift - lifts[i])).toBeLessThanOrEqual(PULL / 4));
     }
+  });
+
+  it("right as they come to another floor is marked as on it, however short they were there", () => {
+    // Off the upper floor's edge, two frames over the main one's ground
+    const { levels, last } = killedOn([350, 142], [[380, 142], [450, 20], [460, 12]]);
+    const [marks] = levels.playerMarks(1, () => true);
+    const floors = Array.from({ length: last + 1 }, (_, f) => levels.playerFloor(0, 1000 + f * 8));
+    expect(floors.lastIndexOf(2)).toBeGreaterThanOrEqual(last - 3);
+    expect(floors[last]).toBe(1);
+    expect(Array.from(marks).slice(0, last + 1)).toEqual(floors.map((f) => (f === 2 ? 1 : 0)));
   });
 
   it("on a box or a rail the mesh has a hole at lies there, also dropping onto it, not on the ground far below", () => {

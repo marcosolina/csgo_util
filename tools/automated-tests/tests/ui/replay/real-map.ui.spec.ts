@@ -569,6 +569,8 @@ test.describe('on a PC', () => {
   })
 
   test('who has joined and is not in the round yet sees nothing, and not what the player before them saw', async ({ request, replayPage }) => {
+    // Half a minute of it is the map coming; twice that while the PC is in use
+    test.setTimeout(120_000)
     const bare = DEMOS.cobblestoneCsgo
     const replay = (await waitForReplay(request, bare.file)).json as IReplay
     // Somebody has a card while they are not in the game: neither alive, nor killed since the round began

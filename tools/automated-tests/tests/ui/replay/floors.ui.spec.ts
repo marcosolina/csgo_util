@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { test, expect } from '../../../fixtures/test'
-import { DEMOS } from '../../../lib/demos'
+import { DEMOS, REPLAY_DEMOS } from '../../../lib/demos'
 import { floorTruth, type IFloorTruth, type Mark } from '../../../lib/mapFloors'
 import { distanceToTrunk, radarToCanvas, readFrame, type IDot } from '../../../lib/probe/frame'
 import { deathsSoFar, framesInPlay, livingAt, tickOf, type IReplay } from '../../../lib/replay'
@@ -17,7 +17,7 @@ const TOLERANCE_PX = 0.5
 /** Frames in half a second (8 a second): a mark lasts at least this long, so a place is checked where nothing changes around it. */
 const HOLD = 4
 
-const games = { vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, train: DEMOS.train, bank: DEMOS.bank, lake: DEMOS.lakeNew, 'the older lake': DEMOS.lakeOld }
+const games = { vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, train: DEMOS.train, bank: DEMOS.bank, lake: DEMOS.lakeNew, 'the older lake': DEMOS.lakeOld, museum: REPLAY_DEMOS.museum, safehouse: REPLAY_DEMOS.safehouse, westwood: REPLAY_DEMOS.westwood }
 
 async function load(request: Parameters<typeof radarIndex>[0], demo: (typeof games)[keyof typeof games]) {
   const replay = (await waitForReplay(request, demo.file)).json as IReplay
@@ -53,6 +53,7 @@ for (const [name, demo] of Object.entries(games)) {
     const { replay, entry, truth } = await load(request, demo)
     await open(replayPage, demo.file)
     await expect(replayPage.floors.getByRole('button')).toHaveText([...truth.numbers].reverse().map((n) => (n < 0 ? `\u2212${-n}` : String(n))))
+    await expect(replayPage.map, 'the main floor first').toHaveAttribute('data-floor', '0')
 
     const seen = new Set<Mark>()
     for (const shown of truth.numbers) {
@@ -87,56 +88,101 @@ for (const [name, demo] of Object.entries(games)) {
   })
 }
 
-test("Bank's roof is floor 1, the street and the inside of the bank floor 0, each with its own picture", async ({ request, replayPage }) => {
-  // Measured on nine games (IX-116), not read from radars.json: the bank's roof is 123 and more high, its inside about 0
-  const isAtTheBank = ({ x, y }: { x: number; y: number }) => x > -690 && x < 210 && y > -1015 && y < -160
-  const ROOF = 120
-  const INSIDE = 40
-  const replay = (await waitForReplay(request, DEMOS.bank.file)).json as IReplay
-  const entry = new Map(Object.entries(await radarIndex(request))).get('de_bank')!
-  await open(replayPage, DEMOS.bank.file)
-  await expect(replayPage.floors.getByRole('button')).toHaveText(['1', '0'])
+interface IStoreys {
+  what: string
+  demo: { file: string; map: string }
+  /** Where they are over each other, in game units: from x, to x, from y, to y. */
+  place: [number, number, number, number]
+  /** Who is higher than this is on floor 1, who is lower than that on floor 0. */
+  over: number
+  under: number
+  /** The floors whose picture is drawn from their ground; the other one is the radar as it is, or as it shows that floor. */
+  drawn: number[]
+  /** A moment somebody stands long where the two pictures nearly even out, and how high: they were a dot on both (IX-138). */
+  edge?: { round: number; seconds: number; at: [number, number, number]; lasts: number }
+}
 
-  const both = framesInPlay(replay, 400).filter((f) => {
-    const atTheBank = livingAt(replay, f).filter(isAtTheBank)
+// Measured on our games (IX-116, IX-139), not read from radars.json
+const STOREYS: IStoreys[] = [
+  { what: "Bank's roof is floor 1, the street and the inside of the bank floor 0", demo: DEMOS.bank, place: [-690, 210, -1015, -160], over: 120, under: 40, drawn: [1] },
+  { what: "Museum's gallery is floor 1, its hall and the station floor 0", demo: REPLAY_DEMOS.museum, place: [-880, 700, 520, 1850], over: 110, under: 10, drawn: [0, 1] },
+  { what: "Safehouse's upstairs, its verandas and the garage's roof are floor 1, its rooms floor 0", demo: REPLAY_DEMOS.safehouse, place: [1440, 2680, -530, 545], over: 390, under: 275, drawn: [1] },
+  { what: "Westwood's balconies and roofs are floor 1, its street and the inside of the houses floor 0", demo: REPLAY_DEMOS.westwood, place: [-376, 3192, -1000, 2568], over: 190, under: 75, drawn: [0], edge: { round: 2, seconds: 21, at: [1603, -662, 34], lasts: 18 } },
+]
+
+for (const { what, demo, place, over, under, drawn, edge } of STOREYS) {
+  test(`${what}, each with its own picture`, async ({ request, replayPage }) => {
+    test.setTimeout(90_000)
+    const isThere = ({ x, y }: { x: number; y: number }) => x > place[0] && x < place[1] && y > place[2] && y < place[3]
+    const replay = (await waitForReplay(request, demo.file)).json as IReplay
+    const entry = new Map(Object.entries(await radarIndex(request))).get(demo.map)!
+    await open(replayPage, demo.file)
+    await expect(replayPage.floors.getByRole('button')).toHaveText(['1', '0'])
+
     // For a second already, so that no mark is about to change
-    const stays = (index: number, is: (z: number) => boolean) => [-8, -4, 0, 4, 8].every((d) => is(replay.players.at(index)!.z.at(f + d) ?? NaN))
-    return atTheBank.some((p) => stays(p.index, (z) => z > ROOF)) && atTheBank.some((p) => stays(p.index, (z) => z < INSIDE))
-  })
-  expect(both.length, 'moments with somebody on the roof and somebody inside').toBeGreaterThan(5)
-  const moments = both.filter((_, i) => i % Math.ceil(both.length / 6) === 0)
-  for (const shown of [0, 1]) {
-    await replayPage.floor(shown).click()
-    let [above, below] = [0, 0]
-    for (const f of moments) {
-      const drawn = readFrame(await replayPage.frameAt(tickOf(replay, f)))
-      const toCanvas = radarToCanvas(entry, drawn.map!)
-      for (const p of livingAt(replay, f).filter(isAtTheBank)) {
-        const track = replay.players.at(p.index)!.z
-        const on = [-8, -4, 0, 4, 8].every((d) => (track.at(f + d) ?? NaN) > ROOF) ? 1 : [-8, -4, 0, 4, 8].every((d) => (track.at(f + d) ?? NaN) < INSIDE) ? 0 : null
-        if (on === null) continue
-        const [x, y] = toCanvas(p.x, p.y)
-        const dot = drawn.dots.find((d) => d.team === p.team && Math.hypot(d.x - x, d.y - y) < TOLERANCE_PX)
-        expect(dot?.mark, `floor ${shown} shown, ${p.player.name} at height ${p.z}, frame ${f}`).toBe(on - shown)
-        if (on === 1) above++
-        else below++
+    const stays = (index: number, f: number, is: (z: number) => boolean) => [-8, -4, 0, 4, 8].every((d) => is(replay.players.at(index)!.z.at(f + d) ?? NaN))
+    const floorOf = (index: number, f: number) => (stays(index, f, (z) => z > over) ? 1 : stays(index, f, (z) => z < under) ? 0 : null)
+    const both = framesInPlay(replay, 400).filter((f) => {
+      const floors = livingAt(replay, f).filter(isThere).map((p) => floorOf(p.index, f))
+      return floors.includes(0) && floors.includes(1)
+    })
+    expect(both.length, 'moments with somebody on each').toBeGreaterThan(5)
+    const moments = both.filter((_, i) => i % Math.ceil(both.length / 6) === 0)
+    for (const shown of [0, 1]) {
+      await replayPage.floor(shown).click()
+      let [above, below] = [0, 0]
+      for (const f of moments) {
+        const frame = readFrame(await replayPage.frameAt(tickOf(replay, f)))
+        const toCanvas = radarToCanvas(entry, frame.map!)
+        for (const p of livingAt(replay, f).filter(isThere)) {
+          const on = floorOf(p.index, f)
+          if (on === null) continue
+          const [x, y] = toCanvas(p.x, p.y)
+          const dot = frame.dots.find((d) => d.team === p.team && Math.hypot(d.x - x, d.y - y) < TOLERANCE_PX)
+          expect(dot?.mark, `floor ${shown} shown, ${p.player.name} at height ${p.z}, frame ${f}`).toBe(on - shown)
+          if (on === 1) above++
+          else below++
+        }
+      }
+      expect(Math.min(above, below), 'players looked at on each').toBeGreaterThan(3)
+    }
+
+    if (edge) {
+      const [x, y, z] = edge.at
+      const from = replay.rounds.at(edge.round - 1)!.startTick + edge.seconds * replay.demo.tickRate
+      const ticks = [0, 0.5, 1].map((part) => from + part * edge.lasts * replay.demo.tickRate)
+      for (const shown of [0, 1]) {
+        await replayPage.floor(shown).click()
+        for (const tick of ticks) {
+          const frame = readFrame(await replayPage.frameAt(Math.round(tick)))
+          const [across, down] = radarToCanvas(entry, frame.map!)(x, y)
+          const dot = frame.dots.find((d) => Math.hypot(d.x - across, d.y - down) < 2 * TOLERANCE_PX)
+          expect(dot?.mark, `floor ${shown} shown, who stands at height ${z} beside a roof, tick ${Math.round(tick)}`).toBe((z < under ? 0 : 1) - shown)
+        }
       }
     }
-    expect(Math.min(above, below), 'players looked at on each').toBeGreaterThan(3)
-  }
 
-  // The inside as the radar draws it; the roof drawn from its ground, which the radar leaves out: plain, near its middle
-  const [main, roof] = [entry.floors!.find(({ name }) => name === 'default')!, entry.floors!.find(({ name }) => name !== 'default')!]
-  expect(main.image).toBe(entry.image)
-  const { width, data } = await radarPicture(request, roof.image)
-  const at = (x: number, y: number) => {
-    const i = (Math.floor((entry.pos_y - y) / entry.scale) * width + Math.floor((x - entry.pos_x) / entry.scale)) * 4
-    return [data.at(i)!, data.at(i + 1)!, data.at(i + 2)!, data.at(i + 3)!]
-  }
-  const onTheRoof = replay.players.flatMap((p) => p.x.flatMap((x, f) => (p.alive.at(f) === 1 && x !== null && isAtTheBank({ x, y: p.y.at(f)! }) && p.z.at(f)! > ROOF && f % 9 === 0 ? [at(x, p.y.at(f)!)] : [])))
-  const plain = onTheRoof.filter(([red, green, blue, alpha]) => alpha === 255 && red > 100 && red === green && blue >= red)
-  expect(plain.length / onTheRoof.length, `of ${onTheRoof.length} places players stood on the roof, those drawn as its ground`).toBeGreaterThan(0.9)
-})
+    // Drawn from its ground, plain, where players stood on it with the other floor over or under them; else as the radar draws it
+    const images = [entry.floors!.find(({ name }) => name === 'default')!.image, entry.floors!.find(({ name }) => name !== 'default')!.image]
+    const pictures = await Promise.all(images.map((image) => radarPicture(request, image)))
+    const pixel = ({ width, data }: (typeof pictures)[number], x: number, y: number) => {
+      const i = (Math.floor((entry.pos_y - y) / entry.scale) * width + Math.floor((x - entry.pos_x) / entry.scale)) * 4
+      return [data.at(i)!, data.at(i + 1)!, data.at(i + 2)!, data.at(i + 3)!]
+    }
+    for (const floor of drawn) {
+      const isIt = (z: number) => (floor === 1 ? z > over : z < under)
+      const stood = replay.players.flatMap((p) => p.x.flatMap((x, f) => (f % 9 === 0 && p.alive.at(f) === 1 && x !== null && isThere({ x, y: p.y.at(f)! }) && isIt(p.z.at(f)!) ? [[x, p.y.at(f)!] as const] : [])))
+      // With floors all over the map the other one's picture is empty where it has no ground, and the radar shows this one there
+      const places = entry.floors_within ? stood : stood.filter(([x, y]) => pixel(pictures.at(1 - floor)!, x, y)[3] === 255)
+      const plain = places.filter(([x, y]) => {
+        const [red, green, blue, alpha] = pixel(pictures.at(floor)!, x, y)
+        return alpha === 255 && red > 100 && red === green && blue >= red
+      })
+      expect(places.length, `places of floor ${floor}`).toBeGreaterThan(20)
+      expect(plain.length / places.length, `of ${places.length} places players stood on floor ${floor}, those drawn as its ground`).toBeGreaterThan(0.9)
+    }
+  })
+}
 
 test('the floor chosen is in its colours and what is on another floor is darker', async ({ request, replayPage }) => {
   test.setTimeout(90_000)
@@ -209,39 +255,49 @@ function litOn(truth: IFloorTruth, floor: number, alone: boolean): [number, numb
   return found.filter((_, i) => i % Math.ceil(found.length / 60) === 0)
 }
 
-test('stairs and jumps do not make a mark flicker', async ({ request, replayPage }) => {
-  test.setTimeout(90_000)
-  const { replay, truth } = await load(request, DEMOS.palais)
-  const shown = 1
-  // Where a player's height is on another floor for less than half a second, between two halves of a second on one
-  const spots: { player: number; from: number; to: number }[] = []
-  for (const [player, p] of replay.players.entries()) {
-    const floorAt = (f: number) => (p.alive.at(f) === 1 && p.x.at(f) != null && p.z.at(f) != null ? truth.floorAt(p.z.at(f)!) : null)
-    for (let f = HOLD; f < replay.frameCount - 2 * HOLD; f++) {
-      const before = floorAt(f - 1)
-      if (before === null || floorAt(f) === null || floorAt(f) === before) continue
-      let to = f
-      while (to < f + HOLD && floorAt(to) !== before) to++
-      const stays = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => floorAt(a + i)).every((floor) => floor === before)
-      if (to < f + HOLD && stays(f - HOLD, f) && stays(to, to + HOLD)) spots.push({ player, from: f, to })
+for (const [name, demo, shown] of [
+  ['Palais', DEMOS.palais, 1],
+  ['Museum', REPLAY_DEMOS.museum, 0],
+  ['Westwood', REPLAY_DEMOS.westwood, 0],
+] as const) {
+  test(`${name}: stairs and jumps do not make a mark flicker`, async ({ request, replayPage }) => {
+    test.setTimeout(90_000)
+    const { replay, entry, truth } = await load(request, demo)
+    // Beside the building the floors are of, all is one ground whatever its height
+    const [left, top, right, bottom] = entry.floors_within ?? [-Infinity, -Infinity, Infinity, Infinity]
+    const isInside = (x: number, y: number) => {
+      const [across, down] = [(x - entry.pos_x) / entry.scale, (entry.pos_y - y) / entry.scale]
+      return across > left && across < right && down > top && down < bottom
     }
-  }
-  expect(spots.length, 'short changes of height in the game').toBeGreaterThan(0)
+    // Where a player's height is on another floor for less than half a second, between two halves of a second on one
+    const spots: { player: number; from: number; to: number }[] = []
+    for (const [player, p] of replay.players.entries()) {
+      const floorAt = (f: number) => (p.alive.at(f) === 1 && p.x.at(f) != null && p.z.at(f) != null && isInside(p.x.at(f)!, p.y.at(f)!) ? truth.floorAt(p.z.at(f)!) : null)
+      for (let f = HOLD; f < replay.frameCount - 2 * HOLD; f++) {
+        const before = floorAt(f - 1)
+        if (before === null || floorAt(f) === null || floorAt(f) === before) continue
+        let to = f
+        while (to < f + HOLD && floorAt(to) !== before) to++
+        const stays = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => floorAt(a + i)).every((floor) => floor === before)
+        if (to < f + HOLD && stays(f - HOLD, f) && stays(to, to + HOLD)) spots.push({ player, from: f, to })
+      }
+    }
+    expect(spots.length, 'short changes of height in the game').toBeGreaterThan(0)
 
-  await open(replayPage, DEMOS.palais.file, `?floor=${shown}`)
-  const entry = new Map(Object.entries(await radarIndex(request))).get(DEMOS.palais.map)!
-  for (const { player, from, to } of spots.slice(0, 8)) {
-    const marks: (Mark | null | undefined)[] = []
-    for (let f = from - 2; f < to + 2; f++) {
-      const drawn = readFrame(await replayPage.frameAt(tickOf(replay, f)))
-      const [x, y] = radarToCanvas(entry, drawn.map!)(replay.players.at(player)!.x.at(f)!, replay.players.at(player)!.y.at(f)!)
-      marks.push(drawn.dots.find((d) => Math.hypot(d.x - x, d.y - y) < TOLERANCE_PX)?.mark)
+    await open(replayPage, demo.file, `?floor=${shown}`)
+    for (const { player, from, to } of spots.slice(0, 8)) {
+      const marks: (Mark | null | undefined)[] = []
+      for (let f = from - 2; f < to + 2; f++) {
+        const drawn = readFrame(await replayPage.frameAt(tickOf(replay, f)))
+        const [x, y] = radarToCanvas(entry, drawn.map!)(replay.players.at(player)!.x.at(f)!, replay.players.at(player)!.y.at(f)!)
+        marks.push(drawn.dots.find((d) => Math.hypot(d.x - x, d.y - y) < TOLERANCE_PX)?.mark)
+      }
+      // Every dot found, with an arrow when hollow, and all the same
+      expect([-1, 0, 1], `player ${player}, frame ${from - 2}`).toContain(marks[0])
+      expect(marks, `player ${player}, frames ${from} to ${to}`).toEqual(marks.map(() => marks[0]))
     }
-    // Every dot found, with an arrow when hollow, and all the same
-    expect([-1, 0, 1], `player ${player}, frame ${from - 2}`).toContain(marks[0])
-    expect(marks, `player ${player}, frames ${from} to ${to}`).toEqual(marks.map(() => marks[0]))
-  }
-})
+  })
+}
 
 test('a death on another floor has a dark outline, one on the floor shown a white one', async ({ request, replayPage }) => {
   test.setTimeout(90_000)

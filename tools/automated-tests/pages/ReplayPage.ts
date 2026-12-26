@@ -379,8 +379,8 @@ export class ReplayPage {
           men: (IStanding & { dead?: number; isElsewhere?: boolean; isChosen?: boolean })[]
           outlines: (IStanding & { team: number; ink: number })[]
           decals: { lift: number; squares(): Float32Array }[]
-          puffs: { at: [number, number, number]; radius: number }[]
-          flames: { at: [number, number, number]; height: number }[]
+          puffs: { at: [number, number, number]; radius: number; opacity: number }[]
+          flames: { at: [number, number, number]; height: number; opacity: number }[]
           seconds: number
         }
       }
@@ -410,8 +410,8 @@ export class ReplayPage {
         fallen: men.flatMap((man) => (man.dead === undefined ? [] : [{ ...standing(man), dead: man.dead }])),
         outlines: outlines.map((outline) => ({ ...standing(outline), team: outline.team, ink: outline.ink })),
         decals: decals.map(middleOf),
-        puffs: puffs.map(({ at, radius }) => ({ at, radius })),
-        flames: flames.map(({ at, height }) => ({ at, height })),
+        puffs: puffs.map(({ at, radius, opacity }) => ({ at, radius, opacity })),
+        flames: flames.map(({ at, height, opacity }) => ({ at, height, opacity })),
       }
     })
   }

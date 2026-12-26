@@ -20,7 +20,7 @@ import { radarIndex, type IRadarEntry } from '../../../services/ui/maps'
 // Drawn by the graphics card, as on a person's screen: by the processor a frame takes a quarter of a second
 test.use({ launchOptions: { args: ['--enable-gpu', ...(process.env.IXIGO_TESTS_HEADED === '1' ? ['--start-maximized'] : [])] } })
 
-const games = { inferno: DEMOS.quickInferno, vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, bank: DEMOS.bank, lake: DEMOS.lakeNew }
+const games = { inferno: DEMOS.quickInferno, vertigo: DEMOS.vertigo, palais: DEMOS.palais, nuke: DEMOS.nuke, bank: DEMOS.bank, lake: DEMOS.lakeNew, museum: REPLAY_DEMOS.museum, westwood: REPLAY_DEMOS.westwood }
 const SCREENS = [
   { name: 'a PC', size: { width: 1440, height: 800 } },
   { name: 'an upright phone', size: { width: 390, height: 664 } },
@@ -438,8 +438,9 @@ test('what is high stands on the ground beside it: there is no gap under Nuke\'s
   expect(seenThrough.length / foot.length, "the share of the silo's foot that is not there").toBeLessThan(0.12)
 })
 
-// How high the sides of each are at their highest, in game units, as they are seen: 60 where no lower ground is near
-for (const { map, high } of [{ map: 'de_mission', high: 130 }, { map: 'cs_assault', high: 110 }, { map: 'de_mirage', high: 70 }, { map: 'de_nuke', high: 40 }]) {
+// How high the sides of each are at their highest, in game units, as they are seen: 60 where no lower ground is near, as
+// under the lowest floor of a map with several (Assault, Nuke)
+for (const { map, high } of [{ map: 'de_mission', high: 130 }, { map: 'cs_assault', high: 40 }, { map: 'de_mirage', high: 70 }, { map: 'de_nuke', high: 40 }]) {
   test(`${map} stands on plain sides, down to its lowest ground, from whatever side it is seen`, async ({ page, request, replayPage }) => {
     test.setTimeout(90_000)
     // A game on another map: everybody stands still at one place of its ground, and nothing happens

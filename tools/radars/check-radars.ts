@@ -14,7 +14,7 @@ import path from "node:path";
 import { parseEvent, parseHeader, parseTicks } from "@laihoe/demoparser2";
 import { readPicture, writePng } from "../lib/picture.ts";
 import { UI_PUBLIC } from "../lib/source2.ts";
-import { countShares, drawnMask, entryKeys, floorImage, grow, type Picture, type RadarNumbers, toPixel } from "./measure.ts";
+import { countShares, drawnMask, entryKeys, floorImage, grow, mainImage, type Picture, type RadarNumbers, toPixel } from "./measure.ts";
 
 const USAGE = "usage: node check-radars.ts <demo folder> [--radars <dir>] [--min <percent>] [--picture <out dir>] [--every <ticks>]";
 
@@ -166,9 +166,10 @@ async function main(): Promise<number> {
     if (opts.picture) {
       // The default floor's picture with the positions on that floor: green on the floor, red elsewhere on the
       // picture, and blue for a position outside the picture, drawn at the picture's edge nearest to it
-      const { pic } = await pictureOf(r.image);
+      const main = mainImage(r);
+      const { pic } = await pictureOf(main);
       const out: Picture = { width: pic.width, height: pic.height, data: Uint8Array.from(pic.data) };
-      for (const d of drawn.filter((p) => p.image === r.image)) {
+      for (const d of drawn.filter((p) => p.image === main)) {
         const outside = d.px < 0 || d.py < 0 || d.px >= out.width || d.py >= out.height;
         const cx = Math.min(Math.max(d.px, 1), out.width - 2);
         const cy = Math.min(Math.max(d.py, 1), out.height - 2);

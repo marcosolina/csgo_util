@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
 import { test, expect } from '../../../fixtures/test'
-import { DEMOS } from '../../../lib/demos'
+import { alterReplay } from '../../../lib/alteredReplay'
+import { DEMOS, REPLAY_DEMOS } from '../../../lib/demos'
 import { floorTruth } from '../../../lib/mapFloors'
 import { playerFloors } from '../../../lib/playerFloors'
 import { framesInPlay, livingAt, tickOf, type IReplay } from '../../../lib/replay'
@@ -76,11 +77,11 @@ test('a phone gets what it had, and asks for nothing of the real map', async ({ 
 test.describe('on a PC', () => {
   test.skip(() => isPhone(), 'a phone does not get the real maps')
 
-  test('one floor of the real map is open, the chosen player\'s; everybody is where the demo puts them, who is over it, or hidden under it, faint', async ({ request, replayPage }) => {
+  for (const [name, demo] of Object.entries({ Lake: lake, Museum: REPLAY_DEMOS.museum, Safehouse: REPLAY_DEMOS.safehouse, Westwood: REPLAY_DEMOS.westwood })) test(`${name}: one floor of the real map is open, the chosen player's; everybody is where the demo puts them, who is over it, or hidden under it, faint`, async ({ request, replayPage }) => {
     test.setTimeout(150_000)
-    const replay = (await waitForReplay(request, lake.file)).json as IReplay
-    const entry = (await radarIndex(request))[lake.map]
-    const truth = (await floorTruth(request, entry, lake.map))!
+    const replay = (await waitForReplay(request, demo.file)).json as IReplay
+    const entry = (await radarIndex(request))[demo.map]
+    const truth = (await floorTruth(request, entry, demo.map))!
     const floors = replay.players.map((_, i) => playerFloors(replay, truth, i))
     const settledOn = (player: number, frame: number) => {
       const around = new Set(Array.from({ length: 2 * SETTLED + 1 }, (_, i) => floors.at(player)!(frame - SETTLED + i)))
@@ -88,11 +89,11 @@ test.describe('on a PC', () => {
     }
     replayPage.useRealMaps()
     await replayPage.recordDrawing()
-    await replayPage.goto(lake.file, '?view=3d')
+    await replayPage.goto(demo.file, '?view=3d')
     await replayPage.ready()
     await replayPage.realShown()
-    // The house the floors are of, on the radar's picture
-    const [left, top, right, bottom] = entry.floors_within!
+    // The house the floors are of, on the radar's picture; Westwood's are all over the map
+    const [left, top, right, bottom] = entry.floors_within ?? [-Infinity, -Infinity, Infinity, Infinity]
     const isInHouse = ({ x, y }: { x: number; y: number }) => {
       const [across, down] = [(x - entry.pos_x) / entry.scale, (entry.pos_y - y) / entry.scale]
       return across > left - 12 && across < right + 12 && down > top - 12 && down < bottom + 12
@@ -124,14 +125,131 @@ test.describe('on a PC', () => {
         const where = `tick ${tick}, ${p.player.name} on floor ${floor}, open at ${drawn.real!.open}`
         const isBeside = floor === 0 && !isInHouse(p)
         // Under the open floor either is right, by whether its ground is over them (the stairs have none); beside the house nothing is
-        if (floor >= drawn.real!.open! || isBeside) expect(man.isElsewhere, where).toBe(floor > drawn.real!.open!)
+        if (floor >= drawn.real!.open! || isBeside) expect(man.isElsewhere, where).toBe(!isBeside && floor > drawn.real!.open!)
         if (floor < drawn.real!.open! && isBeside) inTheOpen++
         if (man.isElsewhere) elsewhere++
       }
     }
     expect(followed, 'moments the open floor was checked at').toBeGreaterThan(7)
     expect(elsewhere, 'somebody over the open floor, or hidden under it').toBeGreaterThan(0)
-    expect(inTheOpen, 'somebody beside the house, seen as they are, while its upper floor is open').toBeGreaterThan(0)
+    if (entry.floors_within) expect(inTheOpen, 'somebody beside the house, seen as they are, while its upper floor is open').toBeGreaterThan(0)
+  })
+
+  for (const [name, demo] of Object.entries({ Museum: REPLAY_DEMOS.museum, Safehouse: REPLAY_DEMOS.safehouse, Westwood: REPLAY_DEMOS.westwood })) test(`${name}: each floor's button opens that floor of the real map, whoever is chosen: its ground drawn, and nothing of the one over it`, async ({ request, replayPage }) => {
+    const replay = (await waitForReplay(request, demo.file)).json as IReplay
+    const truth = (await floorTruth(request, (await radarIndex(request))[demo.map], demo.map))!
+    // The upper floor's ground where the main one is right under it
+    const places = truth.groundOf(1).filter(([x, y, z]) => truth.floorUnder(x, y, z - 90) === 0)
+    expect(places.length, 'places with a storey over another').toBeGreaterThan(20)
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(demo.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    for (const floor of [1, 0]) {
+      await replayPage.follow.click()
+      await replayPage.floor(floor).click()
+      await expect(replayPage.floor(floor)).toHaveAttribute('aria-pressed', 'true')
+      await expect(replayPage.follow, 'the button is held, not the player').toHaveAttribute('aria-pressed', 'false')
+      for (const frame of framesInPlay(replay, 5)) {
+        await replayPage.card(livingAt(replay, frame).at(0)!.index).click()
+        const { drawn } = await replayPage.threeAt(tickOf(replay, frame), replay.demo.tickRate)
+        expect(drawn.real!.open, `frame ${frame}: the floor of the button`).toBe(floor)
+      }
+      const tops = await replayPage.topsAt(places.map(([x, y]) => [x, y]))
+      // Walls and what stands on a floor are higher than its ground, and stairs are between the two: by the place in the middle
+      const over = median(tops.map((top, i) => top - places.at(i)![2]))
+      const where = `floor ${floor} open: how high the map is drawn against the upper floor's ground, where one storey is over the other`
+      if (floor === 1) expect(Math.abs(over), where).toBeLessThan(20)
+      else expect(over, where).toBeLessThan(-100)
+    }
+  })
+
+  test('who is beside the house is seen in full while the floor under the main one is open, and who is in it over that floor faintly', async ({ request, replayPage }) => {
+    test.setTimeout(120_000)
+    const replay = (await waitForReplay(request, lake.file)).json as IReplay
+    const entry = (await radarIndex(request))[lake.map]
+    const truth = (await floorTruth(request, entry, lake.map))!
+    const [left, top, right, bottom] = entry.floors_within!
+    // Clearly out of the house, or in it, for a second: in pixels of the radar, of five units each
+    const placeOf = (player: number, frame: number): 'in' | 'beside' | null => {
+      const { x, y, z } = replay.players.at(player)!
+      const places = [-8, -4, 0, 4, 8].map((d) => {
+        const [across, down] = [((x.at(frame + d) ?? NaN) - entry.pos_x) / entry.scale, (entry.pos_y - (y.at(frame + d) ?? NaN)) / entry.scale]
+        if (across < left - 12 || across > right + 12 || down < top - 12 || down > bottom + 12) return 'beside'
+        return across > left + 6 && across < right - 6 && down > top + 6 && down < bottom - 6 && truth.floorAt(z.at(frame + d) ?? NaN) === 1 ? 'in' : null
+      })
+      return places.every((place) => place === places[0]) ? places[0] : null
+    }
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(lake.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    await replayPage.floor(-1).click()
+    let [upstairsMet, besideMet] = [0, 0]
+    const frames = framesInPlay(replay, 200)
+    // Some moments with somebody upstairs, and some of any
+    const upstairs = frames.filter((frame) => livingAt(replay, frame).some((p) => placeOf(p.index, frame) === 'in'))
+    for (const frame of [...upstairs.filter((_, i) => i % Math.ceil(upstairs.length / 6) === 0), ...framesInPlay(replay, 20)]) {
+      const { drawn } = await replayPage.threeAt(tickOf(replay, frame), replay.demo.tickRate)
+      expect(drawn.real!.open).toBe(-1)
+      for (const man of drawn.living) {
+        const place = placeOf(man.player, frame)
+        if (place === null) continue
+        expect(man.isElsewhere, `frame ${frame}, player ${man.player}, ${place} the house`).toBe(place === 'in')
+        if (place === 'in') upstairsMet++
+        else besideMet++
+      }
+    }
+    expect(besideMet, 'players beside the house').toBeGreaterThan(10)
+    expect(upstairsMet, 'players on its ground floor or upstairs').toBeGreaterThan(2)
+  })
+
+  test('a smoke and a fire beside the house are as thick with the floor under the main one open, and in it over that floor thinner', async ({ page, request, replayPage }) => {
+    const replay = (await waitForReplay(request, lake.file)).json as IReplay
+    const entry = (await radarIndex(request))[lake.map]
+    const truth = (await floorTruth(request, entry, lake.map))!
+    const [left, top, right, bottom] = entry.floors_within!
+    const second = replay.demo.tickRate
+    /** How far out of the house a place is, in pixels of the radar; less than none in it */
+    const outOf = (x: number, y: number) => {
+      const [across, down] = [(x - entry.pos_x) / entry.scale, (entry.pos_y - y) / entry.scale]
+      return Math.max(left - across, across - right, top - down, down - bottom)
+    }
+    // In this game they all burst in the house: one of each, and a copy of it where somebody stood outside
+    const outside = framesInPlay(replay, 200).flatMap((frame) => livingAt(replay, frame).filter(({ x, y, z }) => outOf(x, y) > 40 && truth.floorsOn(x, y, z).includes(0)))
+    expect(outside.length, 'places where somebody stood beside the house').toBeGreaterThan(5)
+    const pairs = (['puffs', 'flames'] as const).map((kind, i) => {
+      const types = kind === 'puffs' ? ['smoke'] : ['molotov', 'incendiary']
+      const inside = replay.grenades.find((g) => types.includes(g.type) && g.detonateTick !== null && (g.endTick ?? 0) > g.detonateTick + 5 * second && outOf(g.x ?? Infinity, g.y ?? Infinity) < -6)!
+      const { x, y, z } = outside.at(i === 0 ? 0 : -1)!
+      return { kind, inside, beside: { ...inside, thrower: null, path: [], x, y, z } }
+    })
+    await alterReplay(page, (all) => ({ ...all, grenades: pairs.flatMap(({ inside, beside }) => [inside, beside]).toSorted((a, b) => a.throwTick - b.throwTick) }))
+    replayPage.useRealMaps()
+    await replayPage.recordDrawing()
+    await replayPage.goto(lake.file, '?view=3d')
+    await replayPage.ready()
+    await replayPage.realShown()
+    /** How thick each is at its thickest: of a pair the one in the house, then the one beside it */
+    const thickness = async (floor: number) => {
+      await replayPage.floor(floor).click()
+      const all: number[] = []
+      for (const { kind, inside, beside } of pairs) {
+        const { drawn } = await replayPage.threeAt(inside.detonateTick! + 3 * second, second)
+        for (const { x, y } of [inside, beside]) {
+          const near = drawn[kind].filter(({ at }) => Math.hypot(at[0] - x!, at[1] - y!) < 260)
+          expect(near.length, `${kind} at ${x}, ${y}`).toBeGreaterThan(8)
+          all.push(Math.max(...near.map(({ opacity }) => opacity)))
+        }
+      }
+      return all
+    }
+    const inFull = await thickness(1)
+    const shares = (await thickness(-1)).map((thick, i) => thick / inFull.at(i)!)
+    for (const i of [1, 3]) expect(shares.at(i), `beside the house, of a smoke and a fire: ${shares.join(', ')}`).toBeCloseTo(1)
+    for (const i of [0, 2]) expect(shares.at(i), `in the house, of a smoke and a fire: ${shares.join(', ')}`).toBeLessThan(0.5)
   })
 
   test('the walls, the ground and the sky are drawn: under everybody seen from above, and all over what a player sees', async ({ request, replayPage }) => {

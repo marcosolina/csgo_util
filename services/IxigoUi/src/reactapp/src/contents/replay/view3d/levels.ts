@@ -2,7 +2,7 @@ import { IReplay, IReplayPlayer } from "../../../services/dem-manager";
 import { GRENADE_PATH_EVERY, IReplayBombEvent, IReplayGrenade } from "../../../services/dem-manager/replayInterfaces";
 import { IRadar } from "../../../services/radars";
 import { isInPlay } from "../canvas/projection";
-import { steady } from "../floors/FloorView";
+import { FloorMark, steady } from "../floors/FloorView";
 import { IMapFloor } from "../floors/mapFloors";
 import { DROP_FALL_SECONDS } from "../playback/bombState";
 import { floorOfPoint, heightAt, IHeights, isOutside, lowestAt } from "./ground";
@@ -52,6 +52,8 @@ interface ITrack {
   to: Int32Array;
 }
 
+/** Whether a place, with its ground's height, is under what is drawn of the open floor */
+type IIsUnder = (x: number, y: number, ground: number) => boolean;
 type Tracks = Pick<IReplay, "players" | "kills" | "frameCount" | "sampleEvery" | "firstTick" | "bombEvents"> & { demo: Pick<IReplay["demo"], "tickRate"> };
 type Flight = Pick<IReplayGrenade, "thrower" | "throwTick" | "path" | "x" | "y" | "z">;
 
@@ -119,18 +121,37 @@ export class Levels {
   }
 
   /**
-   * Who is hidden under a floor that is open, for every player at every frame (1 where they are), by whether a place and the
-   * ground there are; as with the floors, what lasts less than half a second changes nothing, as a step to its edge
+   * Whether something on a floor is over the one that is open. Beside the building the floors are of, all the map is drawn
+   * whichever is open: who and what is there is in sight, also while the floor open is one under the main one
    */
-  hiddenUnder(open: number, isUnder: (x: number, y: number, ground: number) => boolean): Int8Array[] {
+  isOver(open: number, floor: number, x: number, y: number): boolean {
+    return floor > open && !(this.floors[floor].number === 0 && isOutside(this.radar, x, y));
+  }
+
+  /** Where something on a floor is against the one that is open: over it (1), hidden under it (-1), by whether a place and the ground there are, or in sight (0) */
+  markOf(open: number, floor: number, x: number, y: number, z: number, isUnder: IIsUnder): FloorMark {
+    if (this.isOver(open, floor, x, y)) return 1;
+    return floor < open && isUnder(x, y, this.groundOf(floor, x, y, z)) ? -1 : 0;
+  }
+
+  /**
+   * The same for every player at every frame; as with the floors, what lasts less than half a second changes nothing, as a
+   * step to an edge. But who is killed right as they come to another floor is on it, however short (trackOf)
+   */
+  playerMarks(open: number, isUnder: IIsUnder): Int8Array[] {
     return this.tracks.map((track, index) => {
       const { x, y, z } = this.replay.players[index];
-      const hidden = Int8Array.from(track.floors, (floor, f) => {
+      const marks = Int8Array.from(track.floors, (floor, f) => {
         const [px, py, pz] = [x[f], y[f], z[f]];
-        return floor < open && px !== null && py !== null && pz !== null && isUnder(px, py, this.groundOf(floor, px, py, pz)) ? 1 : 0;
+        return px === null || py === null || pz === null ? 0 : this.markOf(open, floor, px, py, pz, isUnder);
       });
-      for (let from = 0; from < hidden.length; from = Math.max(from + 1, track.to[from])) steady(hidden, from, Math.max(from + 1, track.to[from]), this.hold);
-      return hidden;
+      for (let from = 0, to = 0; from < marks.length; from = to) {
+        to = Math.max(from + 1, track.to[from]);
+        let last = to - 1;
+        while (last > from && track.floors[last - 1] === track.floors[last]) last--;
+        steady(marks, from, to - last < this.hold ? last : to, this.hold);
+      }
+      return marks;
     });
   }
 

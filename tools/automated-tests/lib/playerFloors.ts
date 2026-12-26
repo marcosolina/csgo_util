@@ -5,6 +5,8 @@ import type { IReplay } from './replay'
 const MOVED = 300
 /** Whoever has not come down by more than this since they last stood on a floor has not left it, in game units. */
 const DOWN = 40
+/** Whoever has gone up by as much as a storey since then may be on another one, on a roof the mesh has no ground on. */
+const UP = 90
 
 /**
  * The floors a player is on in a game, for sure: at a frame with their feet on the mesh's ground of one floor alone it is
@@ -37,7 +39,10 @@ export function playerFloors(replay: IReplay, truth: IFloorTruth, player: number
     const before = nearest(frame, -1)
     if (before === null) return null
     const after = nearest(frame, 1)
-    if (after === null) return p.z.at(frame)! >= p.z.at(before)! - DOWN ? standsOn(before) : null
+    if (after === null) {
+      const up = p.z.at(frame)! - p.z.at(before)!
+      return up >= -DOWN && up < UP ? standsOn(before) : null
+    }
     return standsOn(before) === standsOn(after) ? standsOn(before) : null
   }
 }

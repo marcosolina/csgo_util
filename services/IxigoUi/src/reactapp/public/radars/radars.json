@@ -31,7 +31,21 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3070553020"
+    "workshop_id": "3070553020",
+    "floors": [
+      {
+        "name": "default",
+        "image": "ar_dizzy_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 8140
+      },
+      {
+        "name": "higher1",
+        "image": "ar_dizzy_higher1.png",
+        "altitude_min": 8140,
+        "altitude_max": 16384
+      }
+    ]
   },
   "ar_pool_day": {
     "image": "ar_pool_day.png",
@@ -91,7 +105,21 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3070584943"
+    "workshop_id": "3070584943",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_agency_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 450
+      },
+      {
+        "name": "higher1",
+        "image": "cs_agency_higher1.png",
+        "altitude_min": 450,
+        "altitude_max": 16384
+      }
+    ]
   },
   "cs_alpine": {
     "image": "cs_alpine.png",
@@ -119,7 +147,27 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3070594412"
+    "workshop_id": "3070594412",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_assault_main.png",
+        "altitude_min": -16384,
+        "altitude_max": -700
+      },
+      {
+        "name": "higher1",
+        "image": "cs_assault_higher1.png",
+        "altitude_min": -700,
+        "altitude_max": -500
+      },
+      {
+        "name": "higher2",
+        "image": "cs_assault_higher2.png",
+        "altitude_min": -500,
+        "altitude_max": 16384
+      }
+    ]
   },
   "cs_italy": {
     "image": "cs_italy.png",
@@ -163,7 +211,21 @@
     "width": 512,
     "height": 512,
     "source": "workshop",
-    "workshop_id": "3095875614"
+    "workshop_id": "3095875614",
+    "floors": [
+      {
+        "name": "lower",
+        "image": "cs_minecraft_landscape_lower.png",
+        "altitude_min": -16384,
+        "altitude_max": 495
+      },
+      {
+        "name": "default",
+        "image": "cs_minecraft_landscape_main.png",
+        "altitude_min": 495,
+        "altitude_max": 16384
+      }
+    ]
   },
   "cs_museum_d": {
     "image": "cs_museum_d.png",
@@ -173,7 +235,27 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3276538015"
+    "workshop_id": "3276538015",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_museum_d_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 64
+      },
+      {
+        "name": "higher1",
+        "image": "cs_museum_d_higher1.png",
+        "altitude_min": 64,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      400,
+      324,
+      684,
+      564
+    ]
   },
   "cs_office": {
     "image": "cs_office.png",
@@ -193,7 +275,21 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3077752384"
+    "workshop_id": "3077752384",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_rush_d_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 40
+      },
+      {
+        "name": "higher1",
+        "image": "cs_rush_d_higher1.png",
+        "altitude_min": 40,
+        "altitude_max": 16384
+      }
+    ]
   },
   "cs_rush_d_prefab": {
     "image": "cs_rush_d.png",
@@ -204,6 +300,20 @@
     "height": 1024,
     "source": "workshop",
     "workshop_id": "3077752384",
+    "floors": [
+      {
+        "name": "default",
+        "image": "cs_rush_d_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 40
+      },
+      {
+        "name": "higher1",
+        "image": "cs_rush_d_higher1.png",
+        "altitude_min": 40,
+        "altitude_max": 16384
+      }
+    ],
     "alias_of": "cs_rush_d"
   },
   "cs_shelter": {
@@ -415,7 +525,27 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3100864853"
+    "workshop_id": "3100864853",
+    "floors": [
+      {
+        "name": "lower",
+        "image": "de_codewise_cs2_lower.png",
+        "altitude_min": -16384,
+        "altitude_max": 100
+      },
+      {
+        "name": "default",
+        "image": "de_codewise_cs2_main.png",
+        "altitude_min": 100,
+        "altitude_max": 400
+      },
+      {
+        "name": "higher1",
+        "image": "de_codewise_cs2_higher1.png",
+        "altitude_min": 400,
+        "altitude_max": 16384
+      }
+    ]
   },
   "de_debris": {
     "image": "de_debris@3539217452.png",
@@ -567,7 +697,33 @@
     "width": 512,
     "height": 512,
     "source": "workshop",
-    "workshop_id": "3150246494"
+    "workshop_id": "3150246494",
+    "floors": [
+      {
+        "name": "lower",
+        "image": "de_highland_lower.png",
+        "altitude_min": -16384,
+        "altitude_max": 480
+      },
+      {
+        "name": "default",
+        "image": "de_highland_main.png",
+        "altitude_min": 480,
+        "altitude_max": 780
+      },
+      {
+        "name": "higher1",
+        "image": "de_highland_higher1.png",
+        "altitude_min": 780,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      208,
+      140,
+      320,
+      252
+    ]
   },
   "de_inferno": {
     "image": "de_inferno.png",
@@ -769,7 +925,27 @@
     "width": 1024,
     "height": 1024,
     "source": "official",
-    "game_version": "1.42.0.1"
+    "game_version": "1.42.0.1",
+    "floors": [
+      {
+        "name": "lower",
+        "image": "de_overpass_lower.png",
+        "altitude_min": -16384,
+        "altitude_max": 380
+      },
+      {
+        "name": "default",
+        "image": "de_overpass_main.png",
+        "altitude_min": 380,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      400,
+      12,
+      608,
+      280
+    ]
   },
   "de_palacio": {
     "image": "de_palacio.png",
@@ -855,7 +1031,27 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3070550406"
+    "workshop_id": "3070550406",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_safehouse_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 330
+      },
+      {
+        "name": "higher1",
+        "image": "de_safehouse_higher1.png",
+        "altitude_min": 330,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      368,
+      464,
+      648,
+      708
+    ]
   },
   "de_sevirno_prefab": {
     "image": "de_sevirno_prefab.png",
@@ -885,7 +1081,27 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3070562370"
+    "workshop_id": "3070562370",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_stmarc_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 120
+      },
+      {
+        "name": "higher1",
+        "image": "de_stmarc_higher1.png",
+        "altitude_min": 120,
+        "altitude_max": 16384
+      }
+    ],
+    "floors_within": [
+      700,
+      588,
+      852,
+      732
+    ]
   },
   "de_thera": {
     "image": "de_thera.png",
@@ -977,7 +1193,21 @@
     "width": 512,
     "height": 512,
     "source": "workshop",
-    "workshop_id": "3108198185"
+    "workshop_id": "3108198185",
+    "floors": [
+      {
+        "name": "default",
+        "image": "de_westwood_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 130
+      },
+      {
+        "name": "higher1",
+        "image": "de_westwood_higher1.png",
+        "altitude_min": 130,
+        "altitude_max": 16384
+      }
+    ]
   },
   "de_whistle": {
     "image": "de_whistle.png",
@@ -997,7 +1227,21 @@
     "width": 1024,
     "height": 1024,
     "source": "workshop",
-    "workshop_id": "3085490518"
+    "workshop_id": "3085490518",
+    "floors": [
+      {
+        "name": "default",
+        "image": "gd_rialto_main.png",
+        "altitude_min": -16384,
+        "altitude_max": 340
+      },
+      {
+        "name": "higher1",
+        "image": "gd_rialto_higher1.png",
+        "altitude_min": 340,
+        "altitude_max": 16384
+      }
+    ]
   },
   "rush_001": {
     "image": "rush_001.png",

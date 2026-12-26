@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { DRAWN_FLOORS, addAliases, aliasTarget, type Index, type IndexEntry, keysOf, moveDisplaced, type Origin, plainOwner, RADAR_FIXES } from "./maps.ts";
+import { DRAWN_FLOORS, addAliases, entryKeyOf, type Index, type IndexEntry, keepDrawnFloors, keysOf, moveDisplaced, type Origin, plainOwner, RADAR_FIXES } from "./maps.ts";
 
 const official: Origin = { source: "official" };
 const item = (workshopId: string): Origin => ({ source: "workshop", workshopId });
@@ -75,7 +75,7 @@ test("an alias copies its item's entry, plain or <map>@<item>, and only for that
   assert.deepEqual(addAliases(plain, [alias]), ["cs_rush_d_prefab -> cs_rush_d"]);
   assert.deepEqual(plain.cs_rush_d_prefab, { ...plain.cs_rush_d, alias_of: "cs_rush_d" });
   const second: Index = { cs_rush_d: entry("999"), "cs_rush_d@3077752384": entry("3077752384") };
-  assert.equal(aliasTarget(second, alias), "cs_rush_d@3077752384");
+  assert.equal(entryKeyOf(second, alias), "cs_rush_d@3077752384");
   const other: Index = { cs_rush_d: entry("999") };
   assert.deepEqual(addAliases(other, [alias]), []);
   assert.equal(other.cs_rush_d_prefab, undefined);
@@ -122,12 +122,49 @@ test("every corrected radar names its map, its item and the reason", () => {
   }
 });
 
-test("a drawn building's storeys follow each other from the lowest up, with one main storey", () => {
-  for (const { map, walls, storeys, reason } of DRAWN_FLOORS) {
+test("the entry of an official map is the one without an item, and only its own", () => {
+  const index: Index = { de_overpass: entry(undefined), de_cache: entry("3070000000") };
+  assert.equal(entryKeyOf(index, { map: "de_overpass" }), "de_overpass");
+  assert.equal(entryKeyOf(index, { map: "de_cache" }), undefined, "an item's entry is not the official map's");
+  assert.equal(entryKeyOf(index, { map: "de_vertigo" }), undefined);
+  assert.equal(entryKeyOf(index, { map: "de_overpass", workshopId: "3070000001" }), undefined);
+});
+
+test("a map extracted again keeps the floors we drew, and the game's own floors win", () => {
+  const drawn = [
+    { map: "de_overpass", storeys: [], reason: "test" },
+    { map: "de_lake", workshopId: "3219506727", storeys: [], reason: "test" },
+  ];
+  const [ours, games] = [[{ name: "lower", image: "ours.png" }], [{ name: "lower", image: "games.png" }]];
+  const official = entry(undefined);
+  assert.match(keepDrawnFloors("de_overpass", official, entry(undefined, { floors: ours }), drawn)[0], /draw-floors/);
+  assert.equal(official.floors, ours);
+  assert.ok(!("floors_within" in official), "storeys all over the map have no walls");
+  const lake = entry("3219506727");
+  keepDrawnFloors("de_lake", lake, entry("3219506727", { floors: ours, floors_within: [1, 2, 3, 4] }), drawn);
+  assert.deepEqual(lake.floors_within, [1, 2, 3, 4]);
+  const shipped = entry(undefined, { floors: games });
+  assert.match(keepDrawnFloors("de_overpass", shipped, entry(undefined, { floors: ours }), drawn)[0], /DRAWN_FLOORS/);
+  assert.equal(shipped.floors, games);
+  // Another item of the same name is another map
+  const other = entry("3070563536");
+  assert.deepEqual(keepDrawnFloors("de_lake", other, entry("3219506727", { floors: ours }), drawn), []);
+  assert.equal(other.floors, undefined);
+});
+
+test("a drawn map's storeys follow each other from the lowest up, with one main storey", () => {
+  for (const { map, walls, site, radarShowsHighest, radarShows, asBefore, storeys, reason } of DRAWN_FLOORS) {
     assert.deepEqual(storeys.filter((s) => s.name === "default").length, 1, map);
     for (const [i, s] of storeys.entries()) assert.ok(s.from < s.to && (i === 0 || s.from === storeys[i - 1].to), `${map}: ${s.name}`);
     // What the radar shows is one storey, and the one the replay opens on
     assert.ok(storeys.filter((s) => s.onRadar).every((s) => s.name === "default"), map);
-    assert.ok(walls[0] < walls[2] && walls[1] < walls[3] && reason.length > 20, map);
+    assert.ok(!walls || (walls[0] < walls[2] && walls[1] < walls[3]), map);
+    // The viewer compares the storeys by squares of four pixels: walls through the middle of one leave it half outside
+    assert.ok(!walls || asBefore || walls.every((edge) => edge % 4 === 0), map);
+    // The two ways of drawing a storey each have their own marks, and one drawn whole needs its walls
+    if (radarShowsHighest) assert.ok(!site && storeys.every((s) => !s.onRadar), map);
+    else assert.ok(walls && !radarShows && storeys.every((s) => !s.notOnRadar), map);
+    for (const { within, storey } of radarShows ?? []) assert.ok(within[0] < within[2] && within[1] < within[3] && storeys.some((s) => s.name === storey), map);
+    assert.ok(reason.length > 20, map);
   }
 });

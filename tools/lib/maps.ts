@@ -330,13 +330,16 @@ export const DRAWN_FLOORS: readonly DrawnMap[] = [
     radarShowsHighest: true,
     // The room with the northern bomb site (36), under flat roofs one can walk on (303 to 413)
     radarShows: [{ within: [401, 485, 722, 573], storey: "lower" }],
-    // Part of the mesh is a flat sheet at 964 that ends in a straight line across the map, where nobody ever is: no ground of any storey
+    // Part of the mesh is a flat sheet at 964 that ends in a straight line across the map, where nobody ever is: no ground of any storey. The tower on the roof ends at 912
+    // -380: the lift's lowest stop (-400) and a jump in the tunnel (-448) are under it, the street (-372) over it
     storeys: [
-      { name: "lower", from: -500, to: 100 },
+      { name: "lower3", from: -530, to: -380 },
+      { name: "lower2", from: -380, to: -140 },
+      { name: "lower", from: -140, to: 100 },
       { name: "default", from: 100, to: 400 },
-      { name: "higher1", from: 400, to: 900, notOnRadar: true },
+      { name: "higher1", from: 400, to: 940, notOnRadar: true },
     ],
-    reason: "a tower: the street (-384), which goes on under the building, the main storey with the bomb site (320), which the radar shows, and its pitched roof (420 at the edge to 640), which it does not; a game's positions: about 30%, 40% and 30% (IX-139)",
+    reason: "a tower: the tunnel (-448) under everything, the street (-360), which goes on under the building as a passage (-256), the rooms with the northern bomb site over that (36), the main storey (340), which the radar shows, and its pitched roof (420 at the edge to 640), which it does not; a game's positions: 3%, 41%, 4%, 26% and 26% (IX-139)",
   },
 ];
 

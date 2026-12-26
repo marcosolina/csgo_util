@@ -528,9 +528,21 @@
     "workshop_id": "3100864853",
     "floors": [
       {
+        "name": "lower3",
+        "image": "de_codewise_cs2_lower3.png",
+        "altitude_min": -16384,
+        "altitude_max": -380
+      },
+      {
+        "name": "lower2",
+        "image": "de_codewise_cs2_lower2.png",
+        "altitude_min": -380,
+        "altitude_max": -140
+      },
+      {
         "name": "lower",
         "image": "de_codewise_cs2_lower.png",
-        "altitude_min": -16384,
+        "altitude_min": -140,
         "altitude_max": 100
       },
       {

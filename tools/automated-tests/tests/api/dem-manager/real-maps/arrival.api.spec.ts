@@ -47,7 +47,8 @@ test('a demo that arrives has its map made without anybody asking, once', async 
     // Only the folder is looked at: dem-manager is asked nothing about the map
     await expect.poll(() => existsSync(made), { message: `${NAME} made after its demo arrived`, timeout: 10 * 60_000, intervals: [2000] }).toBe(true)
     expect(await contentsOf(folder)).toEqual(before)
-    await expect.poll(() => existsSync(`${folder}.wanted`)).toBe(false)
+    // After a start dem-manager first compares every map asked for with the game's, ten seconds each: the demo's turn comes after them
+    await expect.poll(() => existsSync(`${folder}.wanted`), { message: 'off the queue', timeout: 5 * 60_000, intervals: [2000] }).toBe(false)
     const writtenAt = async () => (await stat(made)).mtimeMs
     const first = await writtenAt()
     await arrive()

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, UseQueryResult } from "react-query";
-import { NotistackVariant, SERVICES_URLS } from "../../lib/constants";
+import { SERVICES_URLS } from "../../lib/constants";
 import { IxigoResponse } from "../../lib/http-requests";
-import { performGet, performPost, performPut } from "../../lib/http-requests/httpRequests";
+import { performGet, performPost, performPut, useCheckErrorsInResponse } from "../../lib/http-requests/httpRequests";
 import {
   BotConfigKey,
   IBotMappedPlayers,
@@ -13,7 +13,6 @@ import {
   IUpdateDiscordBotConfigResult,
   IUpdateDiscordMappedPlayersResult,
 } from "./interfaces";
-import { useSnackbar } from "notistack";
 import { useTranslation } from "react-i18next";
 
 const TRANSLATIONS_BASE_PATH = "services.discordbot.messages";
@@ -74,7 +73,7 @@ export const useGetDiscordChannelMembers = (): UseQueryResult<IxigoResponse<IDis
 };
 
 export const useMakeTeamsWithUsersInVoiceChannelAndMove = (): IMakeTeamsWithUsersInVoiceChannelAndMoveResult => {
-  const { enqueueSnackbar } = useSnackbar();
+  const { checkResp } = useCheckErrorsInResponse<{}>();
   const { t } = useTranslation();
 
   const mutation = useMutation(
@@ -82,11 +81,8 @@ export const useMakeTeamsWithUsersInVoiceChannelAndMove = (): IMakeTeamsWithUser
       return await performPost<{}, {}>(SERVICES_URLS["discord-bot"]["post-make-teams-and-move-to-voice-channel"], {});
     },
     {
-      onSuccess: (data: any) => {
-        console.log(data);
-        enqueueSnackbar(t(`${TRANSLATIONS_BASE_PATH}.moveToVoiceChannel.success`), {
-          variant: NotistackVariant.success,
-        });
+      onSuccess: (resp) => {
+        checkResp(resp, t(`${TRANSLATIONS_BASE_PATH}.moveToVoiceChannel.success`) as string);
       },
     }
   );
@@ -99,7 +95,7 @@ export const useMakeTeamsWithUsersInVoiceChannelAndMove = (): IMakeTeamsWithUser
 };
 
 export const useMoveToGenericVoiceChannel = (): IMoveToGenericVoiceChannelResult => {
-  const { enqueueSnackbar } = useSnackbar();
+  const { checkResp } = useCheckErrorsInResponse<{}>();
   const { t } = useTranslation();
 
   const mutation = useMutation(
@@ -107,11 +103,8 @@ export const useMoveToGenericVoiceChannel = (): IMoveToGenericVoiceChannelResult
       return await performPost<{}, {}>(SERVICES_URLS["discord-bot"]["post-move-to-general-voice-channel"], {});
     },
     {
-      onSuccess: (data) => {
-        console.log(data);
-        enqueueSnackbar(t(`${TRANSLATIONS_BASE_PATH}.moveToGenericVoiceChannel.success`), {
-          variant: NotistackVariant.success,
-        });
+      onSuccess: (resp) => {
+        checkResp(resp, t(`${TRANSLATIONS_BASE_PATH}.moveToGenericVoiceChannel.success`) as string);
       },
     }
   );

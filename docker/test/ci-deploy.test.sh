@@ -20,7 +20,7 @@ mkdir -p "$WORK/bin"; PATH=$WORK/bin:$PATH
 stand_in() { printf '#!/bin/bash\n%s\n' "$2" > "$WORK/bin/$1"; chmod +x "$WORK/bin/$1"; }
 stand_in sleep 'exit 0'
 stand_in curl 'cat > /dev/null; printf "{}\n200"'
-stand_in python3 'case "$2" in *rcon_command*) echo "{}" ;; *) cat > /dev/null; echo "${HUMANS:-0}" ;; esac'
+stand_in python3 'case "$2" in *ixigo-service*) echo "1.aa" ;; *rcon_command*) echo "{}" ;; *) cat > /dev/null; echo "${HUMANS:-0}" ;; esac'
 stand_in date 'if [ "${1:-}" = "+%u" ]; then echo "${DAY:-2}"; else exec /bin/date "$@"; fi'
 # shellcheck disable=SC2016 -- written as it is into the stand-in
 stand_in docker '
@@ -39,7 +39,7 @@ exit 0'
 
 # ---- a repository with one file of each kind
 ORIGIN=$WORK/origin; git init -q "$ORIGIN"; cd "$ORIGIN" || exit 1
-write() { mkdir -p "$(dirname "$1")"; case "$1$2" in *.env.exampletwo) echo NEW_SETTING= >> "$1" ;; *) echo "$2" > "$1" ;; esac; }
+write() { mkdir -p "$(dirname "$1")"; case "$1$2" in *.env.exampletwo) printf '%s\n' "${EXAMPLE:-NEW_SETTING=}" >> "$1" ;; *) echo "$2" > "$1" ;; esac; }
 for f in services/IxigoUi/a.tsx services/IxigoRconApi/a.java services/IxigoServerHelper/a.java services/IxigoDemManager/a.java \
     services/IxigoPlayersManager/a.java services/IxigoDiscordBot/a.java services/IxigoEventDispatcher/a.java services/IxigoNotification/a.java \
     services/IxigoProxy/a.java services/IxigoDiscovery/a.java services/IxigoConfigServer/a.java services/IxigoNew/a.java libs/IxigoLibrary/a.java parsers/DemoParserCS2/cs2DemoParser.ts parsers/DemoParserCS2/package-lock.json \
@@ -61,7 +61,7 @@ run() {
     dir=$WORK/deploy; : > "$LOG"
     if [ -z "${KEEP:-}" ]; then
         rm -rf "$dir"; mkdir -p "$dir"
-        printf 'POSTGRES_USER=u\nIXIGO_RCON_PASSW=p\n' > "$dir/.env"
+        printf 'POSTGRES_USER=u\nIXIGO_RCON_PASSW=p\n%s\n' "${DOTENV:-}" > "$dir/.env"
         [ -n "${NO_COMMIT:-}" ] || echo "$BASE" > "$dir/.deployed-commit"
         [ -z "${INTERRUPTED:-}" ] || echo before > "$dir/.database-incomplete"
     fi
@@ -160,6 +160,14 @@ export MATCHES_AFTER=600; run "a quick deploy that loses matches" "services/Ixig
 export LEFT_LATER=1; run "a demo uploaded during the build, dem-manager to replace" "parsers/DemoParserCS2/replay/rounds.ts"; expect "dem-manager was replaced" '! grep -q "compose up" "$LOG"'; failed "still parsing"
 run "a demo uploaded during the build, the UI to replace" "services/IxigoUi/a.tsx"; quick ui; unset LEFT_LATER
 run "a new setting that the host's .env lacks" "docker/.env.example docker/compose.yml"; expect "compose.yml was copied" '[ ! -e "$dir/compose.yml" ]'; failed "lacks variables.*NEW_SETTING"
+# The services do not start without their key: found before anything is taken down, not after
+export EXAMPLE=$'IXIGO_SECURITY_KEYS=\nIXIGO_SECURITY_MODE='; KEY=0123456789abcdef0123456789abcdef
+for env in $'IXIGO_SECURITY_KEYS=\nIXIGO_SECURITY_MODE=refuse' $'IXIGO_SECURITY_KEYS=short\nIXIGO_SECURITY_MODE=refuse'; do
+    export DOTENV=$env; run "a host without a key" "docker/.env.example docker/compose.yml"; expect "containers were touched" '! grep -qE "compose (rm|up)" "$LOG"'; failed "make-keys.sh"
+done
+export DOTENV=$'IXIGO_SECURITY_KEYS='$KEY$'\nIXIGO_SECURITY_MODE='; run "a host whose mode is not set" "docker/.env.example docker/compose.yml"; expect "containers were touched" '! grep -qE "compose (rm|up)" "$LOG"'; failed "neither watch nor refuse"
+export DOTENV=$'IXIGO_SECURITY_KEYS='$KEY$'\nIXIGO_SECURITY_MODE=watch'; run "a host with both" "docker/.env.example docker/compose.yml"; full compose.yml
+unset EXAMPLE DOTENV
 
 echo "$cases cases, $failures wrong"
 [ "$failures" = 0 ]

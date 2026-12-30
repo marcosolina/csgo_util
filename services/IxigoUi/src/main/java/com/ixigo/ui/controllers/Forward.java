@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ixigo.library.mediators.web.interfaces.WebMediator;
 import com.ixigo.ui.commands.ForwardHttpReqCmd;
+import com.ixigo.ui.security.SiteGate;
 
 import reactor.core.publisher.Mono;
 
@@ -31,6 +32,8 @@ public class Forward {
 
 	@Autowired
 	private WebMediator mediator;
+	@Autowired
+	private SiteGate gate;
 
 	// @formatter:off
 	@GetMapping
@@ -71,6 +74,8 @@ public class Forward {
 			@RequestBody(required = false) Object body){
 		
 		_LOGGER.debug("Inside Forward.forwardHttpRequest");
+		// The address was looked at before the body was read (SiteGate is a filter too); some commands are for the group alone
+		gate.check(request, body);
 		
 		return mediator.send(
 			ForwardHttpReqCmd.builder()

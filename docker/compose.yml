@@ -51,6 +51,9 @@ x-spring-env: &spring-env
   IXIGO_CONFIG_SERVER_PASSW: ${IXIGO_CONFIG_SERVER_PASSW}
   IXIGO_EUREKA_SERVER: ${IXIGO_EUREKA_SERVER}
   EUREKA_INSTANCE_IP_ADDRESS: ${HOST_ADDRESS}
+  # The key our programs sign their calls with, and whether calls without one are refused (docs/security.md)
+  IXIGO_SECURITY_KEYS: ${IXIGO_SECURITY_KEYS}
+  IXIGO_SECURITY_MODE: ${IXIGO_SECURITY_MODE:-refuse}
 
 services:
   ##########################################################################
@@ -80,6 +83,9 @@ services:
       # Manager); the code default is /ixigodiscovery
       SERVER_SERVLET_CONTEXT_PATH: /discovery
       IXIGO_EUREKA_HOST_NAME: ${HOST_ADDRESS}
+      # Asked of every service, which has them in its IXIGO_EUREKA_SERVER; empty asks for none
+      IXIGO_EUREKA_USER: ${IXIGO_EUREKA_USER}
+      IXIGO_EUREKA_PASSW: ${IXIGO_EUREKA_PASSW}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8765/discovery/actuator/health"]
@@ -161,6 +167,9 @@ services:
     ports: ["8086:8086"]
     environment:
       <<: *spring-env
+      # Where people open the site (Steam sends them back there), and who is in the group whatever the bot's page says
+      IXIGO_SITE_ADDRESSES: ${IXIGO_SITE_ADDRESSES:-https://marco.selfip.net/ixigoui}
+      IXIGO_SITE_ALWAYS_IN_GROUP: ${IXIGO_SITE_ALWAYS_IN_GROUP}
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8086/ixigoui/actuator/health"]
@@ -279,11 +288,13 @@ services:
   # tools: one-shot jobs, run with "docker compose run --rm <name>"
   ##########################################################################
   reparse:
-    image: curlimages/curl:8.11.1
+    # For its Node, which signs the call: dem-manager parses for our own programs alone
+    image: ${REGISTRY:-docker-registry.marco.selfip.net}/ixigo/dem-manager:${TAG:-latest}
     profiles: [tools]
     restart: "no"
     environment:
       DEM_MANAGER_URL: ${DEM_MANAGER_URL}
+      IXIGO_SECURITY_KEYS: ${IXIGO_SECURITY_KEYS}
     # Waits (up to 10 minutes) until dem-manager is healthy, then asks it to queue and parse every .dem file
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -296,7 +307,9 @@ services:
           echo "Waiting for dem-manager ($$i/60)"
           sleep 10
         done
-        curl -fsS -X POST "$${DEM_MANAGER_URL}/parse/all"
+        # The signature of ServiceSignature.java
+        signature=$$(node -e 'const t = Math.floor(Date.now() / 1000), keys = (process.env.IXIGO_SECURITY_KEYS || "").split(",").map((k) => k.trim()).filter(Boolean); console.log([t, ...keys.map((k) => require("crypto").createHmac("sha256", k).update("ixigo-service:" + t).digest("hex"))].join("."))')
+        curl -fsS -X POST -H "X-Ixigo-Signature: $$signature" "$${DEM_MANAGER_URL}/parse/all"
         echo "parse/all accepted: dem-manager is re-parsing the .dem files in the background"
 
 volumes:

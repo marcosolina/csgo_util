@@ -2,6 +2,7 @@ import { test, expect } from '../../fixtures/test'
 import { downloadMissingDemos } from '../../lib/demoDownloads'
 import { PLAYED_DEMOS, DEMOS } from '../../lib/demos'
 import { removeScratchNights } from '../../lib/scratchDemos'
+import { signed } from '../../lib/security'
 import { settings } from '../../lib/settings'
 import { pollUntil } from '../../lib/wait'
 import { viewData, type IMatchStats, type IQueueRow } from '../../services/dem-manager/data'
@@ -21,12 +22,13 @@ test('the local stack answers', async ({ request }) => {
     ['ui', `${s.ui}/actuator/health`],
     ['dem-manager', `${s.demManager}/actuator/health`],
     ['the gateway, to dem-manager', `${s.gateway}/ixigo-dem-manager/demmanager/actuator/health`],
-    ['the UI forwarder, to dem-manager', `${s.ui}/services/ixigo-dem-manager/demmanager/actuator/health`],
+    // The site passes on the pages' calls alone, and health is none of them
+    ['the UI forwarder, to dem-manager', `${s.ui}/services/ixigo-dem-manager/demmanager/demdata/users`],
     ['event-dispatcher', `${s.eventDispatcher}/actuator/health`],
     ['players-manager', `${s.playersManager}/actuator/health`],
     ['rcon-api', `${s.rconApi}/actuator/health`],
     ['server-helper', `${s.serverHelper}/actuator/health`],
-    ['the UI forwarder, to rcon-api', `${s.ui}/services/ixigo-rcon-api/rcon/actuator/health`],
+    ['the gateway, to rcon-api', `${s.gateway}/ixigo-rcon-api/rcon/actuator/health`],
   ]
   const down: string[] = []
   for (const [name, url] of checks) {
@@ -80,7 +82,7 @@ test('the local statistics hold the named games, parsed now if they are not', as
     test.info().annotations.push({ type: 'parsed', description: 'already' })
     return
   }
-  const response = await request.post(`${settings().demManager}/parse/all`, { failOnStatusCode: false })
+  const response = await request.post(`${settings().demManager}/parse/all`, { headers: signed(), failOnStatusCode: false })
   expect(response.status(), 'parse/all').toBe(202)
   const queue = await pollUntil(
     () => viewData<IQueueRow>(request, 'dem_process_queue'),

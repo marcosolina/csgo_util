@@ -1,4 +1,5 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test'
+import { signed } from '../../lib/security'
 import { settings } from '../../lib/settings'
 
 /** One file of dem-manager's list. */
@@ -20,6 +21,7 @@ export async function listDemFiles(request: APIRequestContext): Promise<Record<s
 /** `POST /demmanager/files`: uploads a demo as server-helper does (multipart, field `file`). */
 export function uploadDemFile(request: APIRequestContext, name: string, bytes: Buffer): Promise<APIResponse> {
   return request.post(`${settings().demManager}/files`, {
+    headers: signed(),
     multipart: { file: { name, mimeType: 'application/octet-stream', buffer: bytes } },
     failOnStatusCode: false,
   })
@@ -32,5 +34,5 @@ export function downloadDemFile(request: APIRequestContext, name: string): Promi
 
 /** `DELETE /demmanager/files/<name>`: takes the demo off the parse queue (the file stays). */
 export function removeFromQueue(request: APIRequestContext, name: string): Promise<APIResponse> {
-  return request.delete(`${settings().demManager}/files/${encodeURIComponent(name)}`, { failOnStatusCode: false })
+  return request.delete(`${settings().demManager}/files/${encodeURIComponent(name)}`, { headers: signed(), failOnStatusCode: false })
 }

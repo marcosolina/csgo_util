@@ -22,7 +22,7 @@ node build-map.ts --map de_mirage --helper http://<host>:8089/ixigohelper --s2v 
 | `--map` | The map as the demos name it. An item can name its map otherwise (`cs_rush_d_prefab` is `cs_rush_d` in its item): the nearest name in the item is taken |
 | `--workshop` | The Workshop item's number; without it the map is one of the game's own |
 | `--game`, `--items` | The game's `game/csgo` folder, and the folder of its Workshop items (by default the one Steam has beside it) |
-| `--helper` | Instead of `--game`: server-helper's address with its context path |
+| `--helper` | Instead of `--game`: server-helper's address with its context path. It answers signed calls alone: the key is taken from `IXIGO_SECURITY_KEYS` ([docs/security.md](../../docs/security.md)) |
 | `--out` | The map's own folder. It is made beside (`<out>.<some letters>.making`) and renamed at the end, so a build that stops half way leaves the old one |
 | `--work` | Where the game's files are put meanwhile (one to five gigabytes): a temporary folder, removed at the end, unless one is named here; nothing in it is used again |
 | `--if-changed` | Does nothing when the folder was made from the files the game has now, by the same version of the builder |

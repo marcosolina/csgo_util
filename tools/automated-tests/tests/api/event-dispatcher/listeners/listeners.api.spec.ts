@@ -27,6 +27,15 @@ test('an address that is not a URL answers 400 DISP00003', async ({ request }) =
   expect(await errorCodeOf(response)).toBe('DISP00003')
 })
 
+test('an address that is not one of our own answers 400 DISP00005, and is not in the database', async ({ request }) => {
+  for (const url of ['https://elsewhere.example/events', 'http://user@host.docker.internal:8763/ixigoproxy/x', 'http://host.docker.internal.elsewhere.example/x', 'ftp://elsewhere.example/x']) {
+    const response = await registerListener(request, { url, eventType: 'ROUND_END' })
+    expect(response.status(), url).toBe(400)
+    expect(await errorCodeOf(response), url).toBe('DISP00005')
+  }
+  expect((await listenerRows()).filter((row) => row.url_listener.includes('elsewhere'))).toEqual([])
+})
+
 test('a listener without an event type answers 400 DISP00002', async ({ request }) => {
   const response = await registerListener(request, { url: ownUrl() })
   expect(response.status()).toBe(400)

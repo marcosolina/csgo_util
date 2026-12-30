@@ -96,6 +96,11 @@ deploy_full() {
     local missing
     missing=$(comm -23 <(grep -oE '^[A-Z_]+=' "$SRC/docker/.env.example" | sort -u) <(grep -oE '^[A-Z_]+=' .env | sort -u) | tr -d '=' | tr '\n' ' ')
     [ -z "$missing" ] || fail ".env lacks variables that docker/.env.example has: $missing(add them by hand, then rerun)"
+    # Without a key the services do not start, which would show only once the running ones are gone
+    if grep -q '^IXIGO_SECURITY_KEYS=' "$SRC/docker/.env.example"; then
+        grep -qE '^IXIGO_SECURITY_KEYS=.{32}' .env || fail ".env has no key in IXIGO_SECURITY_KEYS: run make-keys.sh (docker/) beside it, then rerun"
+        grep -qE '^IXIGO_SECURITY_MODE=(watch|refuse)[[:space:]]*$' .env || fail "IXIGO_SECURITY_MODE in .env is neither watch nor refuse"
+    fi
     cp "$SRC/docker/compose.yml" "$SRC/docker/deploy.sh" "$DEPLOY_DIR/"
 
     step "Stop every container and drop the Postgres data"
@@ -266,12 +271,19 @@ if ! $build_only && ! $force; then
     # to the JSON through the environment and to curl through its input, never on a command line
     rcon_passw=$(grep -E '^IXIGO_RCON_PASSW=' "$DEPLOY_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r' \
         | sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/" || true)
+    # rcon-api answers to our own programs alone: the call is signed as theirs are (ServiceSignature.java). A host without
+    # keys yet has an rcon-api that does not ask for a signature
+    signature=$(IXIGO_SECURITY_KEYS=$(grep -E '^IXIGO_SECURITY_KEYS=' "$DEPLOY_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r"' | tr -d "'" || true) \
+        python3 -c 'import hashlib, hmac, os, time
+now = str(int(time.time()))
+keys = [k.strip() for k in os.environ.get("IXIGO_SECURITY_KEYS", "").split(",") if k.strip()]
+print(".".join([now] + [hmac.new(k.encode(), ("ixigo-service:" + now).encode(), hashlib.sha256).hexdigest() for k in keys]))' || true)
     reply=$(RCON_PASSW="$rcon_passw" python3 -c 'import json, os; print(json.dumps({"rcon_command": "status", "rcon_passw": os.environ.get("RCON_PASSW", "")}))' \
-        | curl -s -m 20 -w '\n%{http_code}' -H 'Content-Type: application/json' -d @- "$RCON_API_URL/cmd" 2>/dev/null || true)
+        | curl -s -m 20 -w '\n%{http_code}' -H 'Content-Type: application/json' -H "X-Ixigo-Signature: $signature" -d @- "$RCON_API_URL/cmd" 2>/dev/null || true)
     code=${reply##*$'\n'}
     answer=${reply%$'\n'*}
     if [ "$code" = 401 ]; then
-        fail "rcon-api refused IXIGO_RCON_PASSW of $DEPLOY_DIR/.env (401), so CS2's status cannot be read and a game may be on. Fix the password or use --force."
+        fail "rcon-api refused IXIGO_RCON_PASSW or IXIGO_SECURITY_KEYS of $DEPLOY_DIR/.env (401), so CS2's status cannot be read and a game may be on. Fix them or use --force."
     fi
     [ "$code" = 200 ] || answer=""
     humans=$(printf '%s' "$answer" | python3 -c 'import sys, json, re

@@ -21,6 +21,7 @@ import com.ixigo.demmanager.commands.demfilesmanager.CmdGetDemFilesList;
 import com.ixigo.demmanager.commands.demfilesmanager.CmdStoreDemFile;
 import com.ixigo.demmanagercontract.models.rest.demfilesmanager.RestGetFilesResponse;
 import com.ixigo.library.mediators.web.interfaces.WebMediator;
+import com.ixigo.library.security.OpenToAll;
 
 import io.swagger.annotations.ApiOperation;
 import reactor.core.publisher.Mono;
@@ -46,6 +47,7 @@ public class ControllerDemFilesManager {
 		return mediator.send(new CmdStoreDemFile(file));
 	}
 
+	@OpenToAll("Anybody may download a demo")
 	@GetMapping("/{filename:.+}")
 	@ApiOperation(value = "It returns the specified DEM file")
 	public Mono<ResponseEntity<Resource>> getFile(@PathVariable String filename) {
@@ -61,6 +63,7 @@ public class ControllerDemFilesManager {
 	}
 
 	@SuppressWarnings("null")
+	@OpenToAll("The Dem files page")
 	@GetMapping()
 	@ApiOperation(value = "It returns a list the available DEM files in the system")
 	public Mono<ResponseEntity<RestGetFilesResponse>> getListFiles() {

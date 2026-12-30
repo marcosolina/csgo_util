@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect } from '../../../../fixtures/test'
+import { inTransaction } from '../../../../lib/database'
 import { pollUntil } from '../../../../lib/wait'
 import { dispatchEvent } from '../../../../services/event-dispatcher/events'
 
@@ -9,11 +10,16 @@ import { dispatchEvent } from '../../../../services/event-dispatcher/events'
 // guard of a dispatch running beside it would refuse too.
 test.describe.configure({ mode: 'serial' })
 
-test('the dispatch refuses while a listener points outside this PC, and says why', async ({ request, listener }) => {
-  // .invalid never resolves: even a guard that failed would send nothing anywhere.
-  const outside = await listener('ROUND_END', `http://ixigo-tests-${randomUUID()}.invalid/events`)
-  await expect(dispatchEvent(request, 'round_end')).rejects.toThrow(/refusing to go on: event listeners point outside this PC.*\.invalid/)
-  expect(outside.url).toContain('.invalid')
+test('the dispatch refuses while a listener points outside this PC, and says why', async ({ request }) => {
+  // .invalid never resolves: even a guard that failed would send nothing anywhere. Put in the database by hand, since
+  // event-dispatcher takes only our own addresses (listeners.api.spec.ts)
+  const url = `http://ixigo-tests-${randomUUID()}.invalid/events`
+  await inTransaction('event_dispatcher', [["INSERT INTO event_listeners (url_listener, event_type, active) VALUES ($1, 'ROUND_END', 'N')", [url]]])
+  try {
+    await expect(dispatchEvent(request, 'round_end')).rejects.toThrow(/refusing to go on: event listeners point outside this PC.*\.invalid/)
+  } finally {
+    await inTransaction('event_dispatcher', [['DELETE FROM event_listeners WHERE url_listener = $1', [url]]])
+  }
 })
 
 test('a round_end reaches the listener registered for it: 202, then the event', async ({ request, eventSink, listener }) => {

@@ -2,25 +2,17 @@ package com.ixigo.ui.controllers;
 
 import javax.servlet.http.HttpServletRequest;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ixigo.ui.config.IxigoEndPoints;
 
 @Controller
 public class MainController {
 	@Value("classpath:static/static/**")
 	private Resource[] resources;
-	private ObjectMapper objectMapper = new ObjectMapper();
-
-	@Autowired
-	private IxigoEndPoints endPoints;
 
 	@GetMapping(
 	value = { 
@@ -44,14 +36,8 @@ public class MainController {
 		model.addAttribute("js", getJsName());
 		model.addAttribute("css", getCssName());
 
-		try {
-			String jsonString = objectMapper.writeValueAsString(endPoints.getEndPoints());
-			model.addAttribute("endPoints", jsonString);
-			model.addAttribute("srvContextPath", request.getContextPath() + Forward.REQUEST_MAPPING);
-			model.addAttribute("uiContextPath", request.getContextPath());
-		} catch (JsonProcessingException e) {
-			e.printStackTrace();
-		}
+		model.addAttribute("srvContextPath", request.getContextPath() + Forward.REQUEST_MAPPING);
+		model.addAttribute("uiContextPath", request.getContextPath());
 		return "ui";
 	}
 

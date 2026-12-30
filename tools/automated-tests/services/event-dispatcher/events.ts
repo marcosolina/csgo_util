@@ -1,4 +1,5 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test'
+import { signed } from '../../lib/security'
 import { settings } from '../../lib/settings'
 import { assertListenersOnThisPc } from './listeners'
 
@@ -15,5 +16,5 @@ export type SafeEventName = 'round_end' | 'dem_files_processed'
  */
 export async function dispatchEvent(request: APIRequestContext, eventName: SafeEventName): Promise<APIResponse> {
   await assertListenersOnThisPc()
-  return request.post(`${settings().eventDispatcher}/event`, { data: { event_name: eventName }, failOnStatusCode: false })
+  return request.post(`${settings().eventDispatcher}/event`, { headers: signed(), data: { event_name: eventName }, failOnStatusCode: false })
 }

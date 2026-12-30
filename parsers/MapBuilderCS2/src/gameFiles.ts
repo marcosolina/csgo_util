@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { OutOfReach, readPieces } from "./pieces.ts";
 import { S2v } from "./s2v.ts";
+import { signedNow } from "./serviceSignature.ts";
 
 export interface IMapFiles {
   /** The map's package, and its name there: an item can name its map otherwise than the demos do */
@@ -193,7 +194,7 @@ export class HelpedGame implements IGameSource {
   }
 
   private async ask(route: string, init?: RequestInit): Promise<Response> {
-    const answer = await fetch(this.url + route, init).catch((e: Error) => {
+    const answer = await fetch(this.url + route, { ...init, headers: { ...init?.headers, ...signedNow() } }).catch((e: Error) => {
       throw new OutOfReach(`server-helper does not answer: ${e.message}`);
     });
     if (!answer.ok) {

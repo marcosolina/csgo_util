@@ -13,7 +13,7 @@ import path from 'node:path'
  * Compose reads it (env.example has `${TEMP}/ixigo-demfiles`). The database's user and password are the
  * local stack's POSTGRES_USER and POSTGRES_PASSWORD there (local test values, as env.example says).
  *
- * One address is not this PC's: `demSource`, the live dem-manager behind the public gateway, which the
+ * One address is not this PC's: `demSource`, the live dem-manager behind the live site, which the
  * setup asks for the named demos the local folder lacks (lib/demoDownloads.ts), with GET requests for
  * those files and nothing else.
  */
@@ -37,8 +37,8 @@ export interface ISettings {
   /** The folder dem-manager keeps the real maps in (LOCAL_MAPS_FOLDER of docker/local/.env), on this PC. */
   mapsFolder: string
   /**
-   * Where the setup downloads a named demo the demo folder lacks: the live dem-manager through the public
-   * gateway, `<demSource>/files/<name>` (IXIGO_TESTS_DEM_SOURCE overrides it).
+   * Where the setup downloads a named demo the demo folder lacks: the live dem-manager through the live
+   * site, `<demSource>/files/<name>` (IXIGO_TESTS_DEM_SOURCE overrides it).
    */
   demSource: string
   /** The local stack's Postgres, published on this PC. */
@@ -77,8 +77,8 @@ export function assertLocalFolder(name: string, folder: string): string {
   return value
 }
 
-/** The live dem-manager through the public gateway, the one place the setup downloads demos from. */
-export const LIVE_DEM_SOURCE = 'https://marco.selfip.net/ixigoproxy/ixigo-dem-manager/demmanager'
+/** The live dem-manager through the site, the one place the setup downloads demos from. */
+export const LIVE_DEM_SOURCE = 'https://marco.selfip.net/ixigoui/services/ixigo-dem-manager/demmanager'
 
 /** Throws unless the address is an http or https URL; returns it without a trailing slash. */
 export function assertWebAddress(name: string, url: string): string {
@@ -164,6 +164,11 @@ export function settings(): ISettings {
     },
   }
   return cached
+}
+
+/** The keys the local stack's services sign their calls with (IXIGO_SECURITY_KEYS, which local-stack.ps1 makes) */
+export function securityKeys(): string[] {
+  return fromLocalEnv('IXIGO_SECURITY_KEYS').split(',').map((key) => key.trim()).filter(Boolean)
 }
 
 /**

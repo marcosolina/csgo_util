@@ -4,6 +4,9 @@ import { IBotMappedPlayer, IBotMappedPlayers, IDiscordBotConfig } from "../../se
 
 export interface IDiscordBotContentResult {
   state: QueryStatus;
+  /** The bot did not answer: there is nothing of the page to show */
+  isSilent: boolean;
+  askAgain: () => void;
   steam_users: IxigoPossibleValue[];
   discord_channel_members: IxigoPossibleValue[];
   bot_config: IDiscordBotConfig[];

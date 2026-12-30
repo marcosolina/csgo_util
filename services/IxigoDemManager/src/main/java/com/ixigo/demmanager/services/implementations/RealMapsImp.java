@@ -45,6 +45,7 @@ import com.ixigo.demmanager.realmaps.RealMapName;
 import com.ixigo.demmanager.services.interfaces.RealMaps;
 import com.ixigo.library.errors.IxigoException;
 import com.ixigo.library.messages.IxigoMessageResource;
+import com.ixigo.library.security.ServiceSignature;
 
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -91,9 +92,11 @@ public class RealMapsImp implements RealMaps {
 	private IxigoMessageResource msgSource;
 	@Autowired
 	private DiscoveryClient discovery;
+	@Autowired
+	private ServiceSignature signature;
 
 	private final ObjectMapper json = new ObjectMapper();
-	private final GameServerFiles gameServer = new GameServerFiles();
+	private final GameServerFiles gameServer = new GameServerFiles(() -> signature);
 	private final ExecutorService builds = oneAtATime("map-builder");
 	/** The headers of arriving demos are read beside a build, which can wait for hours */
 	private final ExecutorService arrivals = oneAtATime("map-arrivals");

@@ -9,6 +9,7 @@ import com.ixigo.demmanager.enums.DemProcessStatus;
 import com.ixigo.demmanager.models.database.Dem_process_queueDao;
 import com.ixigo.demmanager.models.database.Dem_process_queueDto;
 import com.ixigo.demmanager.repositories.interfaces.RepoProcessQueue;
+import com.ixigo.library.utils.DateUtils;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -65,6 +66,21 @@ public class RepoProcessQueuePostgres implements RepoProcessQueue {
 		dao.addSqlParams(absoluteFileName);
 
 		return dao.prepareSqlSelect(client).map(dao::mappingFunction).one();
+	}
+
+	@Override
+	public Mono<Boolean> setProcessed(Dem_process_queueDto asItWasQueued, DemProcessStatus status) {
+		_LOGGER.trace("Inside RepoProcessQueuePostgres.setProcessed");
+
+		// @formatter:off
+		return client.sql("UPDATE dem_process_queue SET process_status = :status, processed_on = :now WHERE file_name = :file AND queued_on = :queued")
+			.bind("status", status.toString())
+			.bind("now", DateUtils.getCurrentUtcDateTime())
+			.bind("file", asItWasQueued.getFile_name())
+			.bind("queued", asItWasQueued.getQueued_on())
+			.fetch().rowsUpdated()
+			.map(rows -> rows > 0);
+		// @formatter:on
 	}
 
 	@Override

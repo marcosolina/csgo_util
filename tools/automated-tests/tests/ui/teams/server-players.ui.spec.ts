@@ -1,5 +1,6 @@
 import { test, expect } from '../../../fixtures/test'
 import { playersAnswer, STAND_IN } from '../../../lib/rcon/standIn'
+import { signIn } from '../../../lib/security'
 import { TeamsPage } from '../../../pages/TeamsPage'
 import { generateTeams, type ITeam } from '../../../services/players-manager/teams'
 import { assertRconOnStandIn, letRconThrough, rconPassword, receivedCommand, withRconPassword } from '../../../services/rcon-api/commands'
@@ -8,6 +9,11 @@ import { assertRconOnStandIn, letRconThrough, rconPassword, receivedCommand, wit
 // server answers it as the plugin was measured to; for players the statistics know the answer is the test's own.
 test.beforeAll(async ({ request }) => {
   await assertRconOnStandIn(request)
+})
+
+// Setting the teams on the server is for who is signed in and in the group (IX-133)
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
 })
 
 test('one press picks who is on the server, and the teams are made of them', async ({ page }) => {

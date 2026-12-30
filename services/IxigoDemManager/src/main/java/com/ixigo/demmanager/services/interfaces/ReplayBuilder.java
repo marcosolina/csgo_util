@@ -23,4 +23,11 @@ public interface ReplayBuilder {
 	 * @throws IxigoException
 	 */
 	public Mono<SvcReplay> getReplay(String demFileName) throws IxigoException;
+
+	/**
+	 * Forgets what was built of a DEM file, or is being built, or failed: another file has taken its place
+	 *
+	 * @param demFileName The DEM file name, without folder
+	 */
+	public void forget(String demFileName);
 }

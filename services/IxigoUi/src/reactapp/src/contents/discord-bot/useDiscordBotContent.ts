@@ -1,8 +1,6 @@
-import { useSnackbar } from "notistack";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { IxigoPossibleValue } from "../../common";
-import { NotistackVariant } from "../../lib/constants";
 import { useCheckErrorsInResponse } from "../../lib/http-requests/httpRequests";
 import { combineQueryStatuses } from "../../lib/queries";
 import { useGetCsgoPlayers } from "../../services";
@@ -13,6 +11,7 @@ import {
   usePutDiscordBotConfig,
   usePutMappedDiscordPlayers,
 } from "../../services/discord-bot";
+import { botStateOf } from "./botAnswers";
 import { IDiscordBotContentResult } from "./interfaces";
 import { QueryStatus } from "../../lib/http-requests";
 
@@ -23,7 +22,6 @@ const NO_PLAYERS: IDiscordBotContentResult["mapped_players"] = [];
 
 export const useDiscordBotContent = (): IDiscordBotContentResult => {
   const { t } = useTranslation();
-  const { enqueueSnackbar } = useSnackbar();
   const qAllConfigs = useGetDiscordBotConfigAll();
   const qMapping = useGetDiscordMappedPlayers();
   const qMembers = useGetDiscordChannelMembers();
@@ -37,17 +35,17 @@ export const useDiscordBotContent = (): IDiscordBotContentResult => {
   const refQAllConfig = useRef(qAllConfigs);
 
   useEffect(() => {
-    if (mutateConfig.status === QueryStatus.success) {
-      enqueueSnackbar(t("page.discord.notifications.configSaved"), { variant: NotistackVariant.success });
+    if (mutateConfig.status === QueryStatus.success && mutateConfig.response) {
+      checkRespFunc.current(mutateConfig.response, t("page.discord.notifications.configSaved") as string);
       refQAllConfig.current.refetch();
     }
-  }, [mutateConfig.status, t, enqueueSnackbar, refQAllConfig]);
+  }, [mutateConfig.status, mutateConfig.response, t, refQAllConfig]);
 
   useEffect(() => {
-    if (mutateMapping.status === QueryStatus.success) {
-      enqueueSnackbar(t("page.discord.notifications.configSaved"), { variant: NotistackVariant.success });
+    if (mutateMapping.status === QueryStatus.success && mutateMapping.response) {
+      checkRespFunc.current(mutateMapping.response, t("page.discord.notifications.configSaved") as string);
     }
-  }, [mutateMapping.status, t, enqueueSnackbar]);
+  }, [mutateMapping.status, mutateMapping.response, t]);
 
   const steamUsers = useMemo((): IxigoPossibleValue[] => {
     if (!qCsgoPlayers.data?.data?.users) {
@@ -75,12 +73,14 @@ export const useDiscordBotContent = (): IDiscordBotContentResult => {
     return arr;
   }, [members]);
 
-  const combinedState = combineQueryStatuses([qMapping, qMapping, qMembers, qCsgoPlayers]);
+  const botState = botStateOf([
+    { ...qAllConfigs, list: qAllConfigs.data?.data?.configs },
+    { ...qMapping, list: qMapping.data?.data?.players },
+    { ...qMembers, list: members },
+  ]);
+  const combinedState = combineQueryStatuses([qMapping, qMembers, qCsgoPlayers]);
 
   useEffect(() => {
-    if (qMapping.data) {
-      checkRespFunc.current(qMapping.data);
-    }
     if (qMapping.data) {
       checkRespFunc.current(qMapping.data);
     }
@@ -93,7 +93,9 @@ export const useDiscordBotContent = (): IDiscordBotContentResult => {
   }, [combinedState, qMapping.data, qMembers.data, qCsgoPlayers.data]);
 
   return {
-    state: combinedState,
+    state: botState === "asked" ? QueryStatus.loading : combinedState,
+    isSilent: botState === "silent",
+    askAgain: () => [qAllConfigs, qMapping, qMembers].forEach((query) => query.refetch()),
     steam_users: steamUsers,
     discord_channel_members: possibleDiscordMembers,
     bot_config: qAllConfigs.data?.data?.configs || NO_CONFIGS,

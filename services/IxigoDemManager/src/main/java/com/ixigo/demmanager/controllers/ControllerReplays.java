@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ixigo.demmanager.commands.replays.CmdGetReplay;
 import com.ixigo.library.mediators.web.interfaces.WebMediator;
+import com.ixigo.library.security.OpenToAll;
 
 import io.swagger.annotations.ApiOperation;
 import reactor.core.publisher.Mono;
@@ -30,6 +31,7 @@ public class ControllerReplays {
 	@Autowired
 	private WebMediator mediator;
 
+	@OpenToAll("The replays")
 	@GetMapping("/{filename:.+}")
 	@ApiOperation(value = "The replay of a CS2 DEM file as gzip JSON (200), or 202 while it is being built: ask again")
 	public Mono<ResponseEntity<Resource>> getReplay(@PathVariable String filename) {

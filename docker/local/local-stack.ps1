@@ -45,6 +45,35 @@ if (-not (Test-Path $envFile)) {
     Write-Host "Created $envFile from env.example: check CSGO_PROPS_FOLDER" -ForegroundColor Yellow
 }
 
+# Adds to .env the settings that env.example has and it lacks, makes this PC's own key for the services, and names this
+# PC's address on the home network among the site's, so that Steam sends other devices back to it.
+function Update-EnvFile([string]$path, [string]$example) {
+    $keyOf = { if ($_ -match "^\s*([A-Z0-9_]+)\s*=") { $Matches[1] } }
+    $has = @(Get-Content $path | ForEach-Object $keyOf)
+    $new = @(Get-Content $example | Where-Object { $_ -match "^\s*[A-Z0-9_]+\s*=" -and ($_ -replace "\s*=.*$", "").Trim() -notin $has })
+    if ($new.Count -gt 0) {
+        Add-Content $path (@("", "# Added by local-stack.ps1 (env.example explains them)") + $new)
+        Write-Host "Added to ${path}: $(($new | ForEach-Object { ($_ -split "=")[0] }) -join ", ")" -ForegroundColor Yellow
+    }
+    $lines = Get-Content $path
+    $changed = $lines | ForEach-Object {
+        if ($_ -match "^\s*IXIGO_SECURITY_KEYS\s*=\s*$") {
+            $bytes = [byte[]]::new(32)
+            [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+            "IXIGO_SECURITY_KEYS=" + (($bytes | ForEach-Object { $_.ToString("x2") }) -join "")
+        } elseif ($_ -match "^\s*IXIGO_SITE_ADDRESSES\s*=\s*http://localhost:8086/ixigoui\s*$") {
+            # The card that leads out of this PC, not one of a virtual network
+            $card = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1
+            $here = if ($card) { Get-NetIPAddress -InterfaceIndex $card.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+            $_.Trim() + $(if ($here) { ",http://$($here.IPAddress):8086/ixigoui" })
+        } elseif ($_ -match "^\s*IXIGO_EUREKA_SERVER\s*=\s*http://host\.docker\.internal:8765/discovery/eureka\s*$") {
+            # A file from before the registry asked for a password
+            "IXIGO_EUREKA_SERVER=http://local:local@host.docker.internal:8765/discovery/eureka"
+        } else { $_ }
+    }
+    if (Compare-Object $lines $changed) { Set-Content $path $changed }
+}
+
 function Assert-ExitCode([string]$what) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed with exit code $LASTEXITCODE" }
 }
@@ -132,6 +161,8 @@ function Remove-TemporaryDemos([string]$path) {
         Write-Host "Removed the demos in ${folder}: the automated tests download again the ones they need" -ForegroundColor Green
     }
 }
+
+Update-EnvFile $envFile (Join-Path $here "env.example")
 
 $compose = @("compose", "-p", "ixigo-local", "--env-file", "local/.env", "-f", "compose.yml", "-f", "local/compose.local.yml")
 

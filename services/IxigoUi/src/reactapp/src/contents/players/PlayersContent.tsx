@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Card, CardContent, Grid, List, ListItem, ListSubheader } from "@mui/material";
+import { Card, CardContent, Grid, Link, List, ListItem, ListSubheader, Typography } from "@mui/material";
 import { IxigoTextType } from "../../common/input";
 import IxigoText from "../../common/input/IxigoText";
 import IxigoSelect from "../../common/select/IxigoSelect";
@@ -14,6 +14,7 @@ import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import IxigoSwitch from "../../common/switch/IxigoSwitch";
 import IxigoTeam from "./IxigoTeam";
 import { useGetTeams } from "../../services/players-manager";
+import { accessOf, GroupAccess, useSession } from "../../services/session";
 import SendIcon from "@mui/icons-material/Send";
 import { useRconContentProvider } from "../rcon/useRconContentProvider";
 import { useTranslation } from "react-i18next";
@@ -44,6 +45,9 @@ const PlayersContent = () => {
 
   const { getTeams, status: getTeamsStatus, response: getTeamsResp } = useGetTeams();
   const { request, queryState, sendCommand, password } = useRconContentProvider();
+  // The teams are worked out for anybody; setting them on the server is for the group, with the password besides
+  const { session, signIn } = useSession();
+  const access = accessOf(session);
 
   const setPlayersHandler = () => {
     // Our CS2 plugin's command: the listed players to T, everybody else who plays to CT, then the game restarts
@@ -170,6 +174,16 @@ const PlayersContent = () => {
                   <Grid item xs={XS} sm={6} data-testid="teams-password">
                     {/* Setting the teams on the game server is an RCON command: it needs the RCON password */}
                     <RconPassword />
+                    {access !== GroupAccess.granted && (
+                      <Typography variant="body2" color="text.secondary" marginTop={1} data-testid="teams-for-the-group">
+                        {t(`${BASE_LANGUAGE_PATH}.group.${access}`)}{" "}
+                        {access === GroupAccess.signIn && (
+                          <Link component="button" type="button" variant="body2" onClick={signIn}>
+                            {t("session.signInWithSteam")}
+                          </Link>
+                        )}
+                      </Typography>
+                    )}
                   </Grid>
                   <Grid item xs={XS} sm={6}>
                     <PickServerPlayers inList={pContent.csgoPlayers?.map((player) => player.steam_id) ?? []} least={MIN_SELECTED_PLAYERS} onPicked={(players) => selectPlayers(players, 0)} />
@@ -195,7 +209,7 @@ const PlayersContent = () => {
             </Card>
           </Grid>
         </Grid>
-        {isAnybodyInThem && password && (
+        {isAnybodyInThem && password && access === GroupAccess.granted && (
           <IxigoFloatingButton
             onClick={setPlayersHandler}
             tooltip={t(`${BASE_LANGUAGE_PATH}.labels.lblBtnSetPlayers`) as string}

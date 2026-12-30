@@ -16,6 +16,7 @@ import com.ixigo.demmanager.commands.demdata.CmdGetUsersLastScores;
 import com.ixigo.demmanagercontract.models.rest.demdata.responses.RestUsersResp;
 import com.ixigo.demmanagercontract.models.rest.demdata.responses.RestUsersScoresResp;
 import com.ixigo.library.mediators.web.interfaces.WebMediator;
+import com.ixigo.library.security.OpenToAll;
 
 import io.swagger.annotations.ApiOperation;
 import reactor.core.publisher.Mono;
@@ -35,6 +36,7 @@ public class ControllerDemData {
 	@Autowired
 	private WebMediator mediator;
 
+	@OpenToAll("The players' names, for the statistics")
 	@GetMapping("/users")
 	@ApiOperation(value = "It returns a list of the known users")
 	public Mono<ResponseEntity<RestUsersResp>> getUsers() {

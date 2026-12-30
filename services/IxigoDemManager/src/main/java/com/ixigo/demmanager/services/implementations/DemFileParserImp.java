@@ -2,7 +2,6 @@ package com.ixigo.demmanager.services.implementations;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -25,6 +24,8 @@ import com.ixigo.demmanager.config.properties.DemFileManagerProps;
 import com.ixigo.demmanager.constants.ErrorCodes;
 import com.ixigo.demmanager.enums.DemProcessStatus;
 import com.ixigo.demmanager.mappers.SvcMapper;
+import com.ixigo.demmanager.misc.DemFileNames;
+import com.ixigo.demmanager.misc.DemFiles;
 import com.ixigo.demmanager.misc.Utils;
 import com.ixigo.demmanager.models.database.Dem_process_queueDao;
 import com.ixigo.demmanager.models.database.Dem_process_queueDto;
@@ -51,6 +52,7 @@ import com.ixigo.demmanager.models.svc.demdata.data.SvcUsers;
 import com.ixigo.demmanager.models.svc.demdata.nodejs.SvcNodeJsParseOutput;
 import com.ixigo.demmanager.models.svc.demdata.responses.SvcUserStatsForLastXGames;
 import com.ixigo.demmanager.repositories.interfaces.CrudRepo;
+import com.ixigo.demmanager.repositories.interfaces.RepoMatches;
 import com.ixigo.demmanager.repositories.interfaces.RepoProcessQueue;
 import com.ixigo.demmanager.repositories.interfaces.RepoUser;
 import com.ixigo.demmanager.repositories.interfaces.RepoUserScore;
@@ -82,6 +84,8 @@ public class DemFileParserImp implements DemFileParser {
 	private DemFileManagerProps props;
 	@Autowired
 	private RepoProcessQueue repoQueue;
+	@Autowired
+	private RepoMatches repoMatches;
 	@Autowired
 	private RepoUser repoUser;
 	@Autowired
@@ -133,10 +137,7 @@ public class DemFileParserImp implements DemFileParser {
 		// @formatter:off
 		Mono.defer(() -> repoQueue.getNotProcessedDemFiles().collectList())
 			.publishOn(Schedulers.boundedElastic())
-			.flatMap(list -> {
-				List<File> filesToProcess = list.stream().map(e -> new File(e.getFile_name())).collect(Collectors.toList());
-				return processFiles(filesToProcess);
-			})
+			.flatMap(this::processFiles)
 			.doFinally(signal -> {
 				parseRunActive.set(false);
 				if (parseRunRequested.getAndSet(false)) {
@@ -155,8 +156,15 @@ public class DemFileParserImp implements DemFileParser {
 
 		try {
 			// @formatter:off
-			return Flux.fromStream(Files.walk(props.getRootFolder()))// Get all the files in the folder
-					.filter(path -> path.toFile().getName().endsWith(".dem")) // select only the DEM files
+			return Flux.fromIterable(DemFiles.under(props.getRootFolder())) // Get all the DEM files in the folder
+					// Put there by hand under another name, it has no match to be saved as
+					.filter(path -> {
+						boolean isOurs = DemFileNames.isADemos(path.getFileName().toString());
+						if (!isOurs) {
+							_LOGGER.warn("Not parsed, its name has no night and time that can be: {}", path);
+						}
+						return isOurs;
+					})
 					.flatMap(path ->
 					{
 						// Check if the DEM file is already saved in the DB queue
@@ -166,7 +174,8 @@ public class DemFileParserImp implements DemFileParser {
 						return repoQueue.findById(absPath)
 								.defaultIfEmpty(def);
 					})
-					.filter(dto -> dto.getProcessed_on() == null) // Remove already queued files
+					// Only the files that are not there: one that waits is parsed as it is, and queued again it would be parsed twice
+					.filter(dto -> dto.getQueued_on() == null)
 					.flatMap(dto -> { // Add the new files to the queue
 						dto.setQueued_on(DateUtils.getCurrentUtcDateTime());
 						dto.setProcess_status(DemProcessStatus.NOT_PROCESSED);
@@ -217,7 +226,9 @@ public class DemFileParserImp implements DemFileParser {
 		return dirtyMapName;
 	}
 
-	private synchronized Mono<Void> processFiles(List<File> files) {
+	private synchronized Mono<Void> processFiles(List<Dem_process_queueDto> queued) {
+		Map<String, Dem_process_queueDto> rows = queued.stream().collect(Collectors.toMap(row -> new File(row.getFile_name()).getAbsolutePath(), row -> row));
+		List<File> files = queued.stream().map(row -> new File(row.getFile_name())).collect(Collectors.toList());
 		AtomicInteger countProcessedFiles = new AtomicInteger(0);
 
 		List<ParsingError> errorLists = new ArrayList<>();
@@ -226,7 +237,7 @@ public class DemFileParserImp implements DemFileParser {
 
 		// Function to used to extract the data from the DEM file
 		Function<? super File, ? extends Publisher<? extends Tuple2<String, SvcNodeJsParseOutput>>> function = f -> {
-			return generateMapStatFromFile(f).map(stats -> {
+			return Mono.defer(() -> generateMapStatFromFile(f)).map(stats -> {
 				return Tuples.of(f.getAbsolutePath(), stats);
 			}).onErrorResume(error -> {
 				_LOGGER.error(String.format("Error while processing %s, msg: %s", f.getAbsolutePath(), error.getMessage()));
@@ -236,9 +247,9 @@ public class DemFileParserImp implements DemFileParser {
 					String.format("Error while parsing file: %s", f.getName()),
 					error.getMessage())
 						.subscribe(b -> {});				
-				var demStats = new SvcNodeJsParseOutput();
-				setMapNameAndTime(f, demStats);
-				return Mono.just(Tuples.of(f.getAbsolutePath(), demStats));
+				// Nothing in it, so it is marked as failed. Its name is not read for that: a name that cannot be read is one of
+				// the errors that lead here, and a second one would end the pass for every demo after it
+				return Mono.just(Tuples.of(f.getAbsolutePath(), new SvcNodeJsParseOutput()));
 			});
 		};
 
@@ -331,7 +342,6 @@ public class DemFileParserImp implements DemFileParser {
 			.flatMap(tuple -> { // Updating the queue
 				boolean statusOk = tuple.getT2();
 				String fileName = tuple.getT1();
-				File f = new File(fileName);
 				
 				if(statusOk) {
 					countProcessedFiles.incrementAndGet();
@@ -339,7 +349,7 @@ public class DemFileParserImp implements DemFileParser {
 					_LOGGER.error(String.format("Process failed: %s", fileName));
 					//f.delete(); TODO should I delete these files?
 				}
-				return setFileProcessed(f, statusOk ? DemProcessStatus.PROCESSED : DemProcessStatus.PROCESS_FAILED).thenReturn(fileName);
+				return setFileProcessed(rows.get(fileName), statusOk ? DemProcessStatus.PROCESSED : DemProcessStatus.PROCESS_FAILED).thenReturn(fileName);
 			}).map(fileName ->{ // Simple info
 				_LOGGER.debug(String.format("Processed file %s", fileName));
 				return fileName;
@@ -387,7 +397,9 @@ public class DemFileParserImp implements DemFileParser {
 		
 		List<Object> sqlParam = new ArrayList<>();
 		sqlParam.add(dtoMs.getMatch_filename());
-		return genericRepo.insertAndSelect(Match_statsDao.class, dtoMs, whereClause, sqlParam)
+		// A demo that is parsed again takes the place of what the statistics had of it
+		return repoMatches.removeMatchOf(dtoMs.getMatch_filename())
+			.then(Mono.defer(() -> genericRepo.insertAndSelect(Match_statsDao.class, dtoMs, whereClause, sqlParam)))
 			.map(Match_statsDto::getMatch_id);
 	}
 	
@@ -517,11 +529,11 @@ public class DemFileParserImp implements DemFileParser {
 		return mono;
 	}
 
-	private Mono<Boolean> setFileProcessed(File f, DemProcessStatus status) {
-		return repoQueue.findById(f.getAbsolutePath()).flatMap(dto -> {
-			dto.setProcess_status(status);
-			dto.setProcessed_on(DateUtils.getCurrentUtcDateTime());
-			return repoQueue.insertOrUpdate(dto);
+	private Mono<Boolean> setFileProcessed(Dem_process_queueDto asItWasQueued, DemProcessStatus status) {
+		return repoQueue.setProcessed(asItWasQueued, status).doOnNext(isWritten -> {
+			if (!isWritten) {
+				_LOGGER.info("{} was queued again, or taken off the queue, while it was parsed", asItWasQueued.getFile_name());
+			}
 		});
 	}
 	

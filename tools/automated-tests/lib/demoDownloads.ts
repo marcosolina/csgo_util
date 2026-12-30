@@ -47,7 +47,7 @@ async function isThere(file: string): Promise<boolean> {
  * Downloads one named demo from `demSource` into its night. The bytes go to `<name>.part` first, which
  * dem-manager neither lists nor parses (it takes names ending in .dem), and the file takes its name
  * only once it holds every byte the answer announced: a download cut short never looks like a demo.
- * The answer must say its length (the gateway does; the UI's forwarder streams without one).
+ * The answer must say its length (the site passes on the one dem-manager gives).
  */
 export async function downloadDemo(demo: IDemo, places?: IDownloadPlaces): Promise<IDownloaded> {
   const target = localDemoPath(demo, places)

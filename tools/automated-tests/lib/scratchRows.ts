@@ -7,7 +7,7 @@ import { inTransaction, query } from './database'
  * with its 2098 or 2099 date, which no real night has (lib/scratchDemos.ts). The statistics' tables have
  * no cascading deletes, so a match's rows go table by table, then the match, in one transaction.
  */
-const SCRATCH_NAME = 'auto-209[89][0-9]{4}-'
+const SCRATCH_NAME = '/[^/]*-209[89][0-9]{4}-[^/]*$'
 const SCRATCH_MATCHES = 'SELECT match_id FROM match_stats WHERE match_filename ~ $1'
 
 export async function removeScratchRows(): Promise<{ matches: number; queued: number }> {

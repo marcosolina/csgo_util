@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
@@ -33,6 +34,8 @@ import org.springframework.http.HttpStatus;
 import com.ixigo.demmanager.config.properties.DemFileManagerProps;
 import com.ixigo.demmanager.config.properties.ReplayProps;
 import com.ixigo.demmanager.constants.ErrorCodes;
+import com.ixigo.demmanager.misc.DemFileNames;
+import com.ixigo.demmanager.misc.DemFiles;
 import com.ixigo.demmanager.enums.ParserEnvironment;
 import com.ixigo.demmanager.models.svc.SvcReplay;
 import com.ixigo.demmanager.services.interfaces.DemFileFormatChecker;
@@ -57,9 +60,9 @@ public class ReplayBuilderImp implements ReplayBuilder {
 	private static final Logger _LOGGER = LoggerFactory.getLogger(ReplayBuilderImp.class);
 
 	/** Letters, digits, dots, dashes and underscores, ending in .dem: nothing that can leave the DEM folder */
-	private static final Pattern DEM_FILE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*\\.dem");
 	private static final Pattern NIGHT_TOKEN = Pattern.compile("\\d{8}");
 	private static final String REPLAY_SUFFIX = ".json.gz";
+	private static final String MADE_SUFFIX = ".made";
 	private static final int EXIT_NOT_CS2 = 2;
 	/** PBDEMS2\0 or HL2DEMO\0 */
 	private static final int DEM_HEADER_LENGTH = 8;
@@ -78,7 +81,7 @@ public class ReplayBuilderImp implements ReplayBuilder {
 		t.setDaemon(true);
 		return t;
 	});
-	/** DEM files whose build is queued or running */
+	/** DEM files whose build is queued or running; false once another file has taken the demo's place meanwhile */
 	private final Map<String, Boolean> building = new ConcurrentHashMap<>();
 	/** DEM files whose build failed, with when */
 	private final Map<String, Instant> failed = new ConcurrentHashMap<>();
@@ -111,8 +114,15 @@ public class ReplayBuilderImp implements ReplayBuilder {
 		return Mono.fromCallable(() -> replayState(demFileName)).subscribeOn(Schedulers.boundedElastic());
 	}
 
+	@Override
+	public void forget(String demFileName) {
+		building.computeIfPresent(demFileName, (name, isStillItsDemo) -> Boolean.FALSE);
+		failed.remove(demFileName);
+		deleteQuietly(replayFile(demFileName));
+	}
+
 	private SvcReplay replayState(String demFileName) throws IOException {
-		if (demFileName == null || !DEM_FILE_NAME.matcher(demFileName).matches() || demFileName.contains("..")) {
+		if (!DemFileNames.isPlain(demFileName)) {
 			throw error(HttpStatus.BAD_REQUEST, ErrorCodes.ERROR_INVALID_DEM_FILE_NAME);
 		}
 
@@ -196,12 +206,22 @@ public class ReplayBuilderImp implements ReplayBuilder {
 				return Optional.of(expected);
 			}
 		}
-		try (Stream<Path> walk = Files.walk(root, 3)) {
-			return walk.filter(p -> p.getFileName().toString().equals(demFileName) && Files.isRegularFile(p)).findFirst();
-		}
+		return DemFiles.under(root).stream().filter(p -> p.getFileName().toString().equals(demFileName) && Files.isRegularFile(p)).findFirst();
 	}
 
 	private void build(String demFileName, Path demFile, Path replay) {
+		// Not a replay until finish() says that the demo is still the one it was made from
+		Path made = replay.resolveSibling(replay.getFileName() + MADE_SUFFIX);
+		String failure = null;
+		try {
+			failure = make(demFileName, demFile, made);
+		} finally {
+			finish(demFileName, made, replay, failure);
+		}
+	}
+
+	/** Runs the script. Gives why there is no replay, or null when there is one */
+	private String make(String demFileName, Path demFile, Path made) {
 		long started = System.currentTimeMillis();
 		Path log = null;
 		Process process = null;
@@ -209,37 +229,62 @@ public class ReplayBuilderImp implements ReplayBuilder {
 			// Room for the new replay before the script moves it in, so the cache never holds more
 			evictLeastRecentlyUsed(props.getCacheSize() - 1);
 			log = Files.createTempFile("replay-", ".log");
-			process = new ProcessBuilder(command(demFile, replay))
+			process = new ProcessBuilder(command(demFile, made))
 					.directory(builderScript().getParent().toFile())
 					.redirectErrorStream(true)
 					.redirectOutput(log.toFile())
 					.start();
 
 			if (!process.waitFor(props.getBuildTimeoutSeconds(), TimeUnit.SECONDS)) {
-				stopTree(process);
-				fail(demFileName, "stopped after " + props.getBuildTimeoutSeconds() + " seconds");
-				return;
+				return "stopped after " + props.getBuildTimeoutSeconds() + " seconds";
 			}
 			int exitCode = process.exitValue();
-			if (exitCode != 0 || !Files.exists(replay)) {
-				String reason = exitCode == EXIT_NOT_CS2 ? "not a CS2 demo" : "exit code " + exitCode + ": " + lastLine(log);
-				fail(demFileName, reason);
-				return;
+			if (exitCode != 0 || !Files.exists(made)) {
+				return exitCode == EXIT_NOT_CS2 ? "not a CS2 demo" : "exit code " + exitCode + ": " + lastLine(log);
 			}
-			_LOGGER.info("Replay of {} built in {} ms, {} KB", demFileName, System.currentTimeMillis() - started, Files.size(replay) / 1024);
+			_LOGGER.info("Replay of {} built in {} ms, {} KB", demFileName, System.currentTimeMillis() - started, Files.size(made) / 1024);
+			return null;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			fail(demFileName, "interrupted");
+			return "interrupted";
 		} catch (Exception e) {
-			fail(demFileName, e.getMessage());
+			return String.valueOf(e.getMessage());
 		} finally {
-			// Interrupted (the service stopping) or failed half way: no builder is left running
+			// Out of time, interrupted (the service stopping) or failed half way: no builder is left running
 			if (process != null && process.isAlive()) {
 				stopTree(process);
 			}
 			deleteQuietly(log);
-			building.remove(demFileName);
 		}
+	}
+
+	/**
+	 * Puts what was made in its place, or remembers that it failed, unless another file has taken the demo's meanwhile:
+	 * then the page asks again, and gets the new one's. One step for forget(), which comes wholly before it or wholly
+	 * after: nothing of the old demo's may be there to read in between.
+	 */
+	private void finish(String demFileName, Path made, Path replay, String failure) {
+		if (failure != null) {
+			_LOGGER.warn("Replay of {} failed: {}", demFileName, failure);
+			deleteTemporaryFiles(demFileName);
+		}
+		building.compute(demFileName, (name, isStillItsDemo) -> {
+			if (!Boolean.TRUE.equals(isStillItsDemo)) {
+				return null;
+			}
+			if (failure != null) {
+				failed.put(demFileName, Instant.now());
+			} else if (Files.exists(made)) {
+				try {
+					Files.move(made, replay, StandardCopyOption.REPLACE_EXISTING);
+				} catch (IOException e) {
+					_LOGGER.warn("Replay of {} could not be put in its place: {}", demFileName, e.getMessage());
+					failed.put(demFileName, Instant.now());
+				}
+			}
+			return null;
+		});
+		deleteQuietly(made);
 	}
 
 	/** npx starts node as a child: stops the whole tree */
@@ -272,10 +317,8 @@ public class ReplayBuilderImp implements ReplayBuilder {
 		return props.getCacheFolder().resolve(baseName + REPLAY_SUFFIX);
 	}
 
-	private void fail(String demFileName, String reason) {
-		failed.put(demFileName, Instant.now());
-		_LOGGER.warn("Replay of {} failed: {}", demFileName, reason == null ? "unknown" : reason);
-		// A build stopped half way leaves its temporary file
+	/** A build stopped half way leaves its temporary file */
+	private void deleteTemporaryFiles(String demFileName) {
 		try (DirectoryStream<Path> leftovers = Files.newDirectoryStream(props.getCacheFolder(), "*.tmp")) {
 			for (Path leftover : leftovers) {
 				if (leftover.getFileName().toString().startsWith(replayFile(demFileName).getFileName().toString())) {

@@ -11,6 +11,7 @@ import Switch from "../switch-case/Switch";
 import { useNavigate, useParams } from "react-router-dom";
 import { MAIN_TABS, UI_CONTEXT_PATH } from "../../lib/constants";
 import Cs2ServerContent from "../../contents/cs2-server/Cs2ServerContent";
+import { ForTheGroup, SessionMenu } from "../session";
 
 const LANG_BASE_PATH = "page.home";
 
@@ -33,8 +34,13 @@ const BaseLayout = () => {
   return (
     <>
       <AppBar position="sticky">
-        <Box padding={"8px 16px"}>
-          <Typography variant="h5">{t(`${LANG_BASE_PATH}.title`)}</Typography>
+        <Box padding={"8px 16px"} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+          {/* Whole beside the button on a phone too, its line as tall as on a PC: the page below must not move when the
+              button comes */}
+          <Typography variant="h5" noWrap sx={{ fontSize: { xs: "1.1rem", sm: "1.5rem" }, lineHeight: "2.001rem" }}>
+            {t(`${LANG_BASE_PATH}.title`)}
+          </Typography>
+          <SessionMenu />
         </Box>
       </AppBar>
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
@@ -69,7 +75,9 @@ const BaseLayout = () => {
             <StatsContent />
           </Case>
           <Case case={MAIN_TABS.DISCORDBOT}>
-            <DiscordBotContent />
+            <ForTheGroup>
+              <DiscordBotContent />
+            </ForTheGroup>
           </Case>
           <Case case={MAIN_TABS.JOINUS}>
             <ServerInfoContent />

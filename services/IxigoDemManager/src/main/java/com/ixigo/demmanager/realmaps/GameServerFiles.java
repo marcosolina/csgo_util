@@ -7,9 +7,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ixigo.library.security.ServiceSignature;
 
 /**
  * Asks server-helper, beside the game server, what its game has and whether anybody plays. The builder fetches the
@@ -25,6 +27,12 @@ public class GameServerFiles {
 
 	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).version(HttpClient.Version.HTTP_1_1).build();
 	private final ObjectMapper json = new ObjectMapper();
+	private final Supplier<ServiceSignature> signature;
+
+	/** @param signature what our calls are signed with, since server-helper answers to our programs alone; may give null */
+	public GameServerFiles(Supplier<ServiceSignature> signature) {
+		this.signature = signature;
+	}
 
 	/** Whether the game server has the map's package, or the Workshop item */
 	public boolean has(String serverHelper, RealMapName name) throws IOException, InterruptedException {
@@ -50,6 +58,11 @@ public class GameServerFiles {
 	}
 
 	private HttpResponse<String> get(String url) throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).GET().build(), HttpResponse.BodyHandlers.ofString());
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).GET();
+		ServiceSignature ours = signature.get();
+		if (ours != null && ours.hasKeys()) {
+			request.header(ServiceSignature.HEADER, ours.sign());
+		}
+		return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
 	}
 }

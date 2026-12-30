@@ -4,11 +4,13 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +25,7 @@ import com.ixigo.eventdispatcher.services.interfaces.NotificationService;
 import com.ixigo.library.errors.IxigoException;
 import com.ixigo.library.messages.IxigoMessageResource;
 import com.ixigo.library.rest.interfaces.IxigoWebClientUtils;
+import com.ixigo.library.security.OwnAddresses;
 import com.ixigo.library.utils.DateUtils;
 
 import reactor.core.publisher.Mono;
@@ -42,6 +45,11 @@ public class EventServiceImpl implements EventService {
 	private NotificationService notiService;
 	@Autowired
 	private IxigoWebClientUtils webClient;
+	@Autowired
+	private OwnAddresses ownAddresses;
+	/** Hosts, whatever the port, that listeners may be on besides the gateway's: the local stack's, for the automated tests */
+	@Value("${ixigo.event-dispatcher.more-listener-hosts:}")
+	private Set<String> moreHosts = Set.of();
 
 	@Override
 	public Mono<Void> newIncomingEventFromServer(EventType event, String clientIp) {
@@ -129,6 +137,10 @@ public class EventServiceImpl implements EventService {
 			
 			try {
 				URL url = new URL(dto.getUrl_listener());
+				if (!ownAddresses.has(dto.getUrl_listener())) {
+					// As the addresses of the seed when IXIGO_LISTENERS_BASE_URL is empty: a service of ours refuses what is not signed
+					_LOGGER.warn("The listener {} is not at our gateway: its event goes out unsigned", dto.getUrl_listener());
+				}
 				mono = webClient.performRequestNoExceptions(String.class, HttpMethod.POST, url, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(message))
 						.onErrorResume(er -> Mono.just(new ResponseEntity<String>(er.getMessage(), HttpStatus.BAD_GATEWAY)));
 			} catch (Exception e) {
@@ -187,11 +199,17 @@ public class EventServiceImpl implements EventService {
 					ErrorCodes.MISSING_EVENT_TYPE);
 		}
 
+		URL url;
 		try {
-			new URL(listenerUrl);
+			url = new URL(listenerUrl);
 		} catch (MalformedURLException e) {
 			throw new IxigoException(HttpStatus.BAD_REQUEST, msgSource.getMessage(ErrorCodes.WRONG_URL_FORMAT),
 					ErrorCodes.WRONG_URL_FORMAT);
+		}
+		// Our events, signed, go to our own services alone
+		if (!ownAddresses.has(listenerUrl) && !(url.getUserInfo() == null && moreHosts.contains(url.getHost()))) {
+			throw new IxigoException(HttpStatus.BAD_REQUEST, msgSource.getMessage(ErrorCodes.NOT_OUR_ADDRESS),
+					ErrorCodes.NOT_OUR_ADDRESS);
 		}
 	}
 }

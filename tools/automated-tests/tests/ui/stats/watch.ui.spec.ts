@@ -5,8 +5,8 @@ import { viewData, type IMatchStats } from '../../../services/dem-manager/data'
 
 // A Watch button on each CS2 match of the Stats page's recent matches (IX-038), none on a CSGO match;
 // it opens that match's replay, whose back button says "Stats" and goes back there. The match's demo
-// is read from the local statistics (MATCH_STATS); rows of matches the suite does not name (another
-// test's upload) are left alone.
+// is read from the local statistics (MATCH_STATS). The table gets the named games alone: the statistics can hold every
+// local demo (after a parse of them all, as the slow run does), which would push them off its first page.
 
 /** Each match's demo file name, by match id. */
 const demoFiles = async (request: Parameters<typeof viewData>[0]) =>
@@ -17,6 +17,16 @@ const matchOf = (files: Map<number, string>, file: string): number => {
   if (id === undefined) throw new Error(`no match of ${file} in the local statistics`)
   return id
 }
+
+test.beforeEach(async ({ page, request }) => {
+  const files = await demoFiles(request)
+  const named = new Set<string>(ALL_DEMOS.map((demo) => demo.file))
+  await page.route((url) => isMatches(url.href), async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as { view_data: { match_id: number }[] }
+    await route.fulfill({ response, json: { ...body, view_data: body.view_data.filter((match) => named.has(files.get(match.match_id) ?? '')) } })
+  })
+})
 
 test('each CS2 match of the first page has Watch; a click opens its replay, and its button goes back', async ({ page, request, statsPage, replayPage }) => {
   const files = await demoFiles(request)

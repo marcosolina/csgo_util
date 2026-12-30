@@ -76,11 +76,13 @@ for (const route of ROUTES) {
     expect(await errorCodeOf(response)).toBe('DEM0011')
   })
 
-  for (const name of ['whatever', 'a b.dem', 'notademo.txt']) {
-    test(`${route}: the name "${name}" answers 400 DEM0010`, async ({ request }) => {
+  for (const name of ['whatever', 'a b.dem', 'notademo.txt', 'auto..secret.dem']) {
+    // What could lead elsewhere the site does not pass on at all (SiteCalls.java); dem-manager refuses it by itself too
+    const [status, code] = route === 'forwarder' && /[^\w.-]|\.\./.test(name) ? [404, 'UI00003'] : [400, 'DEM0010']
+    test(`${route}: the name "${name}" answers ${status} ${code}`, async ({ request }) => {
       const response = await requestReplay(request, name, route)
-      expect(response.status()).toBe(400)
-      expect(await errorCodeOf(response)).toBe('DEM0010')
+      expect(response.status()).toBe(status)
+      expect(await errorCodeOf(response)).toBe(code)
     })
   }
 }
@@ -90,15 +92,6 @@ test('a name that climbs out of the demo folder is refused', async ({ request })
   const slash = await request.get(replayUrl('x').replace(/x$/, '..%2Fsecret.dem'), { failOnStatusCode: false })
   expect(slash.status(), 'a name with an encoded slash').toBe(400)
 })
-
-for (const route of ROUTES) {
-  test(`${route}: a name with two dots in a row answers 400 DEM0010`, async ({ request }) => {
-    // It reaches dem-manager's own check, which refuses any ".." in a name.
-    const response = await requestReplay(request, 'auto..secret.dem', route)
-    expect(response.status()).toBe(400)
-    expect(await errorCodeOf(response)).toBe('DEM0010')
-  })
-}
 
 test('ten requests at once for a replay never built start one build, and get the same bytes', async ({ request, scratchDemo }) => {
   test.setTimeout(3 * 60_000)
@@ -114,11 +107,12 @@ test('ten requests at once for a replay never built start one build, and get the
 })
 
 for (const method of ['POST', 'PUT', 'DELETE'] as const) {
-  for (const path of ['/replays/', '//replays/']) {
-    test(`the UI's forwarder answers ${method} to ${path} with 405`, async ({ request }) => {
+  // With an empty part in it the address is none that the site has
+  for (const [path, status] of [['/replays/', 405], ['//replays/', 404]] as const) {
+    test(`the UI's forwarder answers ${method} to ${path} with ${status}`, async ({ request }) => {
       const url = replayUrl(quick.file, 'forwarder').replace('/replays/', path)
       const response = await request.fetch(url, { method, failOnStatusCode: false })
-      expect(response.status()).toBe(405)
+      expect(response.status()).toBe(status)
     })
   }
 }

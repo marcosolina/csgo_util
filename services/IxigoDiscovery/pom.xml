@@ -33,6 +33,12 @@
 			<artifactId>spring-cloud-starter-netflix-eureka-server</artifactId>
 		</dependency>
 
+		<!-- Asks our services for a password (SecurityConfiguration) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+
 		<!-- Exposes /actuator/health for the Docker healthchecks -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

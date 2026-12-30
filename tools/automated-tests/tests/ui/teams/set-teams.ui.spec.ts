@@ -1,6 +1,7 @@
 import type { APIRequestContext } from '@playwright/test'
 import { test, expect } from '../../../fixtures/test'
 import { playersAnswer, STAND_IN } from '../../../lib/rcon/standIn'
+import { signIn, STRANGER } from '../../../lib/security'
 import { TeamsPage, type IListedPlayer } from '../../../pages/TeamsPage'
 import { generateTeams, type ITeam } from '../../../services/players-manager/teams'
 import { assertRconOnStandIn, letRconThrough, rconPassword, receivedCommand, withRconPassword } from '../../../services/rcon-api/commands'
@@ -9,6 +10,11 @@ import { assertRconOnStandIn, letRconThrough, rconPassword, receivedCommand, wit
 // the page says of the plugin's answer, which alone tells whether anybody was moved.
 test.beforeAll(async ({ request }) => {
   await assertRconOnStandIn(request)
+})
+
+// Setting the teams on the server is for who is signed in and in the group (IX-133)
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
 })
 
 /** Four players with games in the local statistics: the others are in neither team. */
@@ -141,4 +147,25 @@ test('the button stays clear of the messages', async ({ page, request }) => {
   // The pointer off the button, whose tooltip would lie beside it
   await page.mouse.move(5, 5)
   expect(await coveredFor(), 'moments (ms) when a message lay over the button after the move').toEqual([])
+})
+
+test('teams are worked out for anybody, and set on the server by the group alone', async ({ page, request }) => {
+  const rcon = await letRconThrough(page)
+  await withRconPassword(page)
+  await page.context().clearCookies()
+  const teamsPage = new TeamsPage(page)
+  const players = await fourPlayers(request, await teamsPage.open())
+  await teamsPage.serverAnswers('ixigo_players', playersAnswer(players.map((p) => ({ ...p, team: 'CT' }))))
+  const note = page.getByTestId('teams-for-the-group')
+  await expect(note).toContainText('Setting the teams on the server is for our group')
+  await expect(note.getByRole('button', { name: 'Sign in with Steam' })).toBeVisible()
+  await teamsPage.pickButton.click()
+  await expect(teamsPage.team('Terrorists').locator('li').first(), 'the teams are there').toBeVisible()
+  await expect(teamsPage.sendButton).toHaveCount(0)
+  // Signed in and in no group: no button either, and the reason
+  await page.route('**/ixigoui/session', (route) => route.fulfill({ json: { can_sign_in: true, is_asked: true, steam_id: STRANGER, name: null, in_group: false } }))
+  await teamsPage.open()
+  await expect(note).toContainText('your Steam account is not in it')
+  await expect(note.getByRole('button')).toHaveCount(0)
+  expect(rcon.posted).toEqual([])
 })

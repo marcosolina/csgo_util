@@ -7,10 +7,12 @@ import org.springframework.r2dbc.core.DatabaseClient;
 
 import com.ixigo.demmanager.config.properties.PostgresProps;
 import com.ixigo.demmanager.repositories.implementations.CrudRepoGeneric;
+import com.ixigo.demmanager.repositories.implementations.RepoMatchesPostgres;
 import com.ixigo.demmanager.repositories.implementations.RepoProcessQueuePostgres;
 import com.ixigo.demmanager.repositories.implementations.RepoUserPostgres;
 import com.ixigo.demmanager.repositories.implementations.RepoUserScorePostgres;
 import com.ixigo.demmanager.repositories.interfaces.CrudRepo;
+import com.ixigo.demmanager.repositories.interfaces.RepoMatches;
 import com.ixigo.demmanager.repositories.interfaces.RepoProcessQueue;
 import com.ixigo.demmanager.repositories.interfaces.RepoUser;
 import com.ixigo.demmanager.repositories.interfaces.RepoUserScore;
@@ -61,6 +63,11 @@ public class Repositories {
 	@Bean
 	public RepoProcessQueue getRepoProcessQueue() {
 		return new RepoProcessQueuePostgres();
+	}
+
+	@Bean
+	public RepoMatches getRepoMatches() {
+		return new RepoMatchesPostgres();
 	}
 
 	@Bean

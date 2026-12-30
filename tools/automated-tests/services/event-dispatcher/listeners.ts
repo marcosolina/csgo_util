@@ -1,5 +1,6 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test'
 import { query } from '../../lib/database'
+import { signed } from '../../lib/security'
 import { LOCAL_HOSTS, settings } from '../../lib/settings'
 
 /** A row of `event_listeners`: where event-dispatcher sends an event type. */
@@ -17,12 +18,12 @@ export interface IListener {
 
 /** `POST /eventsdispatcher/listener` */
 export function registerListener(request: APIRequestContext, listener: IListener): Promise<APIResponse> {
-  return request.post(`${settings().eventDispatcher}/listener`, { data: listener, failOnStatusCode: false })
+  return request.post(`${settings().eventDispatcher}/listener`, { headers: signed(), data: listener, failOnStatusCode: false })
 }
 
 /** `DELETE /eventsdispatcher/listener`, with the listener in the body. */
 export function deleteListener(request: APIRequestContext, listener: IListener): Promise<APIResponse> {
-  return request.delete(`${settings().eventDispatcher}/listener`, { data: listener, failOnStatusCode: false })
+  return request.delete(`${settings().eventDispatcher}/listener`, { headers: signed(), data: listener, failOnStatusCode: false })
 }
 
 /** Every listener in the database (event-dispatcher has no endpoint that lists them). */

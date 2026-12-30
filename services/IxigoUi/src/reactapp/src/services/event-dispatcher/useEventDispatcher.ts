@@ -1,14 +1,13 @@
 import { useMutation } from "react-query";
 import { ISendEventCommand, ISendEventRequest } from "./interfaces";
-import { performPost } from "../../lib/http-requests/httpRequests";
-import { NotistackVariant, SERVICES_URLS } from "../../lib/constants";
+import { performPost, useCheckErrorsInResponse } from "../../lib/http-requests/httpRequests";
+import { SERVICES_URLS } from "../../lib/constants";
 import { useTranslation } from "react-i18next";
-import { useSnackbar } from "notistack";
 
 const TRANSLATIONS_BASE_PATH = "services.discordbot.messages";
 
 export const useSendEventCommand = (): ISendEventCommand => {
-  const { enqueueSnackbar } = useSnackbar();
+  const { checkResp } = useCheckErrorsInResponse<void>();
   const { t } = useTranslation();
 
   const mutation = useMutation(
@@ -16,11 +15,8 @@ export const useSendEventCommand = (): ISendEventCommand => {
       return await performPost<void, ISendEventRequest>(SERVICES_URLS["event-dispatcher"]["post-event"], evtReq);
     },
     {
-      onSuccess: (data: any) => {
-        console.log(data);
-        enqueueSnackbar(t(`${TRANSLATIONS_BASE_PATH}.sendEvent.success`), {
-          variant: NotistackVariant.success,
-        });
+      onSuccess: (resp) => {
+        checkResp(resp, t(`${TRANSLATIONS_BASE_PATH}.sendEvent.success`) as string);
       },
     }
   );

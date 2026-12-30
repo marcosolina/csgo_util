@@ -1,4 +1,5 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test'
+import { signed } from '../../lib/security'
 import { settings } from '../../lib/settings'
 
 /** `GET /demmanager/charts/view/<view>`: a database view's rows (most player statistics are views). */
@@ -28,7 +29,7 @@ export interface IMatchStats {
 
 /** `POST /demmanager/parse/queued`: parses the queued demos, in the background. */
 export function parseQueued(request: APIRequestContext): Promise<APIResponse> {
-  return request.post(`${settings().demManager}/parse/queued`, { failOnStatusCode: false })
+  return request.post(`${settings().demManager}/parse/queued`, { headers: signed(), failOnStatusCode: false })
 }
 
 /** A known user: the seed SQL's `users` rows, and every player a parse found. */
@@ -59,7 +60,7 @@ export async function usersScores(
 ): Promise<Record<string, IPlayerMatchScore[]>> {
   const query = new URLSearchParams({ numberOfMatches: String(numberOfMatches) })
   for (const id of steamIds) query.append('usersIDs', id)
-  const response = await request.get(`${settings().demManager}/demdata/usersscores?${query.toString()}`)
+  const response = await request.get(`${settings().demManager}/demdata/usersscores?${query.toString()}`, { headers: signed() })
   if (!response.ok()) throw new Error(`GET /demdata/usersscores answered ${response.status()}`)
   return ((await response.json()) as { userScores: Record<string, IPlayerMatchScore[]> }).userScores
 }

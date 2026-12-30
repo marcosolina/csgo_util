@@ -32,13 +32,16 @@ To register your event listener you have to perform an HTTP POST request to the 
 
 **Register an event Listener**
 
+Only our own services may listen, at addresses of our own gateway, and each call is signed ([docs/security.md](../../docs/security.md) says how).
+
 Following is an example of registration of an event listener for the "CS_WIN_PANEL_MATCH" event
 
 ~~~~bash
-curl --location --request POST 'https://marco.selfip.net/ixigoproxy/ixigo-event-dispatcher/eventsdispatcher/register' \
+curl --location --request POST 'http://192.168.1.24:8763/ixigoproxy/ixigo-event-dispatcher/eventsdispatcher/listener' \
+--header "X-Ixigo-Signature: $signature" \
 --header 'Content-Type: application/json' \
 --data-raw '{
-    "url": "http://192.168.1.26:8080/myservicelistener/events",
+    "url": "http://192.168.1.24:8763/ixigoproxy/my-service/mypath/events",
     "eventType": "CS_WIN_PANEL_MATCH"
 }'
 ~~~~

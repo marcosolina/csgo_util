@@ -32,10 +32,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import com.ixigo.library.config.spring.IxigoStandardServiceBeans;
 import com.ixigo.library.errors.IxigoException;
 import com.ixigo.library.mediators.web.interfaces.WebCommandHandler;
 import com.ixigo.library.messages.IxigoMessageResource;
 import com.ixigo.library.rest.interfaces.IxigoWebClientUtils;
+import com.ixigo.library.security.OwnAddresses;
+import com.ixigo.library.security.ServiceSignature;
 import com.ixigo.ui.commands.ForwardHttpReqCmd;
 import com.ixigo.ui.config.IxigoEndPoints;
 import com.ixigo.ui.constants.ErrorCodes;
@@ -55,7 +58,8 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 	@Autowired
 	private IxigoEndPoints endPoints;
 
-	private final static WebClient.Builder builderForFileDownload = WebClient.builder().clientConnector(new ReactorClientHttpConnector(HttpClient.create().followRedirect(true)));
+	/** Signs its calls to the gateway, as the shared client does: rcon-api answers to our programs alone */
+	private final WebClient.Builder builderForFileDownload;
 	private static final Set<String> HOP_BY_HOP_HEADERS = Set.of("connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "content-length");
 	private static final String REPLAYS_PATH = "/demmanager/replays/";
 	private static final String REAL_MAPS_PATH = "/demmanager/real-maps/";
@@ -73,6 +77,10 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 			.followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
 			.connectTimeout(Duration.ofSeconds(30))
 			.build();
+
+	public ForwardHttpReqCmdHandler(OwnAddresses ownAddresses, ServiceSignature signature) {
+		builderForFileDownload = WebClient.builder().clientConnector(new ReactorClientHttpConnector(HttpClient.create().followRedirect(true))).filter(IxigoStandardServiceBeans.signingCallsTo(ownAddresses, signature));
+	}
 
 	@Override
 	public Mono<ResponseEntity<Object>> handle(ForwardHttpReqCmd cmd) {
@@ -115,7 +123,12 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 
 			return resp.map(r -> {
 				_LOGGER.debug(String.format("Forwarded http resp status: %s", r.getStatusCode().toString()));
-				return new ResponseEntity<Object>(r.getBody(), endToEndHeaders(r.getHeaders()), r.getStatusCode());
+				HttpHeaders headers = endToEndHeaders(r.getHeaders());
+				if (r.getBody() instanceof InputStreamResource && r.getHeaders().getContentLength() >= 0) {
+					// A stream goes on byte for byte, so its length holds; any other body is written anew
+					headers.setContentLength(r.getHeaders().getContentLength());
+				}
+				return new ResponseEntity<Object>(r.getBody(), headers, r.getStatusCode());
 			});
 		} catch (MalformedURLException ex) {
 			_LOGGER.error(ex.getMessage());
@@ -224,6 +237,8 @@ public class ForwardHttpReqCmdHandler implements WebCommandHandler<ForwardHttpRe
 			var headers = new HttpHeaders();
 			headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
 			response.headers().firstValue(HttpHeaders.CONTENT_DISPOSITION).ifPresent(value -> headers.set(HttpHeaders.CONTENT_DISPOSITION, value));
+			// How much is to come: a browser shows it, and a download that was cut is known for one
+			response.headers().firstValueAsLong(HttpHeaders.CONTENT_LENGTH).ifPresent(headers::setContentLength);
 			return new ResponseEntity<Object>(new InputStreamResource(response.body()), headers, status);
 		}).subscribeOn(Schedulers.boundedElastic());
 	}

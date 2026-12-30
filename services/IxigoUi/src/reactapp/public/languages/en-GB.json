@@ -151,6 +151,10 @@
       },
       "notifications": {
         "configSaved": "Configuration saved"
+      },
+      "silent": {
+        "title": "The Discord bot does not answer",
+        "text": "Its settings and who is who come from the bot. It may be off, or just starting: try again in a moment."
       }
     },
     "demFiles": {
@@ -219,6 +223,11 @@
         "moved": "Players moved: {{number}}. The match restarts in 10 seconds.",
         "nobody": "Nobody was moved: nobody is playing on the server",
         "unknown": "The game server did not say that it moved the players: its plugin is not loaded, or is older than this page"
+      },
+      "group": {
+        "signIn": "Setting the teams on the server is for our group:",
+        "notInGroup": "Setting the teams on the server is for our group, and your Steam account is not in it.",
+        "unknown": "Setting the teams on the server is for our group, and who is in it is not known now: the Discord bot does not answer."
       }
     },
     "rcon": {
@@ -883,6 +892,26 @@
           "success": "Done"
         }
       }
+    }
+  },
+  "session": {
+    "menu": "Sign in",
+    "signInWithSteam": "Sign in with Steam",
+    "signOut": "Sign out",
+    "signedIn": "Signed in",
+    "failed": "You were not signed in: Steam did not confirm it. Try again.",
+    "tryAgain": "Try again",
+    "signIn": {
+      "title": "This page is for our group",
+      "text": "Sign in with your Steam account to see it. Steam only tells us which account is yours: never your password."
+    },
+    "notInGroup": {
+      "title": "Your Steam account is not in our group",
+      "text": "Ask somebody of the group to link your Discord name to it on this page. Your Steam ID is {{id}}."
+    },
+    "unknown": {
+      "title": "We cannot tell who is in the group now",
+      "text": "The Discord bot does not answer. Try again in a moment."
     }
   },
   "error": {

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ixigo.demmanager.commands.charts.CmdGetViewData;
 import com.ixigo.demmanagercontract.models.rest.charts.RestViewData;
 import com.ixigo.library.mediators.web.interfaces.WebMediator;
+import com.ixigo.library.security.OpenToAll;
 
 import io.swagger.annotations.ApiOperation;
 import reactor.core.publisher.Mono;
@@ -33,6 +34,7 @@ public class ControllerCharts {
 	@Autowired
 	private WebMediator mediator;
 
+	@OpenToAll("The statistics")
 	@GetMapping("/view/{view_name}")
 	@ApiOperation(value = "It will return how many times we played a map")
 	public Mono<ResponseEntity<RestViewData>> getViewData(@PathVariable("view_name") String viewName, @RequestParam Map<String,String> allRequestParams) {

@@ -46,6 +46,9 @@ function folderOf(night: ScratchNight): string {
   return path.join(settings().demFolder, night)
 }
 
+/** Where a file of a scratch night is on this PC. */
+export const scratchFile = (night: ScratchNight, name: string): string => path.join(folderOf(night), name)
+
 /** The bytes of one of the named demos, read from the local copy. */
 export async function readDemo(demo: IDemo): Promise<Buffer> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- a named demo under the local demo folder

@@ -13,7 +13,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.stream.Stream;
+
+import javax.annotation.PostConstruct;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +27,8 @@ import org.springframework.web.multipart.MultipartFile;
 import com.ixigo.demmanager.config.properties.DemFileManagerProps;
 import com.ixigo.demmanager.constants.ErrorCodes;
 import com.ixigo.demmanager.enums.DemProcessStatus;
+import com.ixigo.demmanager.misc.DemFileNames;
+import com.ixigo.demmanager.misc.DemFiles;
 import com.ixigo.demmanager.misc.Utils;
 import com.ixigo.demmanager.models.database.Dem_process_queueDto;
 import com.ixigo.demmanager.models.svc.SvcFileInfo;
@@ -33,6 +36,7 @@ import com.ixigo.demmanager.repositories.interfaces.RepoProcessQueue;
 import com.ixigo.demmanager.services.interfaces.DemFileFormatChecker;
 import com.ixigo.demmanager.services.interfaces.DemFileManager;
 import com.ixigo.demmanager.services.interfaces.RealMaps;
+import com.ixigo.demmanager.services.interfaces.ReplayBuilder;
 import com.ixigo.library.enums.DateFormats;
 import com.ixigo.library.errors.IxigoException;
 import com.ixigo.library.messages.IxigoMessageResource;
@@ -61,11 +65,29 @@ public class DemFileManagerImp implements DemFileManager {
 	private DemFileFormatChecker formatChecker;
 	@Autowired
 	private RealMaps realMaps;
+	@Autowired
+	private ReplayBuilder replays;
+
+	/** What a stop in the middle of an upload left. Before the first upload can come, so none of them is being written */
+	@PostConstruct
+	public void removeUnfinishedUploads() {
+		try {
+			for (Path part : DemFiles.partsUnder(props.getRootFolder())) {
+				Files.deleteIfExists(part);
+				_LOGGER.info("Removed an upload that was never finished: {}", part);
+			}
+		} catch (IOException e) {
+			// They cost only their room: no reason not to start
+			_LOGGER.warn("Could not look for unfinished uploads: {}", e.toString());
+		}
+	}
 
 	@Override
 	public Mono<Path> store(MultipartFile file) throws IxigoException {
+		checkName(DemFileNames.isADemos(file.getOriginalFilename()));
 		// @formatter:off
 		return writeFileInFolder(file)
+				.doOnNext(path -> replays.forget(path.getFileName().toString()))
 				.flatMap(path -> { // Save record into Database
 					Dem_process_queueDto dto = new Dem_process_queueDto();
 					dto.setFile_name(path.toFile().getAbsolutePath());
@@ -81,6 +103,7 @@ public class DemFileManagerImp implements DemFileManager {
 
 	@Override
 	public Mono<Resource> load(String filename) throws IxigoException {
+		checkName(DemFileNames.isOfANight(filename));
 		return Mono.fromSupplier(() -> {
 			try {
 				String folderName = getFolderFromFileName(filename);
@@ -112,8 +135,8 @@ public class DemFileManagerImp implements DemFileManager {
 			});
 
 			List<File> files = new ArrayList<>();
-			try (Stream<Path> walk = Files.walk(props.getRootFolder())) {
-				walk.filter(p -> p.toFile().getName().endsWith(".dem")).map(Path::toFile).forEach(files::add);
+			try {
+				DemFiles.under(props.getRootFolder()).stream().map(Path::toFile).forEach(files::add);
 			} catch (IOException e) {
 				e.printStackTrace();
 				throw new IxigoException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage(), ErrorCodes.GENERIC);
@@ -153,6 +176,13 @@ public class DemFileManagerImp implements DemFileManager {
 		}).subscribeOn(Schedulers.boundedElastic());
 	}
 
+	/** Before a name from outside becomes a path */
+	private void checkName(boolean isGood) throws IxigoException {
+		if (!isGood) {
+			throw new IxigoException(HttpStatus.BAD_REQUEST, msgSource.getMessage(ErrorCodes.ERROR_INVALID_DEM_FILE_NAME), ErrorCodes.ERROR_INVALID_DEM_FILE_NAME);
+		}
+	}
+
 	private String getFolderFromFileName(String fileName) {
 		String[] arr = fileName.split("-");
 		return DateUtils.fromLocalDateToString(DateUtils.fromStringToLocalDate(arr[1], DateFormats.FOLDER_NAME), DateFormats.DB_DATE);
@@ -168,7 +198,15 @@ public class DemFileManagerImp implements DemFileManager {
 				Path fileDestination = fileFolder.resolve(file.getOriginalFilename());
 
 				_LOGGER.debug(String.format("Saving file: %s", fileDestination.toString()));
-				Files.copy(file.getInputStream(), fileDestination, StandardCopyOption.REPLACE_EXISTING);
+				// Written beside it and moved into its place once it is all there: who reads the demo that is there now reads
+				// it whole, and an upload that breaks off leaves it as it was
+				Path part = DemFiles.partOf(fileDestination);
+				try {
+					Files.copy(file.getInputStream(), part);
+					Files.move(part, fileDestination, StandardCopyOption.ATOMIC_MOVE);
+				} finally {
+					Files.deleteIfExists(part);
+				}
 				_LOGGER.debug("File saved");
 
 				return fileDestination;
@@ -182,6 +220,7 @@ public class DemFileManagerImp implements DemFileManager {
 
 	@Override
 	public Mono<Boolean> removeFromQueue(String filename) throws IxigoException {
+		checkName(DemFileNames.isOfANight(filename));
 		String folderName = getFolderFromFileName(filename);
 		Path file = props.getRootFolder().resolve(folderName).resolve(filename);
 		return repo.removeFromQueueById(file.toFile().getAbsolutePath());

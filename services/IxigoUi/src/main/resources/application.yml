@@ -15,6 +15,15 @@ server:
 spring:
   thymeleaf:
     prefix: classpath:/static/
+ixigo:
+  security:
+    # Anybody calls this host: it has its own list of what it passes on (SiteCalls), not the services' signatures
+    is-the-site: true
+  site:
+    # Where people open the site; Steam sends them back to one of these after they sign in
+    addresses: ${IXIGO_SITE_ADDRESSES:https://marco.selfip.net/ixigoui}
+    # Steam IDs that are in the group whatever the bot's page says, so that nobody can shut everybody out there
+    always-in-group: ${IXIGO_SITE_ALWAYS_IN_GROUP:}
 com:
   ixigo:
     ui:

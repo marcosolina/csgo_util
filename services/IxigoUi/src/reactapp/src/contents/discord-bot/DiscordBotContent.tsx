@@ -1,4 +1,5 @@
-import { Card, CardContent, Grid, List, ListItem, ListSubheader, Typography } from "@mui/material";
+import { Button, Card, CardContent, Grid, List, ListItem, ListSubheader, Typography } from "@mui/material";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import {
   IxigoButtonColor,
   IxigoButtonType,
@@ -9,6 +10,7 @@ import {
   IxigoTextVariant,
 } from "../../common";
 import IxigoText from "../../common/input/IxigoText";
+import { Notice } from "../../common/notice";
 import IxigoSwitch from "../../common/switch/IxigoSwitch";
 import { RESPONSIVE_SPACING } from "../../lib/constants";
 import {
@@ -112,6 +114,16 @@ const DiscordBotContent = () => {
       },
     ];
   }, [t, moveToGenericVoiceChannel, moveToGenericStatus, makeTeamsAndMoveToVoice, mokeAndMoveStatus]);
+
+  if (hook.isSilent) {
+    return (
+      <Notice title={t("page.discord.silent.title")} text={t("page.discord.silent.text")} testId="bot-silent">
+        <Button variant="outlined" startIcon={<RefreshIcon />} onClick={hook.askAgain}>
+          {t("session.tryAgain")}
+        </Button>
+      </Notice>
+    );
+  }
 
   return (
     <Switch value={hook.state}>

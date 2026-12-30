@@ -7,6 +7,7 @@ import { areaOfPlay, expectNothingCut } from '../../lib/fit'
 import { floorShare } from '../../lib/floor'
 import { radarToCanvas, readFrame } from '../../lib/probe/frame'
 import { framesInPlay, tickOf, type IReplay } from '../../lib/replay'
+import { signed } from '../../lib/security'
 import { settings } from '../../lib/settings'
 import { pollUntil } from '../../lib/wait'
 import { parseQueued, viewData, type IQueueRow } from '../../services/dem-manager/data'
@@ -94,7 +95,7 @@ for (const { night, file } of localDemos()) {
 
 test('every local demo parses: nothing left in the queue, no match saved twice', async ({ request }) => {
   // parse/all queues every demo of the folder not parsed yet and parses the queue in the background.
-  const response = await request.post(`${settings().demManager}/parse/all`, { failOnStatusCode: false })
+  const response = await request.post(`${settings().demManager}/parse/all`, { headers: signed(), failOnStatusCode: false })
   expect(response.status()).toBe(202)
   const queue = await pollUntil(
     () => viewData<IQueueRow>(request, 'dem_process_queue'),

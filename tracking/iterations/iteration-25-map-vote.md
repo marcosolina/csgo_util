@@ -1,6 +1,6 @@
 # Iteration 25: The vote for the next map, with our own maps
 
-**Status:** Plan approved by Marco on 2027-01-01, with every map in the vote; released in the night to 2027-01-02 at his word · **Started:** 2027-01-01
+**Status:** Plan approved by Marco on 2027-01-01, with every map in the vote; live since 2027-01-02 at his word; closes after the game night of 2027-01-04 · **Started:** 2027-01-01
 
 ## Goal
 
@@ -77,6 +77,7 @@ On the live server, with one match played to its end:
 - **2027-01-01, evaluation, round 1, failed** ([report](../evaluations/IX-052-06-r1.md)) on five points: Rush offered right after it was played, because its item's map has a newer name than our games; the rotation complete on the first evening only; the pictures left out at every start, because Steam's public details do not know an unlisted item; a vote without its winner when the rotation could not be written; an odd answer of Steam's that stopped the check. So the rotation is now a queue, the names are the server's, and the check has SteamCMD download the item as a stranger does.
 - **2027-01-01, evaluation, round 2, passed** ([report](../evaluations/IX-052-06-r2.md)). Left as they are: most of the ten maps of a vote stay together from one round of the queue to the next (IX-156); a start takes three minutes more when Steam cannot be reached at all; a rotation file that cannot be read starts anew without a word.
 - **2027-01-01, the automated suite:** 916 passed, none failed (the services did not change).
+- **2027-01-02, released** at Marco's word of the evening ("push everything and go live"): csgo_util PR #232 (`89210a99`; Jenkins #43 found nothing to deploy), `ixi_go` PR #21 (`fb86653`), the CS2 server's image built again with nobody on it, the one before kept as `ixigo/cs2-server:before-it25`. On the live server: back within half a minute, the three image tests passed (49 checks), the map group with 72 maps, the plugin with 72 maps in rotation, the pictures' item in the players' settings, no call refused. No match has been played there yet.
 
 ## Risks
 

@@ -1,8 +1,10 @@
 # Board
 
-Last updated: 2026-12-26
+Last updated: 2027-01-01
 
 ## Current iteration
+
+**Iteration 24: Quake sounds on the CS2 server, as in the CSGO days (IX-145, IX-146, IX-150). Released on 2027-01-01 at Marco's word; closes after the first game night with the sounds, Monday 2027-01-04.** Tried by Marco on the test server and the plan approved on 2026-12-31; written the same evening, evaluated in three rounds, the last failed on one small check, fixed since. Two ready-made add-ons and a Workshop item of sounds, tried on the test server first, with a guard so that a broken add-on never costs a game night. [Iteration file](iterations/iteration-24-quake-sounds.md), [research](research/IX-146-quake-sounds.md).
 
 **Iteration 23: the floors of Museum, and of twelve maps like it (IX-138). Live since 2026-12-26; closes after Marco's checklist.** Merged with PR #228 at Marco's word of the night ("if everything passes, commit, push, raise the PR and merge it"), deployed by Jenkins #38 (quick, the database kept) and checked on the live site. Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise, Overpass, Dizzy, Rialto, Rush, St. Marc and Highland have their floors to choose from, in 2D and in 3D, as Lake and Bank do; the last five were added by Marco the same day, after a look at every CS2 map on the live site. Plan approved by Marco on 2026-12-25 ("I approve the plan, add codewise and include overpass"). The code review's four findings fixed; two evaluation rounds: round 1 failed on two points (27 of 21,579 dots full on a floor their player was not on, and no check of the 3D view's floor buttons on the new maps), both fixed; round 2 passed, with the whole default suite (862 tests). What it noted besides is IX-143. Then 21 (the services secured), as before. [Iteration file](iterations/iteration-23-more-floors.md). Research: [IX-139](research/IX-139-maps-with-storeys.md).
 
@@ -74,5 +76,5 @@ Iteration 4 (grenades, smokes, fires, flashes, the bomb) is live: Marco accepted
 | 20 | The whole UI restyled in the style of ixico.com (IX-070, Marco's wish of 2026-12-17): the last iteration, on a branch of its own, thrown away if he does not like it | |
 | 21 | The services secured: what everybody may see stays public, what changes something is protected, and the services recognise each other and refuse calls from outside (IX-133, Marco, 2026-12-25). The analysis and the options first (IX-134), for Marco to choose the way; right after 18, before 17 and 20 (Marco, 2026-12-25) | |
 | 22 | The CS2 server downloads the maps of our demos that it lacks, on request, so that their 3D view can be made there (IX-135), and Chalice, whose item has no navigation mesh (IX-137); how to download first (IX-136), on the test server, then on the live one installed anew (Marco, 2026-12-25). Its place among the others is his to say; proposed after 21, since its new route is one to protect | |
-| 24 | Quake sounds on the CS2 server, as in the CSGO days (IX-145, Marco, 2026-12-29); how first (IX-146). Right after 21, before 22, 17 and 20 (Marco, 2026-12-30) | |
+| 24 | Quake sounds on the CS2 server, as in the CSGO days (IX-145, Marco, 2026-12-29); how first (IX-146). Right after 21, before 22, 17 and 20 (Marco, 2026-12-30) | Released on 2027-01-01; closes after the game night of 2027-01-04 |
 | 23 | The floors of Museum, Safehouse, Assault, Agency, Westwood, Minecraft, Codewise, Overpass, Dizzy, Rialto, Rush, St. Marc and Highland, whose radar is one picture (IX-138, Marco, 2026-12-25); before 21 | Live since 2026-12-26 (PR #228); closes after Marco's checklist |

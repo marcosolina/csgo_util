@@ -142,6 +142,10 @@ const ServerInfoContent = () => {
           </Grid>
         ))}
       </Grid>
+      {/* Padding and not a margin, which the page's scrolling does not count under its last line */}
+      <Typography variant="body1" sx={{ py: 3 }} data-testid="join-sounds">
+        {t(`${TRANSLATIONS_BASE_PATH}.sounds`)}
+      </Typography>
       <IxigoDialog
         isOpen={popupBlocked}
         onClose={dialogButtonHandler}

@@ -15,9 +15,12 @@ public class IxigoPlugin : BasePlugin
 
     public override string ModuleVersion => "0.1.0";
 
+    private MapVote? _mapVote;
+
     public override void Load(bool hotReload)
     {
         Console.WriteLine("Ixigo plugin loaded!");
+        _mapVote = MapVote.Create(this, Logger);
     }
 
     [GameEventHandler]
@@ -25,6 +28,14 @@ public class IxigoPlugin : BasePlugin
     {
         Logger.LogInformation("Event triggered: cs_win_panel_match");
         WriteEventToFile("cs_win_panel_match");
+        _mapVote?.OnMatchEnd();
+        return HookResult.Continue;
+    }
+
+    [GameEventHandler]
+    public HookResult OnMatchStart(EventRoundAnnounceMatchStart @event, GameEventInfo info)
+    {
+        _mapVote?.OnMatchStart();
         return HookResult.Continue;
     }
 

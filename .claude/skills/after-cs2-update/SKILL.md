@@ -52,6 +52,8 @@ The same as the `add-map` skill: Steam's item details in one request, never many
 
 5. **The parser.** Copy one or two demos recorded after the update from `X:\`. In `parsers/DemoParserCS2`, run `npm install` once if it has no `node_modules` (never `npm ci`: the root `CLAUDE.md` says why); without it, the next commands fail with `Cannot find module '@laihoe/demoparser2'`, which is not a parser break. Then `npx ts-node cs2DemoParser.ts <demo>` (the stats JSON) and `npm run check-replays -- <folder>` (the replay). A crash or empty output means the update changed the demo format: bump `@laihoe/demoparser2` as the root `CLAUDE.md` says ("Bump the CS2 demo parser"), as in IX-008.
 
-6. **Checks.** `npm test` and `npm run check` in `tools/`; the UI's tests if code changed; `--check` of the map list exits 0.
+6. **The vote for the next map** ([ADR-013](../../../tracking/decisions/ADR-013-map-vote.md)). Step 2 also compares the vote's list: `the plugin's list ... changes` means a map came or went, or that the game now knows a map by name. The vote itself can only be seen in a game: after the first match on the updated server, its log should say `Map vote:` with ten maps and then the winner; an error of ours, or Valve's maps on the tiles, means that the update moved something the plugin writes to (`plugins/IxigoPlugin/MapVote.cs`).
 
-7. **Hand over.** Tell Marco what the update changed and what you wrote; show the CS2 server page and a replay on the rebuilt local stack (`docker/local/local-stack.ps1 build -Images ui`, `up`); ask before committing. The merge deploys.
+7. **Checks.** `npm test` and `npm run check` in `tools/`; the UI's tests if code changed; `--check` of the map list exits 0.
+
+8. **Hand over.** Tell Marco what the update changed and what you wrote; show the CS2 server page and a replay on the rebuilt local stack (`docker/local/local-stack.ps1 build -Images ui`, `up`); ask before committing. The merge deploys.

@@ -10,4 +10,9 @@
     <PackageReference Include="CounterStrikeSharp.API" Version="1.0.228" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The maps of the vote, written by tools/maps/extract-maps.ts -->
+    <None Update="maps.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

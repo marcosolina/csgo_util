@@ -29,6 +29,7 @@ One file per research topic, named after the spike that produced it: `IX-NNN-sho
 | IX-122 | The game night's teams on CS2: made from the Discord voice channel, right on 2026-12-21 and wrong when the channel and the server differ; who is on the server needs a command of our plugin; the CSGO leftovers of the Join us page | [IX-122-game-night-cs2.md](IX-122-game-night-cs2.md) | Done |
 | IX-139 | The maps with one radar picture and real storeys: eight of nine, counted on one game each; their heights and walls, and the rule that draws a storey only where the radar shows another one | [IX-139-maps-with-storeys.md](IX-139-maps-with-storeys.md) | Done |
 | IX-146 | Quake sounds on our CS2 server: only from a Workshop item (7.7 MB, once), two ready-made add-ons, one of which can crash the server after a CS2 update; as voice without a download only with a native add-on of ours | [IX-146-quake-sounds.md](IX-146-quake-sounds.md) | Done, its trial in iteration 24 |
+| IX-154 | The vote for the next map at the end of a match, with our own maps and their pictures | [IX-154-map-vote.md](IX-154-map-vote.md) | Done |
 
 ## Format of a research file
 

@@ -6,14 +6,16 @@
 // a picture already there is kept (made smaller when it is larger), a new official map gets the game's own
 // screenshot, a new Workshop map its item's preview. See README.md.
 //
-// usage: node extract-maps.ts --cs2 <game/csgo folder> --s2v <Source2Viewer-CLI> [--out <dir>] [--list <file>] [--check]
+// The same maps go into plugins/IxigoPlugin/maps.json, which our CS2 plugin takes the maps of the vote from (vote.ts).
+//
+// usage: node extract-maps.ts --cs2 <game/csgo folder> --s2v <Source2Viewer-CLI> [--out <dir>] [--list <file>] [--vote <file>] [--check]
 // --check writes nothing: it prints what a run would change and exits 1 when anything would.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { extractFile, type KeyValues, listVpk, parseKeyValues, s2vPath, UI_PUBLIC } from "../lib/source2.ts";
+import { extractFile, type KeyValues, listVpk, parseKeyValues, REPO_ROOT, s2vPath, UI_PUBLIC } from "../lib/source2.ts";
 import {
   buildEntries,
   differences,
@@ -29,10 +31,12 @@ import {
   tooLarge,
   type WorkshopMap,
 } from "./picker.ts";
+import { type VoteMap, voteMaps } from "./vote.ts";
 
-const USAGE = "usage: node extract-maps.ts --cs2 <game/csgo folder> --s2v <Source2Viewer-CLI> [--out <dir>] [--list <file>] [--check]";
+const USAGE = "usage: node extract-maps.ts --cs2 <game/csgo folder> --s2v <Source2Viewer-CLI> [--out <dir>] [--list <file>] [--vote <file>] [--check]";
 const STEAM_DETAILS = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/";
 const NAMES = "resource/csgo_english.txt";
+const GAME_MODES = "gamemodes.txt";
 const TIMEOUT_MS = 60_000;
 
 interface Options {
@@ -40,6 +44,7 @@ interface Options {
   s2v: string;
   out: string;
   list: string;
+  vote: string;
   check: boolean;
 }
 
@@ -53,6 +58,7 @@ function parseCommandLine(argv: string[]): Options {
   let s2v: string | undefined;
   let out = path.join(UI_PUBLIC, "maps", "cs2");
   let list = path.join(import.meta.dirname, "workshop-maps.json");
+  let vote = path.join(REPO_ROOT, "plugins", "IxigoPlugin", "maps.json");
   let check = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -61,12 +67,13 @@ function parseCommandLine(argv: string[]): Options {
     else if (a === "--s2v") s2v = s2vPath(value());
     else if (a === "--out") out = path.resolve(value());
     else if (a === "--list") list = path.resolve(value());
+    else if (a === "--vote") vote = path.resolve(value());
     else if (a === "--check") check = true;
     else if (a === "-h" || a === "--help") usage();
     else usage(`unknown argument ${a}`);
   }
   if (!cs2 || !s2v) return usage("--cs2 and --s2v are required");
-  return { cs2, s2v, out, list, check };
+  return { cs2, s2v, out, list, vote, check };
 }
 
 /** Steam's public details of every item, in one request (never one Workshop page per item: Steam blocks that) */
@@ -93,6 +100,17 @@ function gameNames(s2v: string, pak01: string, tmp: string): (map: string) => st
     return typeof v === "string" && v.trim() ? v.trim() : undefined;
   };
 }
+
+/** The maps the game knows by name, installed or not: the players' games have a name, and room for a picture, for each */
+function knownMaps(s2v: string, pak01: string, tmp: string): Set<string> {
+  const modes = parseKeyValues(fs.readFileSync(extractFile(s2v, pak01, GAME_MODES, tmp), "utf8").replace(/^﻿/, ""));
+  const root = modes["gamemodes.txt"];
+  const maps = typeof root === "object" ? root.maps : undefined;
+  if (typeof maps !== "object") throw new Error(`no maps in ${GAME_MODES}`);
+  return new Set(Object.keys(maps));
+}
+
+const voteFile = (maps: VoteMap[]): string => JSON.stringify(maps, null, 2) + "\n";
 
 function readList(file: string): WorkshopMap[] {
   let list: unknown;
@@ -177,6 +195,10 @@ async function main(): Promise<number> {
     const changes = differences(readEntries(jsonFile), entries);
     for (const c of changes) console.log(`  ${c}`);
 
+    const vote = voteFile(voteMaps(entries, knownMaps(opts.s2v, pak01, path.join(tmp, "modes"))));
+    const voteChanged = !fs.existsSync(opts.vote) || fs.readFileSync(opts.vote, "utf8").replaceAll("\r\n", "\n") !== vote;
+    if (voteChanged) console.log(`  the plugin's list, ${opts.vote}, changes`);
+
     const previews = new Map(details.map((d) => [String(d.publishedfileid), d.preview_url]));
     const plans = new Map<PickerEntry, PicturePlan>();
     for (const e of entries) plans.set(e, await planPicture(e, opts.out, previews));
@@ -187,8 +209,8 @@ async function main(): Promise<number> {
     if (opts.check) {
       for (const [e, p] of pictureWork) console.log(`  picture ${e.picture}: ${p.kind === "shrink" || p.kind === "rename" ? `${p.kind} from ${p.from}` : `new, from the ${p.kind}`}`);
       for (const f of unused) console.log(`  picture ${f}: no longer used`);
-      const pending = changes.length + pictureWork.length + unused.filter((f) => !pictureWork.some(([, p]) => "from" in p && p.from === f)).length;
-      console.log(pending ? `check: ${pending} change(s) to make; run without --check to write them` : `check: maps.json and the pictures agree with the install and the list (${entries.length} maps)`);
+      const pending = changes.length + (voteChanged ? 1 : 0) + pictureWork.length + unused.filter((f) => !pictureWork.some(([, p]) => "from" in p && p.from === f)).length;
+      console.log(pending ? `check: ${pending} change(s) to make; run without --check to write them` : `check: both lists and the pictures agree with the install and the list (${entries.length} maps)`);
       return pending ? 1 : 0;
     }
 
@@ -210,6 +232,7 @@ async function main(): Promise<number> {
       console.log(`  removed ${f}: no longer used`);
     }
     fs.writeFileSync(jsonFile, JSON.stringify({ maps: entries }, null, 2) + "\n");
+    fs.writeFileSync(opts.vote, vote);
     const officialCount = entries.filter((e) => !e.workshop_id).length;
     console.log(
       `wrote ${jsonFile}: ${entries.length} maps (${officialCount} official, ${entries.length - officialCount} Workshop); pictures: ${counts.keep} kept, ${counts.shrink} made smaller, ${counts.rename} renamed, ${counts.screenshot} from the game, ${counts.preview} from Steam, ${unused.length} removed`,

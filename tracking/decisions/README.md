@@ -17,6 +17,7 @@ Architecture decision records (ADRs): one file per significant technical choice,
 | [ADR-009](ADR-009-own-webgl.md) | The 3D view: our own WebGL2 code, over the walkable floor | Accepted (2026-12-23) |
 | [ADR-010](ADR-010-real-maps-on-demand.md) | The real maps: made from the game's files when first needed, by dem-manager | Accepted (2026-12-25) |
 | [ADR-011](ADR-011-who-may-call-us.md) | Who may call us: a signature between our programs, Steam for people, a list for the site | Accepted (2026-12-26) |
+| [ADR-012](ADR-012-quake-sounds.md) | The Quake sounds: two ready-made add-ons, left out by themselves when they break the server | Accepted (2026-12-31) |
 
 ## Format of an ADR
 

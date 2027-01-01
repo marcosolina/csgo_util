@@ -196,7 +196,8 @@
           "title": "Then type: connect ixigo.selfip.net and press Enter",
           "subtitle": "The game remembers the password: next time this step alone is enough."
         }
-      }
+      },
+      "sounds": "The first time you join, the game downloads the server's Quake sounds (8 MB). To turn them off for yourself, write !qs in the game's chat; write it again to have them back."
     },
     "players": {
       "labels": {

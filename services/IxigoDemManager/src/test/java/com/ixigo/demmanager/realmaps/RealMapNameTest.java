@@ -32,4 +32,12 @@ class RealMapNameTest {
 		assertEquals("de_nuke", RealMapName.ofDemo("de_nuke", "").get().toString());
 		assertFalse(RealMapName.ofDemo("", "3070581293").isPresent());
 	}
+
+	@Test
+	void passesOverTheQuakeSoundsItem() {
+		// As the demos of the trial said it (2026-12-31): alone on a map of the game, second on a Workshop map
+		assertEquals("de_dust2", RealMapName.ofDemo("de_dust2", "3461824328").get().toString());
+		assertEquals("cs_assault@3070594412", RealMapName.ofDemo("cs_assault", "3070594412,3461824328").get().toString());
+		assertEquals("cs_assault@3070594412", RealMapName.ofDemo("cs_assault", "3461824328, 3070594412").get().toString());
+	}
 }

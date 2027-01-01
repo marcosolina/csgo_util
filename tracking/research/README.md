@@ -28,6 +28,7 @@ One file per research topic, named after the spike that produced it: `IX-NNN-sho
 | IX-116 | Iteration 16: the first view of a game (3.3 to 5 s, two parts avoidable), unknown names, replays in memory, compression by one setting, the 3D ground's edge and holes, Bank's two levels | [IX-116-iteration-16.md](IX-116-iteration-16.md) | Done |
 | IX-122 | The game night's teams on CS2: made from the Discord voice channel, right on 2026-12-21 and wrong when the channel and the server differ; who is on the server needs a command of our plugin; the CSGO leftovers of the Join us page | [IX-122-game-night-cs2.md](IX-122-game-night-cs2.md) | Done |
 | IX-139 | The maps with one radar picture and real storeys: eight of nine, counted on one game each; their heights and walls, and the rule that draws a storey only where the radar shows another one | [IX-139-maps-with-storeys.md](IX-139-maps-with-storeys.md) | Done |
+| IX-146 | Quake sounds on our CS2 server: only from a Workshop item (7.7 MB, once), two ready-made add-ons, one of which can crash the server after a CS2 update; as voice without a download only with a native add-on of ours | [IX-146-quake-sounds.md](IX-146-quake-sounds.md) | Done, its trial in iteration 24 |
 
 ## Format of a research file
 

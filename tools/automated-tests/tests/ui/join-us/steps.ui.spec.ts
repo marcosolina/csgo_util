@@ -30,6 +30,20 @@ test('three steps in order: the console turned on, the password, then connect', 
   expect(outside, 'nothing sent to YouTube before the video is asked for').toEqual([])
 })
 
+test('the Quake sounds: what is downloaded, and how to turn them off', async ({ page }) => {
+  await page.goto(`${settings().ui}/joinus`)
+  await expect(page.getByTestId('join-sounds')).toContainText("downloads the server's Quake sounds")
+  await expect(page.getByTestId('join-sounds')).toContainText("write !qs in the game's chat")
+  // At the end of the page there is room under its words
+  const room = await page.getByTestId('join-sounds').evaluate((line) => {
+    line.scrollIntoView({ block: 'end' })
+    const words = document.createRange()
+    words.selectNodeContents(line)
+    return window.innerHeight - words.getBoundingClientRect().bottom
+  })
+  expect(room, 'pixels under the last line').toBeGreaterThanOrEqual(20)
+})
+
 test("the server's card says when it works, whole, and CSGO's pictures are gone", async ({ page, request }) => {
   await page.goto(`${settings().ui}/joinus`)
   const says = page.getByTestId('join-card-ixigo-logo').getByText('Works once the game knows the password: the first time, follow the steps below')

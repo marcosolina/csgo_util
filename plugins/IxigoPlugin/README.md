@@ -17,6 +17,21 @@ These plugins are based on the [Counter Strike Sharp](https://docs.cssharp.dev/i
 
 [Video Tutorial](https://www.youtube.com/watch?v=FlsKzStHJuY)
 
+## The vote for the next map
+
+At the end of a match the plugin fills the game's own screen with ten of our maps, in rotation: they stand in a queue, each vote takes the first ten, and none played in the last twelve hours is offered ([ADR-013](../../tracking/decisions/ADR-013-map-vote.md)). `MapRotation.cs` chooses them, `MapVote.cs` writes them into the game's rules and loads a Workshop map that won.
+
+- `maps.json` is written by `tools/maps/extract-maps.ts`: do not edit it by hand.
+- It works only when the server was started with the map group `mg_ixigo`, made from the same list (`ixi_go`, `docker/map-group.py`). Otherwise the log says why, and the vote is the game's.
+- The queue and what was played are in `configs/plugins/IxigoPlugin/map-rotation.json` on the server. To start again, delete it while the server is stopped: a running one writes it back.
+- The log has a line for each vote, with the ten maps, and one for the winner.
+
+The rotation's tests need no package and no server: `dotnet run` in `plugins/IxigoPlugin.Tests`, or, without the .NET 8 SDK, from the repository's root:
+
+```bash
+docker run --rm -v "C:/Workspaces/github-marco/csgo_util/plugins:/src:ro" mcr.microsoft.com/dotnet/sdk:8.0 sh -c "cp -r /src /tmp/p && cd /tmp/p/IxigoPlugin.Tests && dotnet run"
+```
+
 ## Commands
 
 - `meta`: Shows the metamod menu

@@ -2,6 +2,8 @@
 
 `extract-maps.ts` writes the list of maps the CS2 server page (`/cs2server`) offers, and a picture for each: `maps.json` and `<map>.jpeg` or `<item>.jpeg` in `services/IxigoUi/src/reactapp/public/maps/cs2/`. A click on a map sends `host_workshop_map <item>` to the game server when the map is a Workshop item, `map <map>` otherwise ([ADR-007](../../tracking/decisions/ADR-007-map-picker-list.md)).
 
+The same run writes `plugins/IxigoPlugin/maps.json`, the maps of the vote at the end of a match ([below](#the-vote-for-the-next-map), [ADR-013](../../tracking/decisions/ADR-013-map-vote.md)).
+
 ## What you need
 
 Node 22.18 or later, the CS2 install up to date, Source 2 Viewer's command-line tool (as for the radar tool, see [radars/README.md](../radars/README.md)), and `npm install` once in `tools/`: the pictures are made with `sharp`, a development package of `tools/` (on the PC only; nothing of it is deployed). The tool asks Steam's public item details (`api.steampowered.com`, one request for every item) and, for a new Workshop map, downloads its preview picture from Steam's image server. It never reads Workshop pages: many in a row get the PC blocked by Steam for a while.
@@ -14,7 +16,7 @@ node tools/maps/extract-maps.ts \
   --s2v "C:/tools/s2v/Source2Viewer-CLI.exe"
 ```
 
-`--check` writes nothing: it prints what a run would change (a map new in the install or gone from it, a name changed, a picture to make, shrink, rename or remove) and exits 1 when anything would change, 0 when the files agree with the install and the list. `--out <folder>` writes somewhere else, `--list <file>` reads another list of Workshop maps. On the development PC it gives 70 maps and about 3 MB of pictures; a run takes a few seconds once the pictures are there, and a second run changes no file.
+`--check` writes nothing: it prints what a run would change (a map new in the install or gone from it, a name changed, a picture to make, shrink, rename or remove) and exits 1 when anything would change, 0 when the files agree with the install and the list. `--out <folder>` writes somewhere else, `--list <file>` reads another list of Workshop maps, `--vote <file>` writes the vote's list somewhere else. On the development PC it gives 72 maps and about 3 MB of pictures; a run takes a few seconds once the pictures are there, and a second run changes no file.
 
 ## Where the maps come from
 
@@ -45,10 +47,25 @@ To use another picture for a map, put it in the folder under the entry's name (`
 3. Run the tool, then look at the new picture and at the page.
 4. Add its radar and mesh for the replay viewer (subscribe in Steam, then the radar and mesh tools: [radars/README.md](../radars/README.md), [navmesh/README.md](../navmesh/README.md)).
 
+## The vote for the next map
+
+The screen at the end of a match offers ten of these maps, the official ones and the Workshop ones alike. `vote.ts` gives each its `tile`, the name it has in the server's map group, from which the player's game makes the tile's text and looks for its picture:
+
+- the map's own name, when the players' game knows it (`gamemodes.txt`, 151 names);
+- else an older name with the same words (`KNOWN_AS`: Museum is `cs_museum`, not `cs_museum_d`);
+- else plain words, the name on the site. Such a tile never has a picture of its own.
+
+**The pictures** of the Workshop maps, and the one that all the maps the game does not know share, are an add-on of ours on the Workshop, item [3868202616](https://steamcommunity.com/sharedfiles/filedetails/?id=3868202616), unlisted, which the CS2 server has every player download. To make it again, after a Workshop map was added or a picture changed:
+
+1. Once: install the Workshop Tools (Steam, Counter-Strike 2, Properties, DLC).
+2. `node tools/maps/make-tiles.ts --cs2 <game/csgo folder>`: it writes the add-on `ixigo_map_tiles` into the CS2 install (40 pictures, 3.3 MB) and `preview.jpg` for its page.
+3. Start CS2 with the Workshop Tools and the add-on `ixigo_map_tiles`, open the Workshop Manager from the Asset Browser, choose the item "IxiGo map tiles" and submit it again. Only its owner, Marco, can.
+4. Steam's moderators approve each version, usually within the hour. The players keep the version before it until then.
+
 ## After a CS2 update
 
 Run with `--check`. A map new in the install is added by the next run; a map gone from the install needs its Workshop item in `workshop-maps.json` to stay in the list (Valve's removed maps have one: their authors' items); an item gone from Steam must be taken out of the list.
 
 ## Tests
 
-`npm test` in `tools/` runs `picker.test.ts` with the others: which packages are maps, the names, the order, the refusals, the picture's source, what `--check` reports.
+`npm test` in `tools/` runs `picker.test.ts` and `vote.test.ts` with the others: which packages are maps, the names, the order, the refusals, the picture's source, what `--check` reports; the names of the vote.

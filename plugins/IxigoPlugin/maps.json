@@ -1,0 +1,341 @@
+[
+  {
+    "tile": "cs_agency",
+    "map": "cs_agency",
+    "workshop_id": "3070584943"
+  },
+  {
+    "tile": "cs_alpine",
+    "map": "cs_alpine",
+    "workshop_id": "3221491619"
+  },
+  {
+    "tile": "de_ancient",
+    "map": "de_ancient"
+  },
+  {
+    "tile": "de_ancient_night",
+    "map": "de_ancient_night"
+  },
+  {
+    "tile": "de_anubis",
+    "map": "de_anubis"
+  },
+  {
+    "tile": "cs_assault",
+    "map": "cs_assault",
+    "workshop_id": "3070594412"
+  },
+  {
+    "tile": "de_assembly",
+    "map": "de_assembly",
+    "workshop_id": "3071005299"
+  },
+  {
+    "tile": "de_aztec",
+    "map": "de_aztec_hr",
+    "workshop_id": "3079692971"
+  },
+  {
+    "tile": "ar_baggage",
+    "map": "ar_baggage"
+  },
+  {
+    "tile": "de_bank",
+    "map": "de_bank",
+    "workshop_id": "3070581293"
+  },
+  {
+    "tile": "de_basalt",
+    "map": "de_basalt",
+    "workshop_id": "3329258290"
+  },
+  {
+    "tile": "de_biome",
+    "map": "de_biome",
+    "workshop_id": "3075706807"
+  },
+  {
+    "tile": "de_boulder",
+    "map": "de_boulder",
+    "workshop_id": "3663186989"
+  },
+  {
+    "tile": "de_brewery",
+    "map": "de_brewery",
+    "workshop_id": "3070290240"
+  },
+  {
+    "tile": "Bunker",
+    "map": "bunker",
+    "workshop_id": "3085200029"
+  },
+  {
+    "tile": "de_cache",
+    "map": "de_cache"
+  },
+  {
+    "tile": "de_canals",
+    "map": "de_canals",
+    "workshop_id": "3070598534"
+  },
+  {
+    "tile": "de_chalice",
+    "map": "de_chalice",
+    "workshop_id": "3070852091"
+  },
+  {
+    "tile": "de_cbble",
+    "map": "de_cbble"
+  },
+  {
+    "tile": "gd_cbble",
+    "map": "de_cbble_csgo",
+    "workshop_id": "3070293560"
+  },
+  {
+    "tile": "Codewise",
+    "map": "de_codewise_cs2",
+    "workshop_id": "3100864853"
+  },
+  {
+    "tile": "de_debris",
+    "map": "de_debris"
+  },
+  {
+    "tile": "ar_dizzy",
+    "map": "ar_dizzy",
+    "workshop_id": "3070553020"
+  },
+  {
+    "tile": "de_dogtown",
+    "map": "de_dogtown",
+    "workshop_id": "3414036782"
+  },
+  {
+    "tile": "de_dust",
+    "map": "de_dust_hr",
+    "workshop_id": "3127729110"
+  },
+  {
+    "tile": "de_dust2",
+    "map": "de_dust2"
+  },
+  {
+    "tile": "de_edin",
+    "map": "de_edin",
+    "workshop_id": "3328169568"
+  },
+  {
+    "tile": "de_eldorado",
+    "map": "de_eldorado"
+  },
+  {
+    "tile": "de_fachwerk",
+    "map": "de_fachwerk",
+    "workshop_id": "3442040035"
+  },
+  {
+    "tile": "Foroglio",
+    "map": "de_foroglio",
+    "workshop_id": "3132854332"
+  },
+  {
+    "tile": "de_golden",
+    "map": "de_golden",
+    "workshop_id": "3286163323"
+  },
+  {
+    "tile": "de_guard",
+    "map": "de_guard_s2",
+    "workshop_id": "3078980631"
+  },
+  {
+    "tile": "Highland",
+    "map": "de_highland",
+    "workshop_id": "3150246494"
+  },
+  {
+    "tile": "de_inferno",
+    "map": "de_inferno"
+  },
+  {
+    "tile": "cs_italy",
+    "map": "cs_italy"
+  },
+  {
+    "tile": "de_jura",
+    "map": "de_jura",
+    "workshop_id": "3261289969"
+  },
+  {
+    "tile": "de_lake",
+    "map": "de_lake",
+    "workshop_id": "3219506727"
+  },
+  {
+    "tile": "Lost Coast",
+    "map": "pertormancer_test_coastline",
+    "workshop_id": "3181655247"
+  },
+  {
+    "tile": "Maginot",
+    "map": "de_maginot",
+    "workshop_id": "3195399109"
+  },
+  {
+    "tile": "de_memento",
+    "map": "de_memento",
+    "workshop_id": "3165559377"
+  },
+  {
+    "tile": "cs_militia",
+    "map": "cs_militia",
+    "workshop_id": "3070593234"
+  },
+  {
+    "tile": "de_mills",
+    "map": "de_mills",
+    "workshop_id": "3152430710"
+  },
+  {
+    "tile": "Minecraft",
+    "map": "cs_minecraft_landscape",
+    "workshop_id": "3095875614"
+  },
+  {
+    "tile": "de_mirage",
+    "map": "de_mirage"
+  },
+  {
+    "tile": "Mission",
+    "map": "de_mission",
+    "workshop_id": "3084661017"
+  },
+  {
+    "tile": "cs_museum",
+    "map": "cs_museum_d",
+    "workshop_id": "3276538015"
+  },
+  {
+    "tile": "de_mutiny",
+    "map": "de_mutiny",
+    "workshop_id": "3070766070"
+  },
+  {
+    "tile": "de_nuke",
+    "map": "de_nuke"
+  },
+  {
+    "tile": "cs_office",
+    "map": "cs_office"
+  },
+  {
+    "tile": "de_overpass",
+    "map": "de_overpass"
+  },
+  {
+    "tile": "de_palacio",
+    "map": "de_palacio",
+    "workshop_id": "3249860053"
+  },
+  {
+    "tile": "de_palais",
+    "map": "de_palais",
+    "workshop_id": "3257582863"
+  },
+  {
+    "tile": "ar_pool_day",
+    "map": "ar_pool_day"
+  },
+  {
+    "tile": "de_poseidon",
+    "map": "de_poseidon"
+  },
+  {
+    "tile": "de_ravine",
+    "map": "de_ravine",
+    "workshop_id": "3121051997"
+  },
+  {
+    "tile": "gd_rialto",
+    "map": "gd_rialto",
+    "workshop_id": "3085490518"
+  },
+  {
+    "tile": "de_rooftop",
+    "map": "de_rooftop",
+    "workshop_id": "3536622725"
+  },
+  {
+    "tile": "cs_rush",
+    "map": "cs_rush_d",
+    "workshop_id": "3077752384"
+  },
+  {
+    "tile": "de_safehouse",
+    "map": "de_safehouse",
+    "workshop_id": "3070550406"
+  },
+  {
+    "tile": "Sevirno",
+    "map": "de_sevirno_prefab",
+    "workshop_id": "3157804628"
+  },
+  {
+    "tile": "cs_shelter",
+    "map": "cs_shelter",
+    "workshop_id": "3737179295"
+  },
+  {
+    "tile": "ar_shoots",
+    "map": "ar_shoots"
+  },
+  {
+    "tile": "ar_shoots_night",
+    "map": "ar_shoots_night"
+  },
+  {
+    "tile": "de_shortdust",
+    "map": "de_shortdust",
+    "workshop_id": "3070612859"
+  },
+  {
+    "tile": "de_stmarc",
+    "map": "de_stmarc",
+    "workshop_id": "3070562370"
+  },
+  {
+    "tile": "de_thera",
+    "map": "de_thera",
+    "workshop_id": "3121217565"
+  },
+  {
+    "tile": "de_train",
+    "map": "de_train"
+  },
+  {
+    "tile": "Vandal",
+    "map": "de_vandal",
+    "workshop_id": "3071899764"
+  },
+  {
+    "tile": "de_vertigo",
+    "map": "de_vertigo"
+  },
+  {
+    "tile": "Westwood",
+    "map": "de_westwood",
+    "workshop_id": "3108198185"
+  },
+  {
+    "tile": "de_whistle",
+    "map": "de_whistle",
+    "workshop_id": "3308613773"
+  },
+  {
+    "tile": "Whiterun",
+    "map": "cs2_whiterun",
+    "workshop_id": "3114023815"
+  }
+]
